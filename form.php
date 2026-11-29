@@ -170,11 +170,12 @@ unset($_SESSION['redirect_after_toast']);
     <script src="node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
 
     <!-- <script src="node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script> -->
+
     <?php if ($toast !== null): ?>
         <script>
             Swal.fire({
-                toast: true,
-                position: 'top-end',
+                toast: false,
+                position: 'center',
                 icon: <?= json_encode($toast['icon']) ?>,
                 title: <?= json_encode($toast['title']) ?>,
                 text: <?= json_encode($toast['text']) ?>,

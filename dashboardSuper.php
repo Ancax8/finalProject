@@ -982,27 +982,59 @@ if ($dataRoleKelola) {
 
 <body>
 
-    <!-- NAVBAR KHUSUS SUPER ADMIN -->
-    <header class="super-navbar">
-        <div class="super-navbar-brand">E-commerce ATK</div>
+<!-- NAVBAR KHUSUS SUPER ADMIN -->
+<header class="super-navbar">
 
-        <button type="button" class="super-menu-toggle" id="superMenuToggle" aria-label="Buka menu fitur"
-            aria-expanded="false">
-            <i class="ph ph-list"></i>
+    <!-- FOTO PROFIL + DROPDOWN -->
+    <div class="super-profile-dropdown">
+        <details class="profile-dropdown">
+            <summary class="profile-trigger">
+                <img
+                    src="<?= htmlspecialchars($_SESSION['gambar'] ?? 'asset/gambar/bahan/profile.png') ?>"
+                    alt="Foto Profil"
+                    id="superProfile"
+                >
+            </summary>
+
+            <div class="profile-dropdown-menu">
+                <a href="logout.php">
+                    <i class="ph ph-sign-out"></i>
+                    Logout
+                </a>
+            </div>
+        </details>
+    </div>
+
+    <!-- TOMBOL MENU -->
+    <button
+        type="button"
+        class="super-menu-toggle"
+        id="superMenuToggle"
+        aria-label="Buka menu fitur"
+        aria-expanded="false"
+    >
+        <i class="ph ph-list"></i>
+    </button>
+
+    <!-- NAVIGASI FITUR -->
+    <nav class="super-menu" id="superMenu" aria-label="Navigasi fitur">
+        <button type="button" class="super-menu-item active" data-target="barang">
+            <i class="ph ph-package"></i>
+            <span>CRUD Barang</span>
         </button>
 
-        <nav class="super-menu" id="superMenu" aria-label="Navigasi fitur">
-            <button type="button" class="super-menu-item active" data-target="barang">
-                <i class="ph ph-package"></i><span>CRUD Barang</span>
-            </button>
-            <button type="button" class="super-menu-item" data-target="pengguna">
-                <i class="ph ph-users"></i><span>Kelola Role/Pengguna</span>
-            </button>
-            <button type="button" class="super-menu-item" data-target="laporan">
-                <i class="ph ph-chart-bar"></i><span>Laporan Penjualan</span>
-            </button>
-        </nav>
-    </header>
+        <button type="button" class="super-menu-item" data-target="pengguna">
+            <i class="ph ph-users"></i>
+            <span>Kelola Role/Pengguna</span>
+        </button>
+
+        <button type="button" class="super-menu-item" data-target="laporan">
+            <i class="ph ph-chart-bar"></i>
+            <span>Laporan Penjualan</span>
+        </button>
+    </nav>
+
+</header>
 
 
     <!-- ==================================

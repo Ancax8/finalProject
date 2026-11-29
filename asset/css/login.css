@@ -247,3 +247,66 @@ body {
 #register::-webkit-scrollbar-track {
     background-color: transparent;
 }
+
+/* ==========================================
+   REVISI UKURAN DAN POSISI FORM
+========================================== */
+
+/* Pusatkan halaman */
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    box-sizing: border-box;
+}
+
+/* Perkecil container utama */
+.auth-container {
+    width: 100%;
+    max-width: 1100px;
+    min-height: 650px;
+    height: auto;
+    margin: auto;
+    overflow: hidden;
+}
+
+/* Pusatkan panel form */
+.auth-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 50px;
+    box-sizing: border-box;
+}
+
+/* Batasi lebar form login dan register */
+.auth-panel .login {
+    width: 100%;
+    max-width: 460px;
+}
+
+/* Pastikan form mengikuti lebar panel */
+.auth-panel .login form {
+    width: 100%;
+}
+
+/* Responsif untuk layar kecil */
+@media (max-width: 768px) {
+    body {
+        padding: 15px;
+    }
+
+    .auth-container {
+        min-height: auto;
+    }
+
+    .auth-panel {
+        padding: 30px 20px;
+    }
+
+    .auth-panel .login {
+        max-width: 100%;
+    }
+}

@@ -555,15 +555,17 @@ favoriteSearch.addEventListener("input", function () {
 });
 
 
-// ========================================
-// 13. MEMBUKA POPUP FAVORIT
-// ========================================
-// KATEGORI AKTIF DAN KATA KUNCI PENCARIAN
+ // ========================================
+ // 13. MEMBUKA POPUP FAVORIT
+ // ========================================
+
+ // KATEGORI AKTIF DAN KATA KUNCI PENCARIAN
 let kategoriAktif = "Semua";
 let kataKunciProduk = "";
 
 // Mengambil seluruh tombol kategori
 const categoryButtons = document.querySelectorAll(".category-btn");
+
 // Pesan ketika produk tidak ditemukan
 const productEmptyState = document.createElement("div");
 
@@ -571,13 +573,16 @@ favoriteMenu.addEventListener("click", function (event) {
 
     event.preventDefault();
 
-
     favoritePage.classList.add("show");
 
     favoriteCurrentPage = 1;
     favoriteSearch.value = "";
 
     renderFavorites();
+
+}); // PENUTUP EVENT FAVORIT
+
+
 // ==================================================
 // FUNGSI FILTER KATEGORI DAN PENCARIAN PRODUK
 // ==================================================
@@ -590,9 +595,38 @@ function cariProduk(keyword = "") {
 
 }
 
+
 function terapkanFilterProduk() {
 
-});
+    produkTerfilter = Array.from(productCards).filter((card) => {
+
+        const namaProduk =
+            card.querySelector(".product-info h3")
+                ?.textContent.trim().toLowerCase() || "";
+
+        const kategoriProduk =
+            card.querySelector(".product-info p")
+                ?.textContent.trim() || "";
+
+        const cocokKategori =
+            kategoriAktif === "Semua" ||
+            kategoriProduk === kategoriAktif;
+
+        const cocokPencarian =
+            namaProduk.includes(kataKunciProduk) ||
+            kategoriProduk.toLowerCase().includes(kataKunciProduk);
+
+        return cocokKategori && cocokPencarian;
+
+    });
+
+    productCurrentPage = 1;
+
+    renderProductPagination();
+
+}
+
+
 
 // ========================================
 // 14. MENUTUP POPUP FAVORIT
@@ -604,38 +638,18 @@ closeFavorite.addEventListener("click", function () {
 
 });
 
+
 // ========================================
 // 15. PAGINATION KATALOG PRODUK
 // ========================================
 
 const productCards = document.querySelectorAll(".product-list .product-card");
 const productPagination = document.getElementById("productPagination");
-
+let produkTerfilter = Array.from(productCards);
 let productCurrentPage = 1;
 const productPerPage = 8;
-        const kategoriProduk = card.querySelector(".product-info p")
-            ?.textContent.trim() || "";
 
-        // Filter kategori
-        const cocokKategori =
-            kategoriAktif === "Semua" ||
-            kategoriProduk === kategoriAktif;
 
-        // Filter pencarian
-        const cocokPencarian =
-            namaProduk.includes(kataKunciProduk) ||
-            kategoriProduk.toLowerCase().includes(kataKunciProduk);
-
-        return cocokKategori && cocokPencarian;
-
-    });
-
-    // Kembali ke halaman pertama
-    productCurrentPage = 1;
-
-    renderProductPagination();
-
-}
 // ==================================================
 // EVENT KLIK TOMBOL KATEGORI
 // ==================================================
@@ -661,6 +675,7 @@ categoryButtons.forEach((button) => {
     });
 
 });
+
 // ==================================================
 // FUNGSI PAGINATION DAN TAMPILAN PRODUK
 // ==================================================
@@ -761,3 +776,78 @@ function renderProductPagination() {
 
 // Jalankan pagination saat halaman dibuka
 renderProductPagination();
+// ==================================================
+// MEMPERBARUI TEKS KETIKA BAHASA BERUBAH
+// ==================================================
+
+document.addEventListener("bahasaDiubah", function () {
+
+    // Perbarui teks keranjang
+    renderCart();
+
+    // Perbarui teks favorit
+    renderFavorites();
+
+    // Perbarui pesan pencarian produk
+    productEmptyState.textContent = teksBahasa(
+        "Produk tidak ditemukan",
+        "Product not found"
+    );
+
+    // Perbarui pagination katalog
+    renderProductPagination();
+
+});
+// ==================================================
+// 16. POPUP HELP
+// ==================================================
+
+const helpPage = document.getElementById("helpPage");
+const closeHelp = document.getElementById("closeHelp");
+const helpMenuButton = document.getElementById("helpMenu");
+
+// MEMBUKA POPUP HELP
+document.addEventListener("bukaHelp", function () {
+    if (helpPage) {
+        helpPage.classList.add("show");
+    }
+});
+
+// MENUTUP POPUP HELP
+if (closeHelp && helpPage) {
+    closeHelp.addEventListener("click", function () {
+        helpPage.classList.remove("show");
+    });
+}
+
+// MENUTUP KETIKA KLIK AREA LUAR POPUP
+if (helpPage) {
+    helpPage.addEventListener("click", function (e) {
+        if (e.target === helpPage) {
+            helpPage.classList.remove("show");
+        }
+    });
+}
+
+const profileTrigger = document.getElementById('profileTrigger');
+const profileMenuDropdown = document.getElementById('profileMenuDropdown');
+
+if (profileTrigger && profileMenuDropdown) {
+
+    profileTrigger.addEventListener('click', function (event) {
+        event.stopPropagation();
+
+        profileMenuDropdown.classList.toggle('active');
+
+        const isOpen = profileMenuDropdown.classList.contains('active');
+        profileTrigger.setAttribute('aria-expanded', isOpen);
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!profileMenuDropdown.contains(event.target)) {
+            profileMenuDropdown.classList.remove('active');
+            profileTrigger.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+}
