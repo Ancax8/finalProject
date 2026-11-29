@@ -1,4 +1,3 @@
-
 <?php
 
 // Pastikan session aktif
@@ -13,11 +12,11 @@ if (session_status() === PHP_SESSION_NONE) {
 if (isset($_POST['action']) && $_POST['action'] === 'create') {
 
     // Ambil dan bersihkan data
-    $nama      = trim($_POST['nma'] ?? '');
-    $username  = trim($_POST['nma3'] ?? '');
+    $nama = trim($_POST['nma'] ?? '');
+    $username = trim($_POST['nma3'] ?? '');
     $telephone = trim($_POST['tlp'] ?? '');
-    $email     = strtolower(trim($_POST['mail'] ?? ''));
-    $password  = $_POST['pw'] ?? '';
+    $email = strtolower(trim($_POST['mail'] ?? ''));
+    $password = $_POST['pw'] ?? '';
 
     // Validasi data kosong
     if (
@@ -33,7 +32,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'create') {
             "text" => "Silakan lengkapi seluruh formulir pendaftaran."
         ];
 
-    // Validasi email
+        // Validasi email
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $_SESSION['toast'] = [
             "icon" => "error",
@@ -41,7 +40,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'create') {
             "text" => "Silakan masukkan alamat email yang benar."
         ];
 
-    // Validasi nomor telepon
+        // Validasi nomor telepon
     } elseif (!preg_match('/^[0-9]{10,15}$/', $telephone)) {
         $_SESSION['toast'] = [
             "icon" => "error",
@@ -49,7 +48,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'create') {
             "text" => "Nomor telepon harus terdiri dari 10 sampai 15 digit."
         ];
 
-    // Validasi password
+        // Validasi password
     } elseif (strlen($password) < 8) {
         $_SESSION['toast'] = [
             "icon" => "error",
@@ -191,18 +190,19 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
     // Cari akun berdasarkan username atau email
     $stmt = $db->prepare(
         "SELECT
-            u.id_user,
-            u.id_role,
-            u.fullname,
-            u.email,
-            u.username,
-            u.password,
-            u.status,
-            r.role_name
-         FROM Users u
-         INNER JOIN Roles r ON u.id_role = r.id_role
-         WHERE u.username = ? OR u.email = ?
-         LIMIT 1"
+        u.id_user,
+        u.id_role,
+        u.fullname,
+        u.email,
+        u.username,
+        u.password,
+        u.status,
+        u.gambar,
+        r.role_name
+     FROM Users u
+     INNER JOIN Roles r ON u.id_role = r.id_role
+     WHERE u.username = ? OR u.email = ?
+     LIMIT 1"
     );
 
     if (!$stmt) {
@@ -236,7 +236,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
             "text" => "Username atau password tidak sesuai."
         ];
 
-    } elseif ((int)$user['status'] !== 1) {
+    } elseif ((int) $user['status'] !== 1) {
 
         $_SESSION['toast'] = [
             "icon" => "error",
@@ -265,12 +265,12 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
         $_SESSION['nama'] = $user['fullname'];
         $_SESSION['id_role'] = $user['id_role'];
         $_SESSION['role_name'] = $user['role_name'];
-
+        $_SESSION['gambar'] = $user['gambar'];
         // ==========================================
         // REDIRECT BERDASARKAN ROLE
         // ==========================================
 
-        switch ((int)$user['id_role']) {
+        switch ((int) $user['id_role']) {
 
             case 1:
                 $tujuan = "dashboardSuper.php";

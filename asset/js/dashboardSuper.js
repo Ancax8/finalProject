@@ -172,3 +172,16 @@ function bukaEditBarang(button) {
 
     openModal('modalEditBarang');
 }
+const profileImage = document.getElementById('superProfileImage');
+const profileDropdown = document.getElementById('superProfileDropdown');
+
+if (profileImage && profileDropdown) {
+    profileImage.addEventListener('click', function (e) {
+        e.stopPropagation();
+        profileDropdown.classList.toggle('active');
+    });
+
+    document.addEventListener('click', function () {
+        profileDropdown.classList.remove('active');
+    });
+}

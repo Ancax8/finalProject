@@ -27,10 +27,39 @@ $navbarRole = $navbarRole ?? 'user';
     <!-- NAVBAR USER: PERTAHANKAN FUNGSI USER -->
     <div class="navbar user-navbar" data-navbar-role="user">
 
-        <div class="profile">
-            <img src="../asset/gambar/bahan/profile.png" alt="#" id="profile" name="profile">
-            <label id="status"></label>
-        </div>
+       
+<div class="profile" id="profileDropdown">
+
+    <button type="button" class="profile-trigger" id="profileTrigger"
+        aria-label="Buka menu profil" aria-expanded="false">
+
+        <img src="<?= !empty($_SESSION['gambar'])
+            ? '../' . htmlspecialchars(ltrim($_SESSION['gambar'], '/'))
+            : '../asset/gambar/bahan/profile.png' ?>"
+            alt="Foto Profil" id="profile">
+
+    </button>
+
+    <span class="greeting">
+        Halo, <?= htmlspecialchars($_SESSION['nama'] ?? 'User') ?>!
+    </span>
+
+    <div class="profile-dropdown" id="profileMenuDropdown">
+
+        <a href="profile.php">
+            <i class="ph ph-user-circle"></i>
+            <span>Profile</span>
+        </a>
+
+        <a href="../logout.php" class="logout-link">
+            <i class="ph ph-sign-out"></i>
+            <span>Logout</span>
+        </a>
+
+    </div>
+
+</div>
+
 
         <div class="pencarian">
             <input type="search" name="pencarian" id="pencarian" placeholder="cari produk..." data-id="cari produk..."

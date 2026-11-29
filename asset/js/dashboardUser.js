@@ -803,3 +803,26 @@ if (helpPage) {
         }
     });
 }
+
+const profileTrigger = document.getElementById('profileTrigger');
+const profileMenuDropdown = document.getElementById('profileMenuDropdown');
+
+if (profileTrigger && profileMenuDropdown) {
+
+    profileTrigger.addEventListener('click', function (event) {
+        event.stopPropagation();
+
+        profileMenuDropdown.classList.toggle('active');
+
+        const isOpen = profileMenuDropdown.classList.contains('active');
+        profileTrigger.setAttribute('aria-expanded', isOpen);
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!profileMenuDropdown.contains(event.target)) {
+            profileMenuDropdown.classList.remove('active');
+            profileTrigger.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+}
