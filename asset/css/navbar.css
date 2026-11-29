@@ -252,7 +252,6 @@ body {
 
 /* =====================================
    SIDEBAR MENU - REDESIGN
-===================================== */
 
 /* Container sidebar */
 .main {
@@ -369,7 +368,6 @@ body {
 
 /* =====================================
    FIX NAVBAR MOBILE
-===================================== */
 
 @media screen and (max-width: 600px) {
   .navbar {
@@ -740,10 +738,15 @@ body {
     width: 260px;
   }
 }
+/* =================================
+   PROFILE USER
+================================= */
+
 .profile {
     display: flex;
     align-items: center;
     gap: 12px;
+    position: relative;
 }
 
 .profile img {
@@ -763,10 +766,6 @@ body {
 /* =================================
    DROPDOWN FOTO PROFIL USER
 ================================= */
-
-.profile {
-    position: relative;
-}
 
 .profile-trigger {
     display: flex;
