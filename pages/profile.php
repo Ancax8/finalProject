@@ -262,10 +262,31 @@ $tanggalBergabung = !empty($user['created'])
     ? date("d-m-Y", strtotime($user['created']))
     : "-";
 
-$role = $user['role_name'] ?? "Customer";
-$dashboardTujuan = ((int) $user['id_role'] === 1)
-    ? "../dashboardSuper.php"
-    : "dashboardUser.php";
+$role = (string) ($user['role_name'] ?? "Customer");
+
+$roleId = (int) ($user['id_role'] ?? 0);
+
+switch ($roleId) {
+    case 1:
+        $dashboardTujuan = "../dashboardSuper.php";
+        break;
+
+    case 2:
+        $dashboardTujuan = "../dashboardAdmin.php";
+        break;
+
+    case 3:
+        $dashboardTujuan = "../dashboardAkuntan.php";
+        break;
+
+    case 4:
+        $dashboardTujuan = "dashboardUser.php";
+        break;
+
+    default:
+        $dashboardTujuan = "dashboardUser.php";
+        break;
+}
 ?>
 
 <!DOCTYPE html>
@@ -311,7 +332,7 @@ $dashboardTujuan = ((int) $user['id_role'] === 1)
                     <h3><?= htmlspecialchars($user['fullname']) ?></h3>
 
                     <span class="role-badge">
-                        <?= htmlspecialchars($role) ?>
+                        <?= htmlspecialchars($role ?? 'Customer', ENT_QUOTES, 'UTF-8') ?>
                     </span>
                 </div>
 

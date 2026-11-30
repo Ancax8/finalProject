@@ -3,80 +3,58 @@ require_once __DIR__ . '/auth.php';
 wajibLogin([2]);
 ?>
 <?php
+// Koneksi database yang sama dengan Dashboard Super Admin.
+require_once __DIR__ . '/connect.php';
 
-// Mengambil role dari session login.
-// Nanti kita sesuaikan dengan nama session pada proses login.
-$role = $_SESSION['role_name'] ?? $_SESSION['role'] ?? 'Admin';
-$role = strtolower(trim($role));
-
-$isSuperAdmin = in_array($role, ['super admin', 'superadmin', '1']);
-
+$role = strtolower(trim($_SESSION['role_name'] ?? $_SESSION['role'] ?? 'admin'));
+$isSuperAdmin = in_array($role, ['super admin', 'superadmin', '1'], true);
 $namaAdmin = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Admin';
 
-// Data sementara untuk tampilan.
-// Nantinya akan diganti dengan query database.
-$produk = [
-    [
-        'nama' => 'Pulpen Gel',
-        'kategori' => 'Alat Tulis',
-        'harga' => 3000,
-        'stok' => 500,
-        'gambar' => 'asset/gambar/produk/pulpen.jpg'
-    ],
-    [
-        'nama' => 'Buku Tulis',
-        'kategori' => 'Buku & Kertas',
-        'harga' => 5000,
-        'stok' => 7,
-        'gambar' => 'asset/gambar/produk/buku.jpg'
-    ],
-    [
-        'nama' => 'Pensil 2B',
-        'kategori' => 'Alat Tulis',
-        'harga' => 2500,
-        'stok' => 0,
-        'gambar' => 'asset/gambar/produk/pensil.jpg'
-    ],
-    [
-        'nama' => 'Penggaris 30cm',
-        'kategori' => 'Alat Tulis',
-        'harga' => 4000,
-        'stok' => 100,
-        'gambar' => 'asset/gambar/produk/penggaris.jpg'
-    ],
-    [
-        'nama' => 'Kertas HVS A4',
-        'kategori' => 'Buku & Kertas',
-        'harga' => 45000,
-        'stok' => 50,
-        'gambar' => 'asset/gambar/produk/kertas.jpg'
-    ],
-    [
-        'nama' => 'Spidol Hitam',
-        'kategori' => 'Alat Tulis',
-        'harga' => 6000,
-        'stok' => 3,
-        'gambar' => 'asset/gambar/produk/spidol.jpg'
-    ],
-    [
-        'nama' => 'Map Plastik',
-        'kategori' => 'Arsip',
-        'harga' => 2000,
-        'stok' => 80,
-        'gambar' => 'asset/gambar/produk/map.jpg'
-    ],
-    [
-        'nama' => 'Stapler',
-        'kategori' => 'Perlengkapan',
-        'harga' => 15000,
-        'stok' => 25,
-        'gambar' => 'asset/gambar/produk/stapler.jpg'
-    ]
-];
+// Ambil seluruh produk (termasuk nonaktif) agar Admin dapat mengelolanya.
+// Kolom dan relasi mengikuti query yang sudah digunakan Dashboard Super Admin.
+$dataProduk = $db->query("
+    SELECT
+        barang.*,
+        kategori.nama_kategori
+    FROM barang
+    LEFT JOIN kategori
+        ON barang.id_kategori = kategori.id_kategori
+    ORDER BY barang.id_barang DESC
+");
 
-$totalProduk = 100;
-$stokMenipis = 7;
-$stokHabis = 3;
+if (!$dataProduk) {
+    die('Gagal mengambil data produk: ' . htmlspecialchars($db->error, ENT_QUOTES, 'UTF-8'));
+}
+
+// Kategori aktif diambil dari database agar filter selalu mengikuti data terbaru.
+$dataKategori = $db->query("
+    SELECT id_kategori, nama_kategori
+    FROM kategori
+    WHERE status = 'aktif'
+    ORDER BY nama_kategori ASC
+");
+
+if (!$dataKategori) {
+    die('Gagal mengambil data kategori: ' . htmlspecialchars($db->error, ENT_QUOTES, 'UTF-8'));
+}
+
+// Statistik dihitung langsung dari tabel barang.
+$hasilStatistik = $db->query("
+    SELECT
+        COUNT(*) AS total_produk,
+        COALESCE(SUM(CASE WHEN jumlah > 0 AND jumlah <= 10 AND status = 'aktif' THEN 1 ELSE 0 END), 0) AS stok_menipis,
+        COALESCE(SUM(CASE WHEN jumlah = 0 AND status = 'aktif' THEN 1 ELSE 0 END), 0) AS stok_habis
+    FROM barang
+");
+
+if (!$hasilStatistik) {
+    die('Gagal menghitung statistik produk: ' . htmlspecialchars($db->error, ENT_QUOTES, 'UTF-8'));
+}
+
+$statistik = $hasilStatistik->fetch_assoc();
+$totalProduk = (int) ($statistik['total_produk'] ?? 0);
+$stokMenipis = (int) ($statistik['stok_menipis'] ?? 0);
+$stokHabis = (int) ($statistik['stok_habis'] ?? 0);
 ?>
 
 <!DOCTYPE html>
@@ -125,24 +103,9 @@ $stokHabis = 3;
                     <span>Dashboard</span>
                 </a>
 
-                <a href="#" class="sidebar-link">
-                    <i class="ph ph-folders"></i>
-                    <span>Kategori Produk</span>
-                </a>
-
-                <a href="#" class="sidebar-link">
-                    <i class="ph ph-package"></i>
-                    <span>Stok Barang</span>
-                </a>
-
-                <a href="#" class="sidebar-link">
-                    <i class="ph ph-package-plus"></i>
-                    <span>Barang Masuk</span>
-                </a>
-
-                <a href="#" class="sidebar-link">
+                <a href="pages/profile.php" class="sidebar-link">
                     <i class="ph ph-package-minus"></i>
-                    <span>Barang Keluar</span>
+                    <span>Profile</span>
                 </a>
 
                 <?php if ($isSuperAdmin): ?>
@@ -231,25 +194,16 @@ $stokHabis = 3;
 
                 <!-- FILTER KATEGORI -->
                 <div class="product-filter" id="productFilter">
-                    <button class="filter-btn active" data-category="Semua">
+                    <button class="filter-btn active" type="button" data-category="Semua">
                         Semua
                     </button>
 
-                    <button class="filter-btn" data-category="Buku & Kertas">
-                        Buku & Kertas
-                    </button>
-
-                    <button class="filter-btn" data-category="Alat Tulis">
-                        Alat Tulis
-                    </button>
-
-                    <button class="filter-btn" data-category="Arsip">
-                        Arsip
-                    </button>
-
-                    <button class="filter-btn" data-category="Perlengkapan">
-                        Perlengkapan
-                    </button>
+                    <?php while ($kategori = $dataKategori->fetch_assoc()): ?>
+                        <button class="filter-btn" type="button"
+                            data-category="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>">
+                            <?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>
+                        </button>
+                    <?php endwhile; ?>
                 </div>
 
                 <!-- PENCARIAN -->
@@ -261,54 +215,70 @@ $stokHabis = 3;
                 <!-- DAFTAR PRODUK -->
                 <div class="product-grid" id="productGrid">
 
-                    <?php foreach ($produk as $item): ?>
+                    <?php if ($dataProduk->num_rows > 0): ?>
+                        <?php while ($item = $dataProduk->fetch_assoc()): ?>
+                            <?php
+                            $namaProduk = $item['barang'] ?? '';
+                            $namaKategori = $item['nama_kategori'] ?? '-';
+                            $stokProduk = (int) ($item['jumlah'] ?? 0);
+                            $gambarProduk = trim((string) ($item['gambar'] ?? ''));
+                            $statusProduk = $item['status'] ?? 'aktif';
+                            ?>
 
-                        <article class="admin-product-card" data-name="<?= htmlspecialchars(strtolower($item['nama'])) ?>"
-                            data-category="<?= htmlspecialchars($item['kategori']) ?>">
+                            <article class="admin-product-card"
+                                data-name="<?= htmlspecialchars(function_exists('mb_strtolower') ? mb_strtolower($namaProduk, 'UTF-8') : strtolower($namaProduk), ENT_QUOTES, 'UTF-8') ?>"
+                                data-category="<?= htmlspecialchars($namaKategori, ENT_QUOTES, 'UTF-8') ?>"
+                                data-status="<?= htmlspecialchars($statusProduk, ENT_QUOTES, 'UTF-8') ?>">
 
-                            <div class="product-image">
-                                <img src="<?= htmlspecialchars($item['gambar']) ?>"
-                                    alt="<?= htmlspecialchars($item['nama']) ?>"
-                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="product-image">
+                                    <?php if ($gambarProduk !== ''): ?>
+                                        <img src="asset/gambar/produk/<?= rawurlencode(basename($gambarProduk)) ?>"
+                                            alt="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <?php else: ?>
+                                        <img src="" alt="" style="display:none;">
+                                    <?php endif; ?>
 
-                                <div class="image-placeholder">
-                                    <i class="ph ph-image"></i>
-                                    <span>Gambar Produk</span>
+                                    <div class="image-placeholder" <?= $gambarProduk !== '' ? '' : 'style="display:flex;"' ?>>
+                                        <i class="ph ph-image"></i>
+                                        <span>Gambar Produk</span>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="product-info">
-                                <span class="product-category">
-                                    <?= htmlspecialchars($item['kategori']) ?>
-                                </span>
+                                <div class="product-info">
+                                    <span class="product-category">
+                                        <?= htmlspecialchars($namaKategori, ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
 
-                                <h3><?= htmlspecialchars($item['nama']) ?></h3>
+                                    <h3><?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?></h3>
 
-                                <p class="product-price">
-                                    Rp <?= number_format($item['harga'], 0, ',', '.') ?>
-                                </p>
+                                    <p class="product-price">
+                                        Rp <?= number_format((float) ($item['harga'] ?? 0), 0, ',', '.') ?>
+                                    </p>
 
-                                <p
-                                    class="product-stock <?= $item['stok'] == 0 ? 'stock-empty' : ($item['stok'] <= 10 ? 'stock-low' : '') ?>">
-                                    Stok: <?= number_format($item['stok'], 0, ',', '.') ?>
-                                </p>
-                            </div>
+                                    <p class="product-stock <?= $stokProduk === 0 ? 'stock-empty' : ($stokProduk <= 10 ? 'stock-low' : '') ?>">
+                                        Stok: <?= number_format($stokProduk, 0, ',', '.') ?>
+                                    </p>
+                                    <small>Status: <?= htmlspecialchars($statusProduk, ENT_QUOTES, 'UTF-8') ?></small>
+                                </div>
 
-                            <div class="product-actions">
-                                <button type="button" class="edit-product-btn">
-                                    <i class="ph ph-pencil-simple"></i>
-                                    Edit
-                                </button>
+                                <div class="product-actions">
+                                    <button type="button" class="edit-product-btn" disabled title="Fitur edit akan diintegrasikan pada tahap berikutnya">
+                                        <i class="ph ph-pencil-simple"></i>
+                                        Edit
+                                    </button>
 
-                                <button type="button" class="delete-product-btn">
-                                    <i class="ph ph-eye-slash"></i>
-                                    Nonaktifkan
-                                </button>
-                            </div>
+                                    <button type="button" class="delete-product-btn" disabled title="Fitur status produk akan diintegrasikan pada tahap berikutnya">
+                                        <i class="ph ph-eye-slash"></i>
+                                        <?= $statusProduk === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>
+                                    </button>
+                                </div>
 
-                        </article>
-
-                    <?php endforeach; ?>
+                            </article>
+                        <?php endwhile; ?>
+                    <?php else: ?>
+                        <p class="product-empty" style="display:block;">Belum ada produk di database.</p>
+                    <?php endif; ?>
 
                 </div>
 

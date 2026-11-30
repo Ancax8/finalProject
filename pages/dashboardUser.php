@@ -1,6 +1,43 @@
 <?php
 require_once __DIR__ . '/../auth.php';
 wajibLogin([4]);
+
+require_once __DIR__ . '/../connect.php';
+
+// Ambil produk yang masih aktif
+$dataProduk = $db->query("
+    SELECT
+        barang.id_barang,
+        barang.barang,
+        barang.gambar,
+        barang.jumlah,
+        barang.harga,
+        barang.deskripsi,
+        barang.status,
+        barang.id_kategori,
+        kategori.nama_kategori
+    FROM barang
+    LEFT JOIN kategori
+        ON barang.id_kategori = kategori.id_kategori
+    WHERE barang.status = 'aktif'
+    ORDER BY barang.id_barang DESC
+");
+
+if (!$dataProduk) {
+    die('Gagal mengambil data produk: ' . $db->error);
+}
+
+// Ambil kategori yang masih aktif
+$dataKategori = $db->query("
+    SELECT id_kategori, nama_kategori
+    FROM kategori
+    WHERE status = 'aktif'
+    ORDER BY nama_kategori ASC
+");
+
+if (!$dataKategori) {
+    die('Gagal mengambil data kategori: ' . $db->error);
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -17,7 +54,7 @@ wajibLogin([4]);
 
 <body>
     <?php include "../layout/navbar.php"; ?>
-  
+
 
     <!-- KONTEN UTAMA -->
     <main class="dashboard-container">
@@ -34,131 +71,133 @@ wajibLogin([4]);
                 <h3>Kategori</h3>
 
                 <div class="category-list">
-                    <button class="category-btn active">Semua</button>
-                    <button class="category-btn">Kategori</button>
-                    <button class="category-btn">Kategori</button>
-                    <button class="category-btn">Kategori</button>
-                    <button class="category-btn">Kategori</button>
 
                     <button class="category-btn active" data-category="Semua" data-id="Semua" data-en="All">
                         Semua
                     </button>
 
-                    <button class="category-btn" data-category="Alat Tulis" data-id="Alat Tulis" data-en="Stationery">
-                        Alat Tulis
-                    </button>
+                    <?php while ($kategori = $dataKategori->fetch_assoc()): ?>
 
-                    <button class="category-btn" data-category="Buku" data-id="Buku" data-en="Books">
-                        Buku
-                    </button>
+                        <button class="category-btn"
+                            data-category="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-id="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-en="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>">
 
-                    <button class="category-btn" data-category="Surat-Menyurat" data-id="Surat-Menyurat"
-                        data-en="Correspondence">
-                        Surat-Menyurat
-                    </button>
+                            <?= htmlspecialchars($kategori['nama_kategori']) ?>
 
-                    <button class="category-btn" data-category="Perlengkapan Kantor" data-id="Perlengkapan Kantor"
-                        data-en="Office Supplies">
-                        Perlengkapan Kantor
-                    </button>
+                        </button>
+
+                    <?php endwhile; ?>
 
                 </div>
             </section>
 
-            <!-- KATALOG PRODUK -->
+            <div class="product-list">
 
-            <section class="product-catalog">
-                <h3>Produk</h3>
+                <?php if ($dataProduk && $dataProduk->num_rows > 0): ?>
 
-                <div class="product-list">
+                    <?php while ($item = $dataProduk->fetch_assoc()): ?>
 
-                    <?php
-                    // Data produk sementara untuk pengujian tampilan
-                    $produk = [
-                        ["Pulpen Gel 0.5 mm", "Alat Tulis", "3.000"],
-                        ["Buku Tulis B5", "Buku", "7.000"],
-                        ["Amplop Besar", "Surat-Menyurat", "1.000"],
-                        ["Pensil 2B", "Alat Tulis", "2.500"],
-                        ["Penghapus", "Alat Tulis", "2.000"],
-                        ["Buku Gambar", "Buku", "8.000"],
-                        ["Spidol Hitam", "Alat Tulis", "5.000"],
-                        ["Map Plastik", "Perlengkapan Kantor", "3.500"],
-                        ["Penggaris 30 cm", "Alat Tulis", "4.000"],
-                        ["Kertas HVS A4", "Perlengkapan Kantor", "45.000"],
-                        ["Sticky Notes", "Perlengkapan Kantor", "6.000"],
-                        ["Buku Agenda", "Buku", "15.000"]
-                    ];
+                        <?php
+                        $namaProduk = $item['barang'] ?? '';
+                        $kategoriProduk = $item['nama_kategori'] ?? 'Tanpa Kategori';
+                        $hargaProduk = (float) ($item['harga'] ?? 0);
+                        $stokProduk = (int) ($item['jumlah'] ?? 0);
 
-                    foreach ($produk as $item) {
+                        $gambarProduk = !empty($item['gambar'])
+                            ? '../asset/gambar/produk/' . rawurlencode($item['gambar'])
+                            : '../asset/gambar/bahan/profile.png';
                         ?>
 
-                        <div class="product-card">
+                        <div class="product-card" data-id="<?= (int) $item['id_barang'] ?>"
+                            data-name="<?= htmlspecialchars(mb_strtolower($namaProduk), ENT_QUOTES, 'UTF-8') ?>"
+                            data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>">
 
-                            <button class="favorite-btn" type="button" data-name="<?= htmlspecialchars($item[0]) ?>"
-                                data-category="<?= htmlspecialchars($item[1]) ?>"
-                                data-price="<?= htmlspecialchars($item[2]) ?>">
+                            <button class="favorite-btn" type="button" data-id="<?= (int) $item['id_barang'] ?>"
+                                data-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                data-price="<?= $hargaProduk ?>">
                                 ☆
                             </button>
 
                             <div class="product-image">
-                                Gambar Produk
+                                <img src="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>">
                             </div>
 
                             <div class="product-info">
-                                <h4><?= htmlspecialchars($item[0]) ?></h4>
-                                <p><?= htmlspecialchars($item[1]) ?></p>
-                                <span>Rp <?= htmlspecialchars($item[2]) ?></span>
+                                <p><?= htmlspecialchars($kategoriProduk) ?></p>
+                                <h4><?= htmlspecialchars($namaProduk) ?></h4>
+                                <span>Rp <?= number_format($hargaProduk, 0, ',', '.') ?></span>
+                                <small>Stok: <?= $stokProduk ?></small>
                             </div>
 
-                            <button class="buy-btn" type="button" data-name="<?= htmlspecialchars($item[0]) ?>"
-                                data-category="<?= htmlspecialchars($item[1]) ?>"
-                                data-price="<?= htmlspecialchars($item[2]) ?>">
-                                Beli
-                            </button>
-                        </div>
-                    <?php } ?>
-                </div>
+                            <?php if ($stokProduk > 0): ?>
+                                <button class="buy-btn" type="button" data-id="<?= (int) $item['id_barang'] ?>"
+                                    data-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-price="<?= $hargaProduk ?>">
+                                    Beli
+                                </button>
+                            <?php else: ?>
+                                <button class="buy-btn" type="button" disabled>
+                                    Stok Habis
+                                </button>
+                            <?php endif; ?>
 
-                <!-- NAVIGASI HALAMAN -->
-                <div class="pagination" id="productPagination">
-                </div>
-
-            </section>
-
-            <!-- POPUP FAVORIT SAYA -->
-            <div class="favorite-overlay" id="favoritePage">
-
-                <div class="favorite-modal">
-
-                    <!-- HEADER -->
-                    <div class="favorite-header">
-                        <h2>FAVORIT SAYA</h2>
-
-                        <button type="button" id="closeFavorite">X</button>
-                    </div>
-
-                    <!-- PENCARIAN -->
-                    <div class="favorite-search">
-                        <input type="text" id="favoriteSearch" placeholder="⌕ Cari nama produk...">
-                    </div>
-
-                    <!-- DAFTAR PRODUK FAVORIT -->
-                    <div class="favorite-list" id="favoriteList">
-                    </div>
-
-                    <!-- FOOTER DAN PAGINATION -->
-                    <div class="favorite-footer">
-
-                        <p id="favoriteInfo">Menampilkan 0 data</p>
-
-                        <div class="favorite-pagination" id="favoritePagination">
                         </div>
 
+                    <?php endwhile; ?>
+
+                <?php else: ?>
+
+                    <p class="empty-product">Belum ada produk yang tersedia.</p>
+
+                <?php endif; ?>
+
+            </div>
+
+
+            <!-- NAVIGASI HALAMAN -->
+            <div class="pagination" id="productPagination">
+            </div>
+
+        </section>
+
+        <!-- POPUP FAVORIT SAYA -->
+        <div class="favorite-overlay" id="favoritePage">
+
+            <div class="favorite-modal">
+
+                <!-- HEADER -->
+                <div class="favorite-header">
+                    <h2>FAVORIT SAYA</h2>
+
+                    <button type="button" id="closeFavorite">X</button>
+                </div>
+
+                <!-- PENCARIAN -->
+                <div class="favorite-search">
+                    <input type="text" id="favoriteSearch" placeholder="⌕ Cari nama produk...">
+                </div>
+
+                <!-- DAFTAR PRODUK FAVORIT -->
+                <div class="favorite-list" id="favoriteList">
+                </div>
+
+                <!-- FOOTER DAN PAGINATION -->
+                <div class="favorite-footer">
+
+                    <p id="favoriteInfo">Menampilkan 0 data</p>
+
+                    <div class="favorite-pagination" id="favoritePagination">
                     </div>
 
                 </div>
 
             </div>
+
+        </div>
         </section>
 
     </main>

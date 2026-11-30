@@ -366,69 +366,6 @@ body {
   }
 }
 
-/* =====================================
-   FIX NAVBAR MOBILE
-
-@media screen and (max-width: 600px) {
-  .navbar {
-    width: 100%;
-    height: 60px;
-    min-height: 60px;
-    padding: 0 12px;
-
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .profile {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-  }
-
-  .profile img {
-    width: 30px;
-    height: 30px;
-  }
-
-  .pencarian {
-    flex: 0 1 180px;
-    width: 180px;
-    min-width: 0;
-    height: 30px;
-    margin-left: auto;
-  }
-
-  .pencarian input {
-    flex: 1;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .icon-list {
-    flex: 0 0 25px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: 0;
-  }
-
-  .icon-list i {
-    font-size: 25px;
-  }
-
-  .main {
-    top: 65px;
-    right: 8px;
-    width: 230px;
-  }
-}
-/* =================================
-   NAVBAR ADMIN
-================================= */
 
 .admin-navbar {
   width: 100%;
@@ -821,4 +758,89 @@ body {
 
 .profile-dropdown .logout-link {
     color: #dc3545;
+}
+/* =================================
+   PROFIL NAVBAR ADMIN
+================================= */
+
+.admin-navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.admin-profile {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 12px;
+    margin-right: auto;
+    margin-left: 0;
+}
+
+.admin-greeting {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.admin-profile-details {
+    position: relative;
+}
+
+.admin-profile-trigger {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    list-style: none;
+}
+
+.admin-profile-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.admin-profile-trigger img {
+    display: block;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #e5e9f2;
+}
+
+.admin-profile-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    width: 180px;
+    padding: 8px;
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.12);
+    z-index: 1100;
+}
+
+.admin-profile-details[open] .admin-profile-menu {
+    display: block;
+}
+
+.admin-profile-menu a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px;
+    color: #444;
+    text-decoration: none;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.admin-profile-menu a:hover {
+    background: #f2f5fb;
+}
+
+.admin-profile-menu i {
+    font-size: 19px;
 }
