@@ -1,10 +1,10 @@
 <?php
 session_start();
 
-require_once __DIR__ . '/../../auth.php';
+require_once __DIR__ . '/../auth.php';
 wajibLogin([4]);
 
-require_once __DIR__ . '/../../connect.php';
+require_once __DIR__ . '/../connect.php';
 
 $userId = (int) ($_SESSION['user_id'] ?? 0);
 $dashboardUrl = '../../pages/dashboardUser.php';
