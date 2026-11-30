@@ -217,167 +217,444 @@ body {
 .favorite-btn:hover { transform: scale(1.15); }
 .favorite-btn.active { color: #e6a817; }
 
-/* 9. BAR KERANJANG */
+
+/* =========================================
+   9. CART BAR
+========================================= */
+
 .cart-bar {
     position: fixed;
     right: 25px;
     bottom: 15px;
     left: 25px;
-    z-index: 100;
+    z-index: 500;
+
     display: none;
     align-items: center;
     justify-content: space-between;
-    height: 55px;
-    padding: 0 15px;
-    border: 1px solid #ccc;
-    border-radius: 10px;
-    background: #fff;
+
+    height: 65px;
+    padding: 0 22px;
+
+    border: 1px solid #dfe3eb;
+    border-radius: 12px;
+    background: #ffffff;
+
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.10);
+
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
-.cart-bar.show { display: flex; }
+.cart-bar.show {
+    display: flex;
+}
+
+.cart-bar:hover {
+    background: #f9faff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.13);
+}
 
 .cart-button,
 .cart-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
     border: 0;
-    background: transparent;
-    font-size: 15px;
+    border-radius: 10px;
+    background: #edf1ff;
+
+    color: #263b70;
+    font-size: 22px;
+
     cursor: pointer;
+    pointer-events: none;
 }
 
-.cart-bar p { font-size: 14px; }
+.cart-bar p {
+    margin: 0;
+    color: #263b70;
+    font-size: 14px;
+    font-weight: 600;
+}
 
-/* 10. POPUP KERANJANG */
+#cartCount {
+    color: #263b70;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* =========================================
+   10. CART DRAWER / PANEL KERANJANG
+========================================= */
+
 .cart-popup {
     position: fixed;
-    bottom: 85px;
-    left: 30px;
-    z-index: 200;
-    display: none;
-    width: 385px;
-    max-width: calc(100vw - 40px);
-    max-height: 430px;
-    padding: 18px;
+    right: 25px;
+    bottom: 90px;
+    left: 25px;
+
+    z-index: 499;
+
+    display: flex;
+    flex-direction: column;
+
+    height: 0;
+    max-height: 45vh;
+    min-height: 0;
+
+    padding: 0 24px;
+
     overflow: hidden;
-    border: 1px solid #ddd;
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    visibility: hidden;
+    opacity: 0;
+
+    border: 1px solid transparent;
+    border-radius: 14px;
+
+    background: #ffffff;
+
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+
+    transform: translateY(25px);
+
+    transition:
+        height 0.4s ease,
+        min-height 0.4s ease,
+        padding 0.4s ease,
+        opacity 0.3s ease,
+        transform 0.4s ease,
+        visibility 0.4s ease,
+        box-shadow 0.4s ease;
 }
 
-.cart-popup.show { display: block; }
+.cart-popup.show {
+    height: 45vh;
+    min-height: 280px;
+
+    padding: 20px 24px;
+
+    visibility: visible;
+    opacity: 1;
+
+    border-color: #e0e4ec;
+
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
+
+    transform: translateY(0);
+}
+
+
+/* HEADER */
 
 .cart-popup-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #ddd;
+
+    flex-shrink: 0;
+
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e8eaf0;
 }
 
-.cart-popup-header h3 { font-size: 18px; }
+.cart-popup-header h3 {
+    margin: 0;
+
+    color: #263b70;
+    font-size: 19px;
+    font-weight: 700;
+}
 
 .cart-popup-header button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 35px;
+    height: 35px;
+
     border: 0;
-    background: transparent;
-    font-size: 22px;
+    border-radius: 8px;
+
+    background: #f1f3f8;
+    color: #333;
+
+    font-size: 20px;
     cursor: pointer;
+
+    transition: 0.2s ease;
 }
 
+.cart-popup-header button:hover {
+    background: #e4e8f2;
+}
+
+
+/* DAFTAR PRODUK */
+
 .cart-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+
+    flex: 1;
+    min-height: 0;
+
     width: 100%;
-    max-height: 250px;
-    padding: 10px 0;
+
+    padding: 8px 5px;
+
     overflow-x: hidden;
     overflow-y: auto;
 }
+
+.cart-items:empty::before {
+    content: "Keranjang belanja masih kosong.";
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 100px;
+
+    color: #888;
+    font-size: 14px;
+}
+
+
+/* ITEM PRODUK */
 
 .cart-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+
+    gap: 20px;
+
     width: 100%;
     min-width: 0;
-    padding: 12px 0;
-    border-bottom: 1px solid #eee;
+
+    padding: 15px 5px;
+
+    border-bottom: 1px solid #edf0f5;
 }
 
 .cart-product-info {
     display: flex;
     flex: 1;
     flex-direction: column;
+
     min-width: 0;
-    gap: 3px;
+    gap: 5px;
+
     overflow-wrap: anywhere;
 }
 
-.cart-product-info p { color: #777; font-size: 12px; }
+.cart-product-info strong {
+    color: #263449;
+    font-size: 14px;
+}
+
+.cart-product-info p {
+    margin: 0;
+    color: #888;
+    font-size: 12px;
+}
+
+
+/* KONTROL JUMLAH */
 
 .quantity-control {
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 8px;
-    padding: 3px 6px;
-    border: 1px solid #ddd;
+    gap: 12px;
+
+    padding: 5px 9px;
+
+    border: 1px solid #e1e5ed;
     border-radius: 20px;
+
+    background: #f8f9fc;
 }
 
 .quantity-btn {
-    width: 23px;
-    height: 23px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 27px;
+    height: 27px;
+
     border: 0;
     border-radius: 50%;
+
     background: #263b70;
     color: #fff;
-    font-size: 16px;
+
+    font-size: 17px;
     cursor: pointer;
 }
 
-.quantity-btn:disabled { background: #ccc; cursor: not-allowed; }
+.quantity-btn:disabled {
+    background: #c9ced8;
+    cursor: not-allowed;
+}
 
 .quantity-control span {
-    min-width: 15px;
+    min-width: 18px;
     text-align: center;
-    font-size: 13px;
+    font-size: 14px;
 }
+
+
+/* TOMBOL HAPUS */
 
 .delete-cart-btn {
     display: flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    min-width: 30px;
-    height: 30px;
+
+    width: 36px;
+    height: 36px;
+
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
+
     background: #fff0f0;
     color: #d93025;
+
     font-size: 17px;
     cursor: pointer;
-    transition: background-color 0.2s, transform 0.2s;
+
+    transition: 0.2s ease;
 }
 
 .delete-cart-btn:hover {
     background: #ffdada;
-    transform: scale(1.05);
 }
 
+
+/* FOOTER */
+
 .cart-popup-footer {
-    padding-top: 12px;
-    border-top: 1px solid #ddd;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding-top: 15px;
+    border-top: 1px solid #e8eaf0;
+}
+
+.cart-popup-footer p {
+    margin: 0;
+    color: #555;
+    font-size: 14px;
+}
+
+.cart-popup-footer strong {
+    color: #263b70;
+    font-size: 17px;
 }
 
 .checkout-btn {
-    width: 100%;
-    margin-top: 10px;
-    padding: 10px;
+    width: 200px;
+
+    padding: 12px 20px;
+
     border: 0;
-    border-radius: 7px;
+    border-radius: 8px;
+
     background: #263b70;
     color: #fff;
+
+    font-size: 14px;
+    font-weight: 600;
+
     cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.checkout-btn:hover {
+    background: #1d2e59;
+}
+
+
+/* =========================================
+   11. RESPONSIVE CART
+========================================= */
+
+@media (max-width: 600px) {
+
+    .cart-bar {
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+
+        height: 58px;
+        padding: 0 12px;
+    }
+
+    .cart-bar p {
+        font-size: 12px;
+    }
+
+    .cart-button,
+    .cart-arrow {
+        width: 36px;
+        height: 36px;
+        font-size: 19px;
+    }
+
+    .cart-popup {
+        right: 10px;
+        bottom: 78px;
+        left: 10px;
+
+        max-height: 55vh;
+    }
+
+    .cart-popup.show {
+        height: 55vh;
+        min-height: 260px;
+
+        padding: 15px;
+    }
+
+    .cart-popup-header h3 {
+        font-size: 16px;
+    }
+
+    .cart-item {
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .cart-product-info {
+        flex-basis: 100%;
+    }
+
+    .cart-popup-footer {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .checkout-btn {
+        width: 100%;
+    }
 }
 
 /* 11. POPUP FAVORIT */
@@ -1031,3 +1308,95 @@ body {
     padding: 30px;
     color: #777;
 }
+
+/* =========================================
+   MODAL PEMBAYARAN
+========================================= */
+
+.payment-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.3s ease;
+}
+
+.payment-modal.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.payment-modal-content {
+    width: 100%;
+    max-width: 1000px;
+    height: 90vh;
+    max-height: 850px;
+
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+
+    transform: translateY(20px);
+    transition: 0.3s ease;
+}
+
+.payment-modal.show .payment-modal-content {
+    transform: translateY(0);
+}
+
+.payment-modal-header {
+    height: 55px;
+    min-height: 55px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 20px;
+    background: #6ba5af;
+    color: #fff;
+}
+
+.payment-modal-header h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.payment-modal-header button {
+    border: none;
+    background: transparent;
+    color: #fff;
+
+    font-size: 28px;
+    cursor: pointer;
+}
+
+#paymentFrame {
+    width: 100%;
+    flex: 1;
+    border: none;
+    background: #fff;
+}
+
+@media (max-width: 600px) {
+    .payment-modal {
+        padding: 8px;
+    }
+
+    .payment-modal-content {
+        height: 95vh;
+        border-radius: 10px;
+    }
+} 

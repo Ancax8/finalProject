@@ -239,6 +239,27 @@ if (!$dataKategori) {
         </div>
 
     </div>
+    <!-- MODAL PEMBAYARAN -->
+    <div class="payment-modal" id="paymentModal">
+        <div class="payment-modal-content">
+
+            <div class="payment-modal-header">
+                <h3>Checkout Pembayaran</h3>
+
+                <button type="button" id="closePaymentModal">
+                    &times;
+                </button>
+            </div>
+
+            <iframe
+                id="paymentFrame"
+                name="paymentFrame"
+                src="about:blank"
+                title="Halaman Pembayaran">
+            </iframe>
+
+        </div>
+    </div>
     <script src="../asset/js/dashboardUser.js"></script>
     <script src="../asset/js/navbar.js"></script>
 </body>
