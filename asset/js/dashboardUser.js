@@ -569,18 +569,44 @@ const categoryButtons = document.querySelectorAll(".category-btn");
 // Pesan ketika produk tidak ditemukan
 const productEmptyState = document.createElement("div");
 
-favoriteMenu.addEventListener("click", function (event) {
+// ========================================
+// 13. MEMBUKA POPUP FAVORIT
+// ========================================
 
-    event.preventDefault();
+function bukaPopupFavorit() {
+    if (!favoritePage) return;
 
     favoritePage.classList.add("show");
 
     favoriteCurrentPage = 1;
-    favoriteSearch.value = "";
+
+    if (favoriteSearch) {
+        favoriteSearch.value = "";
+    }
 
     renderFavorites();
+}
 
-}); // PENUTUP EVENT FAVORIT
+// Menerima event dari navbar.js
+document.addEventListener("bukaFavorite", function () {
+    bukaPopupFavorit();
+});
+
+// Menutup popup saat tombol X diklik
+if (closeFavorite && favoritePage) {
+    closeFavorite.addEventListener("click", function () {
+        favoritePage.classList.remove("show");
+    });
+}
+
+// Menutup popup jika pengguna mengklik area luar
+if (favoritePage) {
+    favoritePage.addEventListener("click", function (event) {
+        if (event.target === favoritePage) {
+            favoritePage.classList.remove("show");
+        }
+    });
+}
 
 
 // ==================================================
@@ -601,7 +627,7 @@ function terapkanFilterProduk() {
     produkTerfilter = Array.from(productCards).filter((card) => {
 
         const namaProduk =
-            card.querySelector(".product-info h3")
+            card.querySelector(".product-info h4")
                 ?.textContent.trim().toLowerCase() || "";
 
         const kategoriProduk =
