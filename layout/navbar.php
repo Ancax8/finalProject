@@ -4,19 +4,62 @@
 $navbarRole = $navbarRole ?? 'user';
 ?>
 
+
 <?php if (in_array($navbarRole, ['admin', 'akuntan'])): ?>
 
     <!-- NAVBAR ADMIN -->
-    <div class="navbar admin-navbar" data-navbar-role="admin">
+    <div class="navbar admin-navbar"
+         data-navbar-role="<?= htmlspecialchars($navbarRole) ?>">
 
-        <div class="admin-navbar-brand">
-            <span>E-commerce ATK</span>
-        </div>
+        <?php if ($navbarRole === 'admin'): ?>
 
+            <!-- PROFIL ADMIN -->
+            <div class="admin-profile" id="adminProfileDropdown">
 
+                <details class="admin-profile-details">
+                    <summary class="admin-profile-trigger">
+                        <img
+                            src="<?= !empty($_SESSION['gambar'])
+                                ? htmlspecialchars(ltrim($_SESSION['gambar'], '/'))
+                                : 'asset/gambar/bahan/profile.png' ?>"
+                            alt="Foto Profil Admin">
+                    </summary>
 
-        <button type="button" class="admin-menu-toggle" id="<?= $navbarRole === 'akuntan' ? 'akuntanMenu' : 'adminMenu'; ?>"
-            aria-label="Buka menu" aria-expanded="false">
+                    <div class="admin-profile-menu">
+                        <a href="pages/profile.php">
+                            <i class="ph ph-user-circle"></i>
+                            <span>Profil Saya</span>
+                        </a>
+
+                        <a href="logout.php">
+                            <i class="ph ph-sign-out"></i>
+                            <span>Logout</span>
+                        </a>
+                    </div>
+                </details>
+
+                <span class="admin-greeting">
+                    Halo, <?= htmlspecialchars($_SESSION['nama'] ?? 'Admin') ?>!
+                </span>
+
+            </div>
+
+        <?php else: ?>
+
+            <!-- BRAND AKUNTAN TETAP ADA -->
+            <div class="admin-navbar-brand">
+                <span>E-commerce ATK</span>
+            </div>
+
+        <?php endif; ?>
+
+        <!-- HAMBURGER -->
+        <button
+            type="button"
+            class="admin-menu-toggle"
+            id="<?= $navbarRole === 'akuntan' ? 'akuntanMenu' : 'adminMenu'; ?>"
+            aria-label="Buka menu"
+            aria-expanded="false">
             <i class="ph ph-list"></i>
         </button>
 
@@ -24,41 +67,41 @@ $navbarRole = $navbarRole ?? 'user';
 
 <?php else: ?>
 
+
     <!-- NAVBAR USER: PERTAHANKAN FUNGSI USER -->
     <div class="navbar user-navbar" data-navbar-role="user">
 
-       
-<div class="profile" id="profileDropdown">
 
-    <button type="button" class="profile-trigger" id="profileTrigger"
-        aria-label="Buka menu profil" aria-expanded="false">
+        <div class="profile" id="profileDropdown">
 
-        <img src="<?= !empty($_SESSION['gambar'])
-            ? '../' . htmlspecialchars(ltrim($_SESSION['gambar'], '/'))
-            : '../asset/gambar/bahan/profile.png' ?>"
-            alt="Foto Profil" id="profile">
+            <button type="button" class="profile-trigger" id="profileTrigger" aria-label="Buka menu profil"
+                aria-expanded="false">
 
-    </button>
+                <img src="<?= !empty($_SESSION['gambar'])
+                    ? '../' . htmlspecialchars(ltrim($_SESSION['gambar'], '/'))
+                    : '../asset/gambar/bahan/profile.png' ?>" alt="Foto Profil" id="profile">
 
-    <span class="greeting">
-        Halo, <?= htmlspecialchars($_SESSION['nama'] ?? 'User') ?>!
-    </span>
+            </button>
 
-    <div class="profile-dropdown" id="profileMenuDropdown">
+            <span class="greeting">
+                Halo, <?= htmlspecialchars($_SESSION['nama'] ?? 'User') ?>!
+            </span>
 
-        <a href="profile.php">
-            <i class="ph ph-user-circle"></i>
-            <span>Profile</span>
-        </a>
+            <div class="profile-dropdown" id="profileMenuDropdown">
 
-        <a href="../logout.php" class="logout-link">
-            <i class="ph ph-sign-out"></i>
-            <span>Logout</span>
-        </a>
+                <a href="pages/profile.php">
+                    <i class="ph ph-user-circle"></i>
+                    <span>Profile</span>
+                </a>
 
-    </div>
+                <a href="../logout.php" class="logout-link">
+                    <i class="ph ph-sign-out"></i>
+                    <span>Logout</span>
+                </a>
 
-</div>
+            </div>
+
+        </div>
 
 
         <div class="pencarian">

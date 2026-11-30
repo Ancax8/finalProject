@@ -25,7 +25,7 @@ sidebarOverlay?.addEventListener("click", closeAdminSidebar);
 // Menghubungkan tombol menu dari navbar jika tersedia.
 // Selector disesuaikan dengan tombol menu navbar yang sudah ada.
 const menuButtons = document.querySelectorAll(
-    ".icon-list, #menuToggle, .menu-toggle"
+    ".icon-list, #menuToggle, .menu-toggle, .admin-menu-toggle"
 );
 
 menuButtons.forEach(button => {
