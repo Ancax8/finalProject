@@ -185,3 +185,37 @@ if (profileImage && profileDropdown) {
         profileDropdown.classList.remove('active');
     });
 }
+
+/* ==========================================
+   PENCARIAN DAFTAR PENGGUNA
+========================================== */
+
+const searchPengguna = document.getElementById("searchPengguna");
+const barisPengguna = document.querySelectorAll(".baris-pengguna");
+
+if (searchPengguna) {
+
+    searchPengguna.addEventListener("input", function () {
+
+        const kataKunci = this.value.toLowerCase().trim();
+
+        barisPengguna.forEach(function (baris) {
+
+            const nama = baris.cells[1].textContent.toLowerCase();
+            const email = baris.cells[2].textContent.toLowerCase();
+            const username = baris.cells[3].textContent.toLowerCase();
+            const role = baris.cells[4].textContent.toLowerCase();
+
+            const cocok =
+                nama.includes(kataKunci) ||
+                email.includes(kataKunci) ||
+                username.includes(kataKunci) ||
+                role.includes(kataKunci);
+
+            baris.style.display = cocok ? "" : "none";
+
+        });
+
+    });
+
+}

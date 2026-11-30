@@ -994,7 +994,8 @@ if ($dataRoleKelola) {
 <header class="super-navbar">
 
     <!-- FOTO PROFIL + DROPDOWN -->
-    <div class="super-profile-dropdown">
+    <div class="super-profile-area">
+        <div class="super-profile-dropdown">
         <details class="profile-dropdown">
             <summary class="profile-trigger">
                 <img
@@ -1005,12 +1006,24 @@ if ($dataRoleKelola) {
             </summary>
 
             <div class="profile-dropdown-menu">
-                <a href="logout.php">
-                    <i class="ph ph-sign-out"></i>
-                    Logout
-                </a>
-            </div>
+
+    <a href="pages/profile.php">
+        <i class="ph ph-user-circle"></i>
+        <span>Profil Saya</span>
+    </a>
+
+    <a href="logout.php" class="logout-link">
+        <i class="ph ph-sign-out"></i>
+        <span>Logout</span>
+    </a>
+
+</div>
         </details>
+        </div>
+
+        <span class="super-greeting">
+            Halo, <?= htmlspecialchars($_SESSION['nama'] ?? $_SESSION['fullname'] ?? 'Super Admin', ENT_QUOTES, 'UTF-8') ?>!
+        </span>
     </div>
 
     <!-- TOMBOL MENU -->
@@ -1080,24 +1093,36 @@ if ($dataRoleKelola) {
         <!-- PANEL CRUD BARANG -->
         <section class="super-feature-panel active" id="panel-barang" data-panel="barang">
             <section class="produk-section">
-                <div class="produk-toolbar">
-                    <div>
-                        <h2>Daftar Barang</h2>
-                        <p>Kelola data produk yang tersedia di toko.</p>
-                    </div>
+                
+               <div class="produk-toolbar">
+    <div>
+        <h2>Daftar Barang</h2>
+        <p>Kelola data produk yang tersedia di toko.</p>
+    </div>
 
-                    <div class="produk-actions">
-                        <label class="search-produk" for="searchProduk">
-                            <i class="ph ph-magnifying-glass"></i>
-                            <input type="search" id="searchProduk" placeholder="Cari nama barang..." autocomplete="off">
-                        </label>
+    <div class="produk-actions">
+        <label class="search-produk" for="searchProduk">
+            <i class="ph ph-magnifying-glass"></i>
+            <input
+                type="search"
+                id="searchProduk"
+                placeholder="Cari nama barang..."
+                autocomplete="off">
+        </label>
 
-                        <button type="button" class="btn-add" onclick="switchModalContent('produk')">
-                            <i class="ph ph-plus"></i>
-                            Tambah Barang
-                        </button>
-                    </div>
+        <button
+            type="button"
+            class="btn-add"
+            onclick="switchModalContent('produk')">
+
+            <i class="ph ph-plus"></i>
+            Tambah Barang
+
+        </button>
+    </div>
+</div>
                 </div>
+
 
                 <div class="table-container">
                     <table class="table-produk" id="tableProduk">
@@ -1209,12 +1234,26 @@ if ($dataRoleKelola) {
     <!-- DAFTAR PENGGUNA -->
     <section class="produk-section">
 
-        <div class="produk-toolbar">
-            <div>
-                <h2>Daftar Pengguna</h2>
-                <p>Daftar seluruh akun pengguna aplikasi berdasarkan role.</p>
-            </div>
-        </div>
+       
+<div class="produk-toolbar">
+    <div>
+        <h2>Daftar Pengguna</h2>
+        <p>Daftar seluruh akun pengguna berdasarkan role.</p>
+    </div>
+
+    <div class="produk-actions">
+        <label class="search-produk" for="searchPengguna">
+            <i class="ph ph-magnifying-glass"></i>
+            <input
+                type="search"
+                id="searchPengguna"
+                placeholder="Cari nama, email, username, atau role..."
+                autocomplete="off"
+            >
+        </label>
+    </div>
+</div>
+
 
         <div class="table-container">
 
@@ -1247,7 +1286,7 @@ if ($dataRoleKelola) {
                                 strtolower($user['role_name']) === 'super admin';
                             ?>
 
-                            <tr>
+                            <tr class="baris-pengguna">
                                 <td><?= $no++ ?></td>
 
                                 <td>
@@ -1285,7 +1324,6 @@ if ($dataRoleKelola) {
                                                             <option
                                                                 value="<?= (int) $role['id_role'] ?>"
                                                                 <?= (int) $role['id_role'] === (int) $user['id_role'] ? 'selected' : '' ?>>
-
                                                                 <?= htmlspecialchars($role['role_name']) ?>
 
                                                             </option>
@@ -1361,7 +1399,7 @@ if ($dataRoleKelola) {
 
         <div class="table-container">
 
-            <table class="table-produk">
+            <table class="table-produk" id ="tablePengguna>
 
                 <thead>
                     <tr>
@@ -1618,7 +1656,7 @@ function konfirmasiHapusRole(event, namaRole) {
             timer: 3000,
             timerProgressBar: true
         });
-    </>
+    </script>
 <?php endif; ?>
 
 </body>

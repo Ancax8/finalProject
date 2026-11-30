@@ -263,6 +263,9 @@ $tanggalBergabung = !empty($user['created'])
     : "-";
 
 $role = $user['role_name'] ?? "Customer";
+$dashboardTujuan = ((int) $user['id_role'] === 1)
+    ? "../dashboardSuper.php"
+    : "dashboardUser.php";
 ?>
 
 <!DOCTYPE html>
@@ -284,7 +287,7 @@ $role = $user['role_name'] ?? "Customer";
         <header class="profile-header">
             <h2>INFORMASI PRIBADI</h2>
 
-            <a href="dashboardUser.php" class="btn-close" title="Kembali ke Dashboard">
+            <a href="<?= htmlspecialchars($dashboardTujuan) ?>" class="btn-close" title="Kembali ke Dashboard">
                 <i class="ph ph-x"></i>
             </a>
         </header>
@@ -379,7 +382,7 @@ $role = $user['role_name'] ?? "Customer";
                     <div class="form-divider"></div>
 
                     <div class="form-actions">
-                        <a href="dashboardUser.php" class="btn-cancel">
+                        <a href="<?= htmlspecialchars($dashboardTujuan) ?>" class="btn-cancel">
                             Batal
                         </a>
 

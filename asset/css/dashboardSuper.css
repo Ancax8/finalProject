@@ -21,7 +21,7 @@ body {
   padding: 0 32px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 18px;
   position: sticky;
   top: 0;
@@ -39,6 +39,22 @@ body {
 }
 /* Mencegah foto profil kedua jika brand hanya menjadi pembungkus foto. */
 .super-navbar-brand:has(.super-profile) { display: none; }
+
+/* AREA PROFIL: foto di kiri, sapaan tepat di sebelahnya */
+.super-profile-area {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin-right: auto;
+}
+.super-greeting {
+  color: #244477;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
 
 /* DROPDOWN FOTO PROFIL - menggunakan elemen details/summary */
 .super-profile-dropdown { position: relative; display: flex; align-items: center; flex: 0 0 auto; z-index: 1200; }
@@ -123,6 +139,7 @@ body {
   width: 255px;
   padding: 8px;
   display: none;
+  z-index: 1300;
   background: #fff;
   border: 1px solid #e7eaf0;
   border-radius: 13px;
@@ -514,7 +531,8 @@ body {
 @media (max-width: 560px) {
   .super-navbar { min-height: 62px; padding: 0 14px; gap: 12px; }
   .super-navbar-brand { font-size: 17px; }
-  .super-profile-dropdown { margin-left: auto; }
+  .super-profile-area { gap: 10px; }
+  .super-greeting { font-size: 15px; }
   .profile-trigger { width: 42px; height: 42px; }
   .profile-dropdown-menu { right: -48px; width: min(190px,calc(100vw - 24px)); }
   .super-menu { right: 12px; width: min(255px,calc(100vw - 24px)); }
@@ -530,82 +548,277 @@ body {
   .modal { padding: 12px; }
   .laporan-tabel-container { padding: 14px; overflow-x: auto; }
 }
-/* =================================
-   POSISI FOTO PROFIL SUPER ADMIN
-================================= */
+/* ==========================================
+   TOMBOL AKSI TABEL PENGGUNA DAN ROLE
+========================================== */
 
-.super-navbar {
+#panel-pengguna .aksi-pengguna {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    position: relative;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
-/* Foto profil di sebelah kiri */
-.super-profile-dropdown {
-    order: 1;
-    margin-right: auto;
-    margin-left: 30px;
-    position: relative;
-    z-index: 1001;
-}
-
-/* Tombol hamburger di sebelah kanan */
-.super-menu-toggle {
-    order: 2;
-    margin-left: auto;
-    margin-right: 30px;
-}
-
-/* Foto profil */
-.profile-trigger {
-    display: flex;
+/* Bentuk dasar tombol */
+#panel-pengguna .btn-role,
+#panel-pengguna .btn-hapus-user {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
-    list-style: none;
+    transition: all 0.2s ease;
 }
 
-.profile-trigger::-webkit-details-marker {
-    display: none;
+/* Tombol simpan perubahan role */
+#panel-pengguna .btn-role {
+    background: #edf2ff;
+    color: #3157d5;
+    border-color: #dce5ff;
 }
 
-.profile-trigger img {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #e2e8f0;
+#panel-pengguna .btn-role:hover {
+    background: #3157d5;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(49, 87, 213, 0.2);
 }
 
-/* Dropdown Logout */
-.profile-dropdown {
-    position: relative;
+/* Tombol hapus pengguna dan role */
+#panel-pengguna .btn-hapus-user {
+    background: #fff1f0;
+    color: #dc3545;
+    border-color: #ffe0dd;
 }
 
-.profile-dropdown-menu {
-    position: absolute;
-    top: calc(100% + 12px);
-    left: 0;
-    min-width: 180px;
+#panel-pengguna .btn-hapus-user:hover {
+    background: #dc3545;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(220, 53, 69, 0.2);
+}
+
+/* Efek ketika tombol ditekan */
+#panel-pengguna .btn-role:active,
+#panel-pengguna .btn-hapus-user:active {
+    transform: scale(0.96);
+}
+
+/* Dropdown pilihan role */
+#panel-pengguna .form-ganti-role select {
+    min-height: 36px;
+    padding: 7px 30px 7px 10px;
+    border: 1px solid #dce2ec;
+    border-radius: 9px;
     background: #fff;
-    border-radius: 12px;
-    padding: 10px;
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-    z-index: 1002;
+    color: #344054;
+    font-size: 12px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease;
 }
 
+#panel-pengguna .form-ganti-role select:focus {
+    border-color: #3157d5;
+    box-shadow: 0 0 0 3px rgba(49, 87, 213, 0.1);
+}
+
+/* Label akun yang dilindungi */
+#panel-pengguna .label-akun-sendiri {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: #f1f4f9;
+    color: #718096;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Form aksi agar tidak membuat baris baru */
+#panel-pengguna .aksi-pengguna form {
+    margin: 0;
+}
 .profile-dropdown-menu a {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px;
-    color: #ef4444;
+    padding: 11px 14px;
+    color: #263b5e;
     text-decoration: none;
-    font-weight: 600;
     border-radius: 8px;
+    transition: 0.2s ease;
 }
 
 .profile-dropdown-menu a:hover {
-    background: #fef2f2;
+    background: #edf2ff;
+    color: #3157d5;
+}
+
+.profile-dropdown-menu a i {
+    font-size: 19px;
+}
+
+/* PENYESUAIAN AKHIR NAVBAR SUPER ADMIN */
+.super-navbar {
+  justify-content: space-between;
+  min-height: 90px;
+  padding: 10px 35px;
+  position: sticky;
+  top: 0;
+}
+.super-profile-area { margin-right: auto; }
+.super-menu-toggle { margin-left: auto; margin-right: 0; position: relative; z-index: 1301; }
+.super-menu { right: 35px; z-index: 1300; }
+@media (max-width: 560px) {
+  .super-navbar { min-height: 70px; padding: 8px 14px; gap: 10px; }
+  .super-greeting { font-size: 14px; white-space: normal; }
+  .profile-trigger { width: 42px; height: 42px; }
+  .super-menu { right: 12px; width: min(255px, calc(100vw - 24px)); }
+}
+/* =================================
+   PERBAIKAN DROPDOWN PROFIL SUPER ADMIN
+================================= */
+
+.super-navbar {
+    position: relative;
+    overflow: visible;
+    z-index: 1000;
+}
+
+.super-profile-dropdown {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.super-profile-dropdown .profile-dropdown {
+    position: relative;
+}
+
+.super-profile-dropdown .profile-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    right: auto;
+
+    width: 210px;
+    min-width: 210px;
+    padding: 10px;
+
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+
+    display: none;
+    z-index: 9999;
+}
+
+.super-profile-dropdown .profile-dropdown[open] .profile-dropdown-menu {
+    display: flex;
+    flex-direction: column;
+}
+
+.super-profile-dropdown .profile-dropdown-menu a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px 14px;
+    color: #263b68;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.super-profile-dropdown .profile-dropdown-menu a:hover {
+    background: #eef2ff;
+}
+.profile-dropdown-menu a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 14px;
+    color: #263b5e;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+.profile-dropdown-menu a:hover {
+    background: #edf2ff;
+    color: #3157d5;
+}
+
+.profile-dropdown-menu a.logout-link {
+    color: #dc3545;
+}
+/* =========================================
+   TOMBOL TAMBAH BARANG
+========================================= */
+
+.produk-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.produk-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.produk-actions .btn-add {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+
+    background: #29447f;
+    color: white;
+
+    font-size: 15px;
+    font-weight: 600;
+
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.produk-actions .btn-add:hover {
+    background: #1e3568;
+}
+
+.produk-actions .btn-add i {
+    font-size: 18px;
+}
+
+@media (max-width: 650px) {
+    .produk-actions {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .produk-actions .search-produk {
+        flex: 1;
+        min-width: 180px;
+    }
 }

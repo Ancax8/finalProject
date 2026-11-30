@@ -11,7 +11,8 @@ wajibLogin([4]);
     <title>Dashboard User | Marketplace ATK</title>
 
     <!-- CSS Dashboard User -->
-    <link rel="stylesheet" href="../asset/css/dashboardUser.css">
+    <link rel="stylesheet" href="../asset/css/navbar.css?v=4">
+    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=4">
 </head>
 
 <body>
@@ -200,6 +201,7 @@ wajibLogin([4]);
 
     </div>
     <script src="../asset/js/dashboardUser.js"></script>
+    <script src="../asset/js/navbar.js"></script>
 </body>
 
 </html>

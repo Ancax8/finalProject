@@ -11,7 +11,39 @@ document.addEventListener("DOMContentLoaded", function () {
     const favoritMenu = document.getElementById("favoritMenu");
     const languageMenu = document.getElementById("languageMenu");
     const helpMenu = document.getElementById("helpMenu");
+// DROPDOWN PROFILE USER
+const profileTrigger = document.getElementById("profileTrigger");
+const profileDropdown = document.getElementById("profileDropdown");
+const profileMenuDropdown = document.getElementById("profileMenuDropdown");
 
+if (profileTrigger && profileMenuDropdown) {
+    profileTrigger.addEventListener("click", function (e) {
+        e.stopPropagation();
+
+        const sedangTerbuka = profileMenuDropdown.classList.toggle("show");
+
+        profileTrigger.setAttribute(
+            "aria-expanded",
+            sedangTerbuka ? "true" : "false"
+        );
+    });
+
+    // Tutup dropdown ketika klik di luar area profile
+    document.addEventListener("click", function (e) {
+        if (profileDropdown && !profileDropdown.contains(e.target)) {
+            profileMenuDropdown.classList.remove("show");
+            profileTrigger.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    // Tutup dropdown menggunakan tombol Escape
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            profileMenuDropdown.classList.remove("show");
+            profileTrigger.setAttribute("aria-expanded", "false");
+        }
+    });
+}
     // HAMBURGER USER
     if (userMenu && userMain) {
         userMenu.addEventListener("click", function () {

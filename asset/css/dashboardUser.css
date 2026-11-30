@@ -16,44 +16,6 @@ body {
     padding-bottom: 130px;
 }
 
-<<<<<<< HEAD
-/* 2. NAVBAR */
-.navbar {
-    min-height: 65px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    padding: 10px 25px;
-    background: #fff;
-    border-bottom: 1px solid #ddd;
-}
-
-.greeting { font-size: 15px; }
-.greeting span { font-weight: bold; }
-
-.navbar-menu {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.navbar-menu input {
-    width: 220px;
-    padding: 9px 12px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-}
-
-.navbar-menu button {
-    padding: 9px 12px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    background: #fff;
-    cursor: pointer;
-}
-=======
->>>>>>> e17a1b41f6b13562f870cd8595a2d49894c36f21
 
 /* 3. DASHBOARD LAYOUT */
 .dashboard-container {
@@ -722,4 +684,317 @@ body {
         margin-top: 25px;
         padding: 0;
     }
+}
+/* =================================
+   DROPDOWN PROFILE USER
+================================= */
+
+.profile {
+    position: relative;
+}
+
+.profile-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    min-width: 180px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    z-index: 9999;
+}
+
+.profile-dropdown.show {
+    display: block;
+}
+
+.profile-dropdown a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    color: #263449;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.profile-dropdown a:hover {
+    background: #f1f5f9;
+}
+
+.profile-dropdown .logout-link {
+    color: #dc2626;
+}
+/* HAMBURGER MENU USER */
+.user-navbar .icon-list {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 45px;
+    height: 45px;
+    cursor: pointer;
+    font-size: 28px;
+    color: #263449;
+    position: relative;
+    z-index: 1000;
+    margin-left: auto;
+}
+
+.user-navbar .icon-list i {
+    display: block;
+    font-size: 28px;
+}
+
+/* =========================================
+   PERBAIKAN NAVBAR USER
+   Urutan: Profil - Search - Hamburger
+========================================= */
+
+.user-navbar {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px;
+    width: 100%;
+    min-height: 80px;
+    padding: 10px 25px;
+    position: relative;
+}
+
+/* Profil di sebelah kiri */
+.user-navbar .profile {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 12px;
+    order: 1;
+}
+
+/* Pencarian di sebelah kiri hamburger */
+.user-navbar .pencarian {
+    display: flex !important;
+    align-items: center;
+    width: 270px;
+    max-width: 35%;
+    margin-left: auto;
+    margin-right: 12px;
+    order: 2;
+    position: relative;
+}
+
+.user-navbar .pencarian input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 35px 10px 12px;
+}
+
+/* Ikon pencarian */
+.user-navbar .pencarian img {
+    position: absolute;
+    right: 10px;
+    width: 18px;
+    height: 18px;
+}
+
+/* Hamburger paling kanan */
+.user-navbar .icon-list {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 45px;
+    width: 45px;
+    height: 45px;
+    margin: 0;
+    order: 3;
+    cursor: pointer;
+    position: relative;
+    z-index: 1000;
+}
+
+.user-navbar .icon-list i {
+    display: block !important;
+    font-size: 28px;
+}
+
+/* Menu dropdown di bawah navbar */
+.user-navbar .main {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 20px;
+    z-index: 999;
+}
+
+/* Tampilan HP */
+@media (max-width: 600px) {
+    .user-navbar {
+        flex-direction: row !important;
+        align-items: center !important;
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .user-navbar .profile {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .user-navbar .greeting {
+        font-size: 13px;
+    }
+
+    .user-navbar .pencarian {
+        flex: 0 1 150px;
+        width: 150px;
+        max-width: 40%;
+        margin: 0;
+    }
+
+    .user-navbar .icon-list {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+    }
+}
+/* =====================================
+   PERBAIKAN NAVBAR USER
+===================================== */
+
+.user-navbar {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    width: 100%;
+    min-height: 90px;
+    padding: 10px 30px;
+    box-sizing: border-box;
+    gap: 25px;
+}
+
+/* PROFILE DI SEBELAH KIRI */
+.user-navbar .profile {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    position: relative;
+    flex-shrink: 0;
+}
+
+/* SEARCH DI SEBELAH KANAN */
+.user-navbar .pencarian {
+    display: flex !important;
+    align-items: center;
+    margin-left: auto;
+    order: 2;
+}
+
+/* HAMBURGER PALING KANAN */
+.user-navbar .icon-list {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    order: 3;
+    width: 45px;
+    height: 45px;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 28px;
+    color: #263f78;
+    border-radius: 10px;
+    transition: 0.2s ease;
+}
+
+.user-navbar .icon-list:hover {
+    background: #edf1ff;
+}
+
+/* MENU DROPDOWN */
+.user-navbar .main {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 20px;
+    z-index: 999;
+    display: none;
+}
+
+.user-navbar .main.show {
+    display: block;
+}
+/* =====================================
+   FIX ICON HAMBURGER USER
+===================================== */
+
+.user-navbar .icon-list {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 55px;
+    height: 55px;
+    min-width: 55px;
+    background: #edf1ff;
+    border-radius: 15px;
+    cursor: pointer;
+    order: 3;
+    flex-shrink: 0;
+}
+
+/* Sembunyikan ikon Phosphor lama */
+.user-navbar .icon-list i {
+    display: none;
+}
+
+/* Buat ikon hamburger menggunakan CSS */
+.user-navbar .icon-list::before {
+    content: "";
+    display: block;
+    width: 25px;
+    height: 21px;
+    background: linear-gradient(
+        to bottom,
+        #29447f 0px,
+        #29447f 3px,
+        transparent 3px,
+        transparent 9px,
+        #29447f 9px,
+        #29447f 12px,
+        transparent 12px,
+        transparent 18px,
+        #29447f 18px,
+        #29447f 21px
+    );
+    border-radius: 2px;
+}
+
+.user-navbar .icon-list:hover {
+    background: #dce5ff;
+}   
+/* POSISI NAVBAR SUPER ADMIN */
+.super-navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 90px;
+    padding: 10px 35px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+/* FOTO PROFIL DAN SAPAAN */
+.super-profile-dropdown {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* HAMBURGER DI UJUNG KANAN */
+.super-navbar .super-menu-toggle {
+    margin-left: auto;
+    position: static;
+    flex-shrink: 0;
 }
