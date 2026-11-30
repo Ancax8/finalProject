@@ -910,22 +910,25 @@ $dataKategori = $db->query("
     WHERE status = 'aktif'
     ORDER BY nama_kategori ASC
 ");
+
 $dataPengguna = $db->query("
     SELECT
         Users.id_user,
         Users.fullname,
         Users.email,
         Users.username,
+        Users.id_role,
         Roles.role_name
     FROM Users
     INNER JOIN Roles
         ON Users.id_role = Roles.id_role
-    WHERE LOWER(Roles.role_name) <> 'user'
     ORDER BY Roles.id_role ASC, Users.fullname ASC
 ");
 
+
+
 // ==========================================
-// AMBIL DATA PENGGUNA SELAIN USER
+// AMBIL SELURUH DATA PENGGUNA
 // ==========================================
 
 $dataPengguna = $db->query("
@@ -937,10 +940,15 @@ $dataPengguna = $db->query("
         Users.id_role,
         Roles.role_name
     FROM Users
-    INNER JOIN Roles ON Users.id_role = Roles.id_role
-    WHERE LOWER(Roles.role_name) <> 'user'
-    ORDER BY Roles.id_role ASC, Users.fullname ASC
+    INNER JOIN Roles
+        ON Users.id_role = Roles.id_role
+    ORDER BY Users.id_role ASC, Users.fullname ASC
 ");
+
+if (!$dataPengguna) {
+    die("Query pengguna gagal: " . $db->error);
+}
+
 
 
 // ==========================================
@@ -1204,7 +1212,7 @@ if ($dataRoleKelola) {
         <div class="produk-toolbar">
             <div>
                 <h2>Daftar Pengguna</h2>
-                <p>Daftar akun pengelola aplikasi selain User.</p>
+                <p>Daftar seluruh akun pengguna aplikasi berdasarkan role.</p>
             </div>
         </div>
 
@@ -1214,7 +1222,7 @@ if ($dataRoleKelola) {
 
                 <thead>
                     <tr>
-                        <th>No</th>
+                        <th>No</th> 
                         <th>Nama Pengguna</th>
                         <th>Email</th>
                         <th>Username</th>
@@ -1328,7 +1336,7 @@ if ($dataRoleKelola) {
 
                         <tr>
                             <td colspan="6" class="empty-data">
-                                Belum ada pengguna selain User.
+                                Belum ada pengguna terdaftar.
                             </td>
                         </tr>
 
