@@ -1,60 +1,183 @@
 
-// ========================================
-// 1. DATA DAN ELEMEN KERANJANG
-// ========================================
+/* =========================================
+   DASHBOARD USER - E-COMMERCE ATK
+========================================= */
+
+
+/* =========================================
+   1. DATA DAN ELEMEN KERANJANG
+========================================= */
 
 const cart = [];
 
 const buyButtons = document.querySelectorAll(".buy-btn");
 const cartBar = document.querySelector(".cart-bar");
 const cartPopup = document.getElementById("cartPopup");
+
 const openCart = document.getElementById("openCart");
 const closeCart = document.getElementById("closeCart");
+
 const cartItems = document.getElementById("cartItems");
 const cartSubtotal = document.getElementById("cartSubtotal");
 const cartCount = document.getElementById("cartCount");
 
+// ==================================================
+// CHECKOUT - KIRIM DATA KERANJANG KE PEMBAYARAN
+// ==================================================
 
-// ========================================
-// 2. MENAMBAHKAN PRODUK KE KERANJANG
-// ========================================
+const checkoutButton = document.querySelector(".checkout-btn");
+
+if (checkoutButton) {
+    checkoutButton.addEventListener("click", function () {
+
+        if (cart.length === 0) {
+            alert("Keranjang masih kosong.");
+            return;
+        }
+
+        // Simpan data keranjang sebelum pindah halaman.
+        sessionStorage.setItem("checkoutCart", JSON.stringify(cart));
+
+        // Tutup popup keranjang.
+        if (cartPopup) {
+            cartPopup.classList.remove("show");
+        }
+
+        // Turunkan kembali bar keranjang.
+        if (cartBar) {
+            cartBar.classList.remove("show");
+        }
+
+        // Pindah ke halaman pembayaran.
+        window.location.href = "pembayaran.php";
+    });
+}
+/* =========================================
+   2. FUNGSI BAHASA
+========================================= */
+
+function bahasaAktif() {
+    return localStorage.getItem("bahasa") || "id";
+}
+
+function teksBahasa(indonesia, english) {
+    return bahasaAktif() === "en" ? english : indonesia;
+}
+
+
+/* =========================================
+   3. MEMBUKA DAN MENUTUP KERANJANG
+========================================= */
+
+function bukaKeranjang() {
+    if (!cartPopup || cart.length === 0) return;
+
+    renderCart();
+
+    cartPopup.classList.add("show");
+    cartBar?.classList.add("expanded");
+}
+
+function tutupKeranjang() {
+    cartPopup?.classList.remove("show");
+    cartBar?.classList.remove("expanded");
+}
+
+// Klik seluruh area bar
+if (cartBar) {
+    cartBar.addEventListener("click", function () {
+        if (cartPopup?.classList.contains("show")) {
+            tutupKeranjang();
+        } else {
+            bukaKeranjang();
+        }
+    });
+}
+
+// Tombol ikon keranjang
+if (openCart) {
+    openCart.addEventListener("click", function (event) {
+        event.stopPropagation();
+
+        if (cartPopup?.classList.contains("show")) {
+            tutupKeranjang();
+        } else {
+            bukaKeranjang();
+        }
+    });
+}
+
+// Tombol panah
+const cartArrow = document.querySelector(".cart-arrow");
+
+if (cartArrow) {
+    cartArrow.addEventListener("click", function (event) {
+        event.stopPropagation();
+
+        if (cartPopup?.classList.contains("show")) {
+            tutupKeranjang();
+        } else {
+            bukaKeranjang();
+        }
+    });
+}
+
+// Tombol X
+if (closeCart) {
+    closeCart.addEventListener("click", tutupKeranjang);
+}
+
+
+/* =========================================
+   4. MENAMBAHKAN PRODUK KE KERANJANG
+========================================= */
 
 buyButtons.forEach(button => {
 
     button.addEventListener("click", function () {
 
+        const id = Number(this.dataset.id);
         const name = this.dataset.name;
-        const category = this.dataset.category;
+        const category = this.dataset.category; 
 
-        // Mengubah harga "3.000" menjadi angka 3000
-        const price = Number(this.dataset.price.replace(/\./g, ""));
+        const price = Number(
+            (this.dataset.price || "0").replace(/\./g, "")
+        );
 
-        const existing = cart.find(item => item.name === name);
+        if (!name || !Number.isFinite(price)) return;
+
+        const existing = cart.find((item) => item.id === id);
 
         if (existing) {
             existing.quantity++;
         } else {
             cart.push({
-                name,
-                category,
-                price,
+                id: id,
+                name: name,
+                category: category,
+                price: price,
                 quantity: 1
             });
         }
 
         renderCart();
-        cartBar.classList.add("show");
+
+        if (cartBar) {
+            cartBar.classList.add("show");
+        }
 
     });
 
 });
 
 
-// ========================================
-// 3. MENAMPILKAN ISI KERANJANG
-// ========================================
+/* =========================================
+   5. MENAMPILKAN ISI KERANJANG
+========================================= */
 
 function renderCart() {
+
+    if (!cartItems || !cartCount || !cartSubtotal) return;
 
     cartItems.innerHTML = "";
 
@@ -133,7 +256,6 @@ function renderCart() {
 
     });
 
-    // Perbarui jumlah produk dan subtotal
     cartCount.textContent = totalItems + " Produk";
 
     cartSubtotal.textContent =
@@ -142,83 +264,139 @@ function renderCart() {
 }
 
 
-// ========================================
-// 4. TAMBAH, KURANG, DAN HAPUS KERANJANG
-// ========================================
+/* =========================================
+   6. TAMBAH, KURANG, DAN HAPUS KERANJANG
+========================================= */
 
-cartItems.addEventListener("click", function (event) {
+if (cartItems) {
 
-    const button = event.target.closest("button");
+    cartItems.addEventListener("click", function (event) {
 
-    if (!button) return;
+        const button = event.target.closest("button");
 
-    const index = Number(button.dataset.index);
+        if (!button) return;
 
-    if (!cart[index]) return;
+        const index = Number(button.dataset.index);
 
-    if (button.classList.contains("plus-btn")) {
+        if (!Number.isInteger(index) || !cart[index]) return;
 
-        cart[index].quantity++;
+        if (button.classList.contains("plus-btn")) {
 
-    } else if (button.classList.contains("minus-btn")) {
+            cart[index].quantity++;
 
-        if (cart[index].quantity > 1) {
-            cart[index].quantity--;
+        } else if (button.classList.contains("minus-btn")) {
+
+            if (cart[index].quantity > 1) {
+                cart[index].quantity--;
+            }
+
+        } else if (button.classList.contains("delete-cart-btn")) {
+
+            cart.splice(index, 1);
+
+        } else {
+            return;
         }
 
-    } else if (button.classList.contains("delete-cart-btn")) {
+        renderCart();
 
-        cart.splice(index, 1);
+        if (cart.length === 0) {
+            tutupKeranjang();
+            cartBar?.classList.remove("show");
+        }
 
-    } else {
+    });
 
-        return;
+}
 
-    }
+// ==================================================
+// 7. MODAL PEMBAYARAN LANGSUNG
+// ==================================================
 
-    renderCart();
+// const checkoutButton = document.querySelector(".checkout-btn");
+const paymentModal = document.getElementById("paymentModal");
+const closePaymentModal = document.getElementById("closePaymentModal");
+const paymentFrame = document.getElementById("paymentFrame");
 
-    // Tutup keranjang jika sudah kosong
-    if (cart.length === 0) {
-        cartBar.classList.remove("show");
-        cartPopup.classList.remove("show");
-    }
+// Klik Checkout langsung membuka halaman pembayaran di modal.
+if (checkoutButton && paymentModal && paymentFrame) {
+    checkoutButton.addEventListener("click", function () {
 
-});
+        // Periksa apakah keranjang kosong.
+        if (cart.length === 0) {
+            alert("Keranjang belanja masih kosong.");
+            return;
+        }
 
+        // Ambil ID dan jumlah produk dari keranjang.
+        const cartData = cart.map(item => ({
+            id: item.id,
+            quantity: item.quantity
+        }));
 
-// ========================================
-// 5. MEMBUKA POPUP KERANJANG
-// ========================================
+        // Siapkan form untuk mengirim data ke pembayaran.php.
+        const form = document.createElement("form");
 
-openCart.addEventListener("click", function () {
+        form.method = "POST";
+        form.action = "../anca/pages/pembayaran.php";
+        form.target = "paymentFrame";
 
-    renderCart();
-    cartPopup.classList.add("show");
+        const actionInput = document.createElement("input");
+        actionInput.type = "hidden";
+        actionInput.name = "action";
+        actionInput.value = "prepare_checkout";
 
-});
+        const cartInput = document.createElement("input");
+        cartInput.type = "hidden";
+        cartInput.name = "cart";
+        cartInput.value = JSON.stringify(cartData);
 
+        form.appendChild(actionInput);
+        form.appendChild(cartInput);
 
-// ========================================
-// 6. MENUTUP POPUP KERANJANG
-// ========================================
+        document.body.appendChild(form);
 
-closeCart.addEventListener("click", function () {
+        // Buka modal pembayaran.
+        paymentModal.classList.add("show");
 
-    cartPopup.classList.remove("show");
+        // Tutup popup keranjang.
+        if (cartPopup) {
+            cartPopup.classList.remove("show");
+        }
 
-});
+        // Kirim data keranjang ke pembayaran.php.
+        form.submit();
 
+        // Hapus form sementara.
+        form.remove();
+    });
+}
 
-// ========================================
-// 7. DATA DAN ELEMEN FAVORIT
-// ========================================
+// Tombol tutup modal pembayaran.
+if (closePaymentModal && paymentModal) {
+    closePaymentModal.addEventListener("click", function () {
+        paymentModal.classList.remove("show");
+    });
+}
+
+// Klik area gelap di luar modal untuk menutup.
+if (paymentModal) {
+    paymentModal.addEventListener("click", function (event) {
+        if (event.target === paymentModal) {
+            paymentModal.classList.remove("show");
+        }
+    });
+}
+
+/* =========================================
+   7. DATA DAN ELEMEN FAVORIT
+========================================= */
 
 const favorites = [];
 
 const favoriteButtons = document.querySelectorAll(".favorite-btn");
 
-const favoriteMenu = document.getElementById("favoriteMenu");
+const favoriteMenu = document.getElementById("favoritMenu");
 const favoritePage = document.getElementById("favoritePage");
 const closeFavorite = document.getElementById("closeFavorite");
 
@@ -231,9 +409,9 @@ let favoriteCurrentPage = 1;
 const favoritePerPage = 8;
 
 
-// ========================================
-// 8. MENAMBAHKAN DAN MENGHAPUS FAVORIT
-// ========================================
+/* =========================================
+   8. MENAMBAHKAN DAN MENGHAPUS FAVORIT
+========================================= */
 
 favoriteButtons.forEach(button => {
 
@@ -249,7 +427,6 @@ favoriteButtons.forEach(button => {
 
         if (index === -1) {
 
-            // Tambahkan produk ke favorit
             favorites.push({
                 name,
                 category,
@@ -261,7 +438,6 @@ favoriteButtons.forEach(button => {
 
         } else {
 
-            // Hapus produk dari favorit
             favorites.splice(index, 1);
 
             this.textContent = "☆";
@@ -276,17 +452,19 @@ favoriteButtons.forEach(button => {
 });
 
 
-// ========================================
-// 9. MENAMPILKAN PRODUK FAVORIT
-// ========================================
+/* =========================================
+   9. MENAMPILKAN PRODUK FAVORIT
+========================================= */
 
 function renderFavorites() {
+
+    if (!favoriteList || !favoriteSearch ||
+        !favoriteInfo || !favoritePagination) return;
 
     favoriteList.innerHTML = "";
 
     const keyword = favoriteSearch.value.toLowerCase();
 
-    // Pencarian nama produk
     const filteredFavorites = favorites.filter(item =>
         item.name.toLowerCase().includes(keyword)
     );
@@ -295,7 +473,6 @@ function renderFavorites() {
         filteredFavorites.length / favoritePerPage
     );
 
-    // Menjaga nomor halaman tetap valid
     if (totalPages === 0) {
         favoriteCurrentPage = 1;
     } else if (favoriteCurrentPage > totalPages) {
@@ -309,10 +486,6 @@ function renderFavorites() {
         startIndex,
         startIndex + favoritePerPage
     );
-
-    // ========================================
-    // EMPTY STATE FAVORIT
-    // ========================================
 
     if (filteredFavorites.length === 0) {
 
@@ -339,8 +512,6 @@ function renderFavorites() {
             emptyDescription
         );
 
-        // Tombol kembali ke katalog hanya muncul
-        // ketika daftar favorit benar-benar kosong
         if (favorites.length === 0) {
 
             const catalogButton = document.createElement("button");
@@ -349,7 +520,7 @@ function renderFavorites() {
             catalogButton.textContent = "Jelajahi Produk";
 
             catalogButton.addEventListener("click", function () {
-                favoritePage.classList.remove("show");
+                favoritePage?.classList.remove("show");
             });
 
             emptyState.appendChild(catalogButton);
@@ -360,7 +531,6 @@ function renderFavorites() {
 
     }
 
-    // Membuat kartu produk
     displayedFavorites.forEach(item => {
 
         const card = document.createElement("div");
@@ -370,7 +540,6 @@ function renderFavorites() {
         image.className = "favorite-image";
         image.textContent = "Gambar Produk";
 
-        // Tombol bintang
         const starButton = document.createElement("button");
         starButton.type = "button";
         starButton.className = "favorite-star";
@@ -380,19 +549,15 @@ function renderFavorites() {
 
         image.appendChild(starButton);
 
-        // Nama produk
         const name = document.createElement("p");
         name.textContent = item.name;
 
-        // Kategori produk
         const category = document.createElement("small");
         category.textContent = item.category;
 
-        // Harga produk
         const price = document.createElement("strong");
         price.textContent = "Rp " + item.price;
 
-        // Tombol beli
         const buyButton = document.createElement("button");
         buyButton.type = "button";
         buyButton.className = "favorite-buy";
@@ -411,7 +576,6 @@ function renderFavorites() {
 
     });
 
-    // Informasi jumlah data
     favoriteInfo.textContent =
         filteredFavorites.length === 0
             ? "Menampilkan 0 data"
@@ -425,31 +589,29 @@ function renderFavorites() {
 }
 
 
-// ========================================
-// 10. PAGINATION FAVORIT
-// ========================================
+/* =========================================
+   10. PAGINATION FAVORIT
+========================================= */
 
 function renderFavoritePagination(totalPages) {
+
+    if (!favoritePagination) return;
 
     favoritePagination.innerHTML = "";
 
     if (totalPages <= 1) return;
 
-    // Tombol sebelumnya
     const previousButton = document.createElement("button");
     previousButton.textContent = "‹";
     previousButton.disabled = favoriteCurrentPage === 1;
 
     previousButton.addEventListener("click", function () {
-
         favoriteCurrentPage--;
         renderFavorites();
-
     });
 
     favoritePagination.appendChild(previousButton);
 
-    // Nomor halaman
     for (let page = 1; page <= totalPages; page++) {
 
         const pageButton = document.createElement("button");
@@ -460,26 +622,21 @@ function renderFavoritePagination(totalPages) {
         }
 
         pageButton.addEventListener("click", function () {
-
             favoriteCurrentPage = page;
             renderFavorites();
-
         });
 
         favoritePagination.appendChild(pageButton);
 
     }
 
-    // Tombol berikutnya
     const nextButton = document.createElement("button");
     nextButton.textContent = "›";
     nextButton.disabled = favoriteCurrentPage === totalPages;
 
     nextButton.addEventListener("click", function () {
-
         favoriteCurrentPage++;
         renderFavorites();
-
     });
 
     favoritePagination.appendChild(nextButton);
@@ -487,131 +644,117 @@ function renderFavoritePagination(totalPages) {
 }
 
 
-// ========================================
-// 11. AKSI DI DALAM POPUP FAVORIT
-// ========================================
+/* =========================================
+   11. AKSI DI DALAM POPUP FAVORIT
+========================================= */
 
-favoriteList.addEventListener("click", function (event) {
+if (favoriteList) {
 
-    // Hapus produk dari favorit
-    const starButton = event.target.closest(".favorite-star");
+    favoriteList.addEventListener("click", function (event) {
 
-    if (starButton) {
+        const starButton = event.target.closest(".favorite-star");
 
-        const name = starButton.dataset.name;
+        if (starButton) {
 
-        const index = favorites.findIndex(
-            item => item.name === name
-        );
+            const name = starButton.dataset.name;
 
-        if (index !== -1) {
-            favorites.splice(index, 1);
-        }
+            const index = favorites.findIndex(
+                item => item.name === name
+            );
 
-        // Kembalikan bintang pada katalog
-        favoriteButtons.forEach(button => {
-
-            if (button.dataset.name === name) {
-                button.textContent = "☆";
-                button.classList.remove("active");
+            if (index !== -1) {
+                favorites.splice(index, 1);
             }
 
-        });
+            favoriteButtons.forEach(button => {
 
-        renderFavorites();
-        return;
+                if (button.dataset.name === name) {
+                    button.textContent = "☆";
+                    button.classList.remove("active");
+                }
 
-    }
+            });
 
-    // Beli produk dari popup favorit
-    const buyButton = event.target.closest(".favorite-buy");
+            renderFavorites();
+            return;
 
-    if (buyButton) {
-
-        const name = buyButton.dataset.name;
-
-        const originalButton = [...buyButtons].find(
-            button => button.dataset.name === name
-        );
-
-        if (originalButton) {
-            originalButton.click();
         }
 
-    }
+        const buyButton = event.target.closest(".favorite-buy");
 
-});
+        if (buyButton) {
+
+            const name = buyButton.dataset.name;
+
+            const originalButton = [...buyButtons].find(
+                button => button.dataset.name === name
+            );
+
+            if (originalButton) {
+                originalButton.click();
+            }
+
+        }
+
+    });
+
+}
 
 
-// ========================================
-// 12. PENCARIAN FAVORIT
-// ========================================
+/* =========================================
+   12. PENCARIAN FAVORIT
+========================================= */
 
-favoriteSearch.addEventListener("input", function () {
+if (favoriteSearch) {
 
-    favoriteCurrentPage = 1;
-    renderFavorites();
+    favoriteSearch.addEventListener("input", function () {
+        favoriteCurrentPage = 1;
+        renderFavorites();
+    });
 
-});
+}
 
 
- // ========================================
- // 13. MEMBUKA POPUP FAVORIT
- // ========================================
+/* =========================================
+   13. MEMBUKA POPUP FAVORIT
+========================================= */
 
- // KATEGORI AKTIF DAN KATA KUNCI PENCARIAN
+if (favoriteMenu && favoritePage) {
+
+    favoriteMenu.addEventListener("click", function (event) {
+
+        event.preventDefault();
+
+        favoritePage.classList.add("show");
+
+        favoriteCurrentPage = 1;
+
+        if (favoriteSearch) {
+            favoriteSearch.value = "";
+        }
+
+        renderFavorites();
+
+    });
+
+}
+
+
+/* =========================================
+   14. FILTER KATEGORI DAN PENCARIAN
+========================================= */
+
 let kategoriAktif = "Semua";
 let kataKunciProduk = "";
 
-// Mengambil seluruh tombol kategori
 const categoryButtons = document.querySelectorAll(".category-btn");
+const productCards = document.querySelectorAll(".product-list .product-card");
+const productPagination = document.getElementById("productPagination");
 
-// Pesan ketika produk tidak ditemukan
-const productEmptyState = document.createElement("div");
+let produkTerfilter = Array.from(productCards);
 
-// ========================================
-// 13. MEMBUKA POPUP FAVORIT
-// ========================================
-
-function bukaPopupFavorit() {
-    if (!favoritePage) return;
-
-    favoritePage.classList.add("show");
-
-    favoriteCurrentPage = 1;
-
-    if (favoriteSearch) {
-        favoriteSearch.value = "";
-    }
-
-    renderFavorites();
-}
-
-// Menerima event dari navbar.js
-document.addEventListener("bukaFavorite", function () {
-    bukaPopupFavorit();
-});
-
-// Menutup popup saat tombol X diklik
-if (closeFavorite && favoritePage) {
-    closeFavorite.addEventListener("click", function () {
-        favoritePage.classList.remove("show");
-    });
-}
-
-// Menutup popup jika pengguna mengklik area luar
-if (favoritePage) {
-    favoritePage.addEventListener("click", function (event) {
-        if (event.target === favoritePage) {
-            favoritePage.classList.remove("show");
-        }
-    });
-}
-
-
-// ==================================================
-// FUNGSI FILTER KATEGORI DAN PENCARIAN PRODUK
-// ==================================================
+let productCurrentPage = 1;
+const productPerPage = 8;
 
 function cariProduk(keyword = "") {
 
@@ -621,18 +764,16 @@ function cariProduk(keyword = "") {
 
 }
 
-
 function terapkanFilterProduk() {
 
-    produkTerfilter = Array.from(productCards).filter((card) => {
+    produkTerfilter = Array.from(productCards).filter(card => {
 
         const namaProduk =
             card.querySelector(".product-info h4")
                 ?.textContent.trim().toLowerCase() || "";
 
         const kategoriProduk =
-            card.querySelector(".product-info p")
-                ?.textContent.trim() || "";
+            card.dataset.category || "";
 
         const cocokKategori =
             kategoriAktif === "Semua" ||
@@ -653,81 +794,57 @@ function terapkanFilterProduk() {
 }
 
 
+/* =========================================
+   15. EVENT KLIK KATEGORI
+========================================= */
 
-// ========================================
-// 14. MENUTUP POPUP FAVORIT
-// ========================================
-
-closeFavorite.addEventListener("click", function () {
-
-    favoritePage.classList.remove("show");
-
-});
-
-
-// ========================================
-// 15. PAGINATION KATALOG PRODUK
-// ========================================
-
-const productCards = document.querySelectorAll(".product-list .product-card");
-const productPagination = document.getElementById("productPagination");
-let produkTerfilter = Array.from(productCards);
-let productCurrentPage = 1;
-const productPerPage = 8;
-
-
-// ==================================================
-// EVENT KLIK TOMBOL KATEGORI
-// ==================================================
-
-categoryButtons.forEach((button) => {
+categoryButtons.forEach(button => {
 
     button.addEventListener("click", function () {
 
-        // Mengambil kategori yang dipilih
-        kategoriAktif = this.dataset.category;
+        kategoriAktif = this.dataset.category || "Semua";
 
-        // Menghapus status aktif dari semua tombol
-        categoryButtons.forEach((btn) => {
+        categoryButtons.forEach(btn => {
             btn.classList.remove("active");
         });
 
-        // Memberikan status aktif pada tombol terpilih
         this.classList.add("active");
 
-        // Terapkan filter
         terapkanFilterProduk();
 
     });
 
 });
 
-// ==================================================
-// FUNGSI PAGINATION DAN TAMPILAN PRODUK
-// ==================================================
 
-// Menghitung jumlah halaman berdasarkan jumlah produk
+/* =========================================
+   16. PAGINATION PRODUK
+========================================= */
+
 function renderProductPagination() {
 
+    if (!productPagination) return;
+
     const totalPages = Math.ceil(
-        productCards.length / productPerPage
+        produkTerfilter.length / productPerPage
     );
 
-    // Pastikan halaman tetap valid
     if (totalPages === 0) {
         productCurrentPage = 1;
     } else if (productCurrentPage > totalPages) {
         productCurrentPage = totalPages;
     }
 
-    // Menampilkan produk sesuai halaman
-    productCards.forEach((card, index) => {
+    const startIndex =
+        (productCurrentPage - 1) * productPerPage;
 
-        const startIndex =
-            (productCurrentPage - 1) * productPerPage;
+    const endIndex = startIndex + productPerPage;
 
-        const endIndex =
-            startIndex + productPerPage;
+    productCards.forEach(card => {
+        card.style.display = "none";
+    });
+
+    produkTerfilter.forEach((card, index) => {
 
         card.style.display =
             index >= startIndex && index < endIndex
@@ -736,12 +853,10 @@ function renderProductPagination() {
 
     });
 
-    // Membuat tombol pagination
     productPagination.innerHTML = "";
 
     if (totalPages <= 1) return;
 
-    // Tombol sebelumnya
     const previousButton = document.createElement("button");
     previousButton.type = "button";
     previousButton.textContent = "Sebelumnya";
@@ -758,7 +873,6 @@ function renderProductPagination() {
 
     productPagination.appendChild(previousButton);
 
-    // Nomor halaman
     for (let page = 1; page <= totalPages; page++) {
 
         const pageButton = document.createElement("button");
@@ -781,7 +895,6 @@ function renderProductPagination() {
 
     }
 
-    // Tombol berikutnya
     const nextButton = document.createElement("button");
     nextButton.type = "button";
     nextButton.textContent = "Berikutnya";
@@ -800,80 +913,103 @@ function renderProductPagination() {
 
 }
 
-// Jalankan pagination saat halaman dibuka
+// Jalankan pagination ketika halaman dibuka
 renderProductPagination();
-// ==================================================
-// MEMPERBARUI TEKS KETIKA BAHASA BERUBAH
-// ==================================================
+
+
+/* =========================================
+   17. MENUTUP POPUP FAVORIT
+========================================= */
+
+if (closeFavorite && favoritePage) {
+
+    closeFavorite.addEventListener("click", function () {
+        favoritePage.classList.remove("show");
+    });
+
+}
+
+
+/* =========================================
+   18. UPDATE KETIKA BAHASA BERUBAH
+========================================= */
 
 document.addEventListener("bahasaDiubah", function () {
 
-    // Perbarui teks keranjang
     renderCart();
-
-    // Perbarui teks favorit
     renderFavorites();
-
-    // Perbarui pesan pencarian produk
-    productEmptyState.textContent = teksBahasa(
-        "Produk tidak ditemukan",
-        "Product not found"
-    );
-
-    // Perbarui pagination katalog
     renderProductPagination();
 
 });
-// ==================================================
-// 16. POPUP HELP
-// ==================================================
+
+
+/* =========================================
+   19. POPUP HELP
+========================================= */
 
 const helpPage = document.getElementById("helpPage");
 const closeHelp = document.getElementById("closeHelp");
-const helpMenuButton = document.getElementById("helpMenu");
 
-// MEMBUKA POPUP HELP
 document.addEventListener("bukaHelp", function () {
-    if (helpPage) {
-        helpPage.classList.add("show");
-    }
+
+    helpPage?.classList.add("show");
+
 });
 
-// MENUTUP POPUP HELP
 if (closeHelp && helpPage) {
+
     closeHelp.addEventListener("click", function () {
         helpPage.classList.remove("show");
     });
+
 }
 
-// MENUTUP KETIKA KLIK AREA LUAR POPUP
 if (helpPage) {
-    helpPage.addEventListener("click", function (e) {
-        if (e.target === helpPage) {
+
+    helpPage.addEventListener("click", function (event) {
+
+        if (event.target === helpPage) {
             helpPage.classList.remove("show");
         }
+
     });
+
 }
 
-const profileTrigger = document.getElementById('profileTrigger');
-const profileMenuDropdown = document.getElementById('profileMenuDropdown');
+
+/* =========================================
+   20. DROPDOWN PROFILE USER
+========================================= */
+
+const profileTrigger = document.getElementById("profileTrigger");
+const profileMenuDropdown = document.getElementById("profileMenuDropdown");
 
 if (profileTrigger && profileMenuDropdown) {
 
-    profileTrigger.addEventListener('click', function (event) {
+    profileTrigger.addEventListener("click", function (event) {
+
         event.stopPropagation();
 
-        profileMenuDropdown.classList.toggle('active');
+        profileMenuDropdown.classList.toggle("active");
 
-        const isOpen = profileMenuDropdown.classList.contains('active');
-        profileTrigger.setAttribute('aria-expanded', isOpen);
+        const isOpen =
+            profileMenuDropdown.classList.contains("active");
+
+        profileTrigger.setAttribute("aria-expanded", isOpen);
+
     });
 
-    document.addEventListener('click', function (event) {
-        if (!profileMenuDropdown.contains(event.target)) {
-            profileMenuDropdown.classList.remove('active');
-            profileTrigger.setAttribute('aria-expanded', 'false');
+    document.addEventListener("click", function (event) {
+
+        if (!profileMenuDropdown.contains(event.target) &&
+            !profileTrigger.contains(event.target)) {
+
+            profileMenuDropdown.classList.remove("active");
+
+            profileTrigger.setAttribute("aria-expanded", "false");
+
         }
+
     });
 
 }
