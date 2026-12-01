@@ -107,6 +107,11 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                     <i class="ph ph-package-minus"></i>
                     <span>Profile</span>
                 </a>
+                <!-- KELOLA BANNER -->
+                <a href="pages/kelolaBanner.php" class="sidebar-link">
+                    <i class="ph ph-images"></i>
+                    <span>Kelola Banner</span>
+                </a>
 
                 <?php if ($isSuperAdmin): ?>
                     <div class="sidebar-divider"></div>
@@ -256,19 +261,22 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                                         Rp <?= number_format((float) ($item['harga'] ?? 0), 0, ',', '.') ?>
                                     </p>
 
-                                    <p class="product-stock <?= $stokProduk === 0 ? 'stock-empty' : ($stokProduk <= 10 ? 'stock-low' : '') ?>">
+                                    <p
+                                        class="product-stock <?= $stokProduk === 0 ? 'stock-empty' : ($stokProduk <= 10 ? 'stock-low' : '') ?>">
                                         Stok: <?= number_format($stokProduk, 0, ',', '.') ?>
                                     </p>
                                     <small>Status: <?= htmlspecialchars($statusProduk, ENT_QUOTES, 'UTF-8') ?></small>
                                 </div>
 
                                 <div class="product-actions">
-                                    <button type="button" class="edit-product-btn" disabled title="Fitur edit akan diintegrasikan pada tahap berikutnya">
+                                    <button type="button" class="edit-product-btn" disabled
+                                        title="Fitur edit akan diintegrasikan pada tahap berikutnya">
                                         <i class="ph ph-pencil-simple"></i>
                                         Edit
                                     </button>
 
-                                    <button type="button" class="delete-product-btn" disabled title="Fitur status produk akan diintegrasikan pada tahap berikutnya">
+                                    <button type="button" class="delete-product-btn" disabled
+                                        title="Fitur status produk akan diintegrasikan pada tahap berikutnya">
                                         <i class="ph ph-eye-slash"></i>
                                         <?= $statusProduk === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>
                                     </button>
