@@ -1400,3 +1400,81 @@ body {
         border-radius: 10px;
     }
 } 
+/* =================================
+   POPUP CHECKOUT
+================================= */
+
+.payment-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    z-index: 9999;
+
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.3s ease;
+}
+
+.payment-modal.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.payment-modal-content {
+    width: 95%;
+    max-width: 1100px;
+    height: 90vh;
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+
+    transform: translateY(30px);
+    transition: 0.3s ease;
+}
+
+.payment-modal.show .payment-modal-content {
+    transform: translateY(0);
+}
+
+.payment-modal-header {
+    height: 55px;
+    padding: 0 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #ddd;
+}
+
+.payment-modal-header h2 {
+    font-size: 17px;
+    color: #263f78;
+}
+
+.payment-modal-header button {
+    border: none;
+    background: transparent;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+#paymentFrame {
+    width: 100%;
+    height: calc(100% - 55px);
+    border: none;
+    display: block;
+}
+
+@media (max-width: 600px) {
+    .payment-modal {
+        padding: 8px;
+    }
+
+    .payment-modal-content {
+        width: 100%;
+        height: 95vh;
+    }
+}

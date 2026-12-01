@@ -21,37 +21,6 @@ const cartItems = document.getElementById("cartItems");
 const cartSubtotal = document.getElementById("cartSubtotal");
 const cartCount = document.getElementById("cartCount");
 
-// ==================================================
-// CHECKOUT - KIRIM DATA KERANJANG KE PEMBAYARAN
-// ==================================================
-
-const checkoutButton = document.querySelector(".checkout-btn");
-
-if (checkoutButton) {
-    checkoutButton.addEventListener("click", function () {
-
-        if (cart.length === 0) {
-            alert("Keranjang masih kosong.");
-            return;
-        }
-
-        // Simpan data keranjang sebelum pindah halaman.
-        sessionStorage.setItem("checkoutCart", JSON.stringify(cart));
-
-        // Tutup popup keranjang.
-        if (cartPopup) {
-            cartPopup.classList.remove("show");
-        }
-
-        // Turunkan kembali bar keranjang.
-        if (cartBar) {
-            cartBar.classList.remove("show");
-        }
-
-        // Pindah ke halaman pembayaran.
-        window.location.href = "pembayaran.php";
-    });
-}
 /* =========================================
    2. FUNGSI BAHASA
 ========================================= */
@@ -308,37 +277,34 @@ if (cartItems) {
     });
 
 }
-
 // ==================================================
-// 7. MODAL PEMBAYARAN LANGSUNG
+// CHECKOUT MELALUI POPUP MODAL
 // ==================================================
 
-// const checkoutButton = document.querySelector(".checkout-btn");
+const checkoutButton = document.querySelector(".checkout-btn");
 const paymentModal = document.getElementById("paymentModal");
 const closePaymentModal = document.getElementById("closePaymentModal");
 const paymentFrame = document.getElementById("paymentFrame");
 
-// Klik Checkout langsung membuka halaman pembayaran di modal.
 if (checkoutButton && paymentModal && paymentFrame) {
-    checkoutButton.addEventListener("click", function () {
+    checkoutButton.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
 
-        // Periksa apakah keranjang kosong.
         if (cart.length === 0) {
             alert("Keranjang belanja masih kosong.");
             return;
         }
 
-        // Ambil ID dan jumlah produk dari keranjang.
         const cartData = cart.map(item => ({
             id: item.id,
             quantity: item.quantity
         }));
 
-        // Siapkan form untuk mengirim data ke pembayaran.php.
         const form = document.createElement("form");
 
         form.method = "POST";
-        form.action = "../anca/pages/pembayaran.php";
+        form.action = "pembayaran.php";
         form.target = "paymentFrame";
 
         const actionInput = document.createElement("input");
@@ -351,43 +317,67 @@ if (checkoutButton && paymentModal && paymentFrame) {
         cartInput.name = "cart";
         cartInput.value = JSON.stringify(cartData);
 
-        form.appendChild(actionInput);
-        form.appendChild(cartInput);
-
+        form.append(actionInput, cartInput);
         document.body.appendChild(form);
 
-        // Buka modal pembayaran.
+        // Tampilkan modal
         paymentModal.classList.add("show");
 
-        // Tutup popup keranjang.
-        if (cartPopup) {
-            cartPopup.classList.remove("show");
-        }
+        // Tutup popup keranjang
+        cartPopup?.classList.remove("show");
+        cartBar?.classList.remove("expanded");
 
-        // Kirim data keranjang ke pembayaran.php.
+        // Kirim data ke pembayaran.php dalam iframe
         form.submit();
 
-        // Hapus form sementara.
         form.remove();
     });
 }
 
-// Tombol tutup modal pembayaran.
-if (closePaymentModal && paymentModal) {
+// Tutup modal
+if (closePaymentModal) {
     closePaymentModal.addEventListener("click", function () {
         paymentModal.classList.remove("show");
+        paymentFrame.src = "about:blank";
     });
 }
-
-// Klik area gelap di luar modal untuk menutup.
+// Klik area luar modal
 if (paymentModal) {
     paymentModal.addEventListener("click", function (event) {
         if (event.target === paymentModal) {
             paymentModal.classList.remove("show");
+            paymentFrame.src = "about:blank";
         }
     });
 }
+// ==================================================
+// MENERIMA PERINTAH TUTUP CHECKOUT DARI IFRAME
+// ==================================================
 
+window.addEventListener("message", function (event) {
+
+    // Pastikan pesan berasal dari domain yang sama
+    if (event.origin !== window.location.origin) {
+        return;
+    }
+
+    // Pastikan pesan berasal dari iframe pembayaran
+    if (event.source !== paymentFrame.contentWindow) {
+        return;
+    }
+
+    // Periksa jenis pesan
+    if (event.data?.type === "closeCheckoutModal") {
+
+        // Tutup popup checkout
+        paymentModal.classList.remove("show");
+
+        // Kosongkan halaman pembayaran
+        paymentFrame.src = "about:blank";
+
+    }
+
+});
 /* =========================================
    7. DATA DAN ELEMEN FAVORIT
 ========================================= */

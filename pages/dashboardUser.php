@@ -251,15 +251,33 @@ if (!$dataKategori) {
                 </button>
             </div>
 
-            <iframe
-                id="paymentFrame"
-                name="paymentFrame"
-                src="about:blank"
-                title="Halaman Pembayaran">
+            <iframe id="paymentFrame" name="paymentFrame" src="about:blank" title="Halaman Pembayaran">
             </iframe>
 
         </div>
     </div>
+    <!-- POPUP CHECKOUT -->
+<div class="payment-modal" id="paymentModal">
+
+    <div class="payment-modal-content">
+
+        <div class="payment-modal-header">
+            <h2>Checkout & Pembayaran</h2>
+
+            <button type="button" id="closePaymentModal">
+                ✕
+            </button>
+        </div>
+
+        <iframe
+            id="paymentFrame"
+            name="paymentFrame"
+            src="about:blank">
+        </iframe>
+
+    </div>
+
+</div>
     <script src="../asset/js/dashboardUser.js"></script>
     <script src="../asset/js/navbar.js"></script>
 </body>
