@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/../auth.php';
 wajibLogin([4]);
@@ -39,13 +40,14 @@ if (!$dataKategori) {
     die('Gagal mengambil data kategori: ' . $db->error);
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard User | Marketplace ATK</title>
+    <title>Dashboard User | E-commerce ATK</title>
 
     <!-- CSS Dashboard User -->
     <link rel="stylesheet" href="../asset/css/navbar.css?v=4">
@@ -53,11 +55,12 @@ if (!$dataKategori) {
 </head>
 
 <body>
-    <?php include "../layout/navbar.php"; ?>
 
+    <?php include "../layout/navbar.php"; ?>
 
     <!-- KONTEN UTAMA -->
     <main class="dashboard-container">
+
         <!-- AREA PRODUK -->
         <section class="main-content">
 
@@ -72,7 +75,10 @@ if (!$dataKategori) {
 
                 <div class="category-list">
 
-                    <button class="category-btn active" data-category="Semua" data-id="Semua" data-en="All">
+                    <button class="category-btn active"
+                        data-category="Semua"
+                        data-id="Semua"
+                        data-en="All">
                         Semua
                     </button>
 
@@ -83,7 +89,7 @@ if (!$dataKategori) {
                             data-id="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>"
                             data-en="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>">
 
-                            <?= htmlspecialchars($kategori['nama_kategori']) ?>
+                            <?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>
 
                         </button>
 
@@ -92,9 +98,10 @@ if (!$dataKategori) {
                 </div>
             </section>
 
+            <!-- DAFTAR PRODUK -->
             <div class="product-list">
 
-                <?php if ($dataProduk && $dataProduk->num_rows > 0): ?>
+                <?php if ($dataProduk->num_rows > 0): ?>
 
                     <?php while ($item = $dataProduk->fetch_assoc()): ?>
 
@@ -109,40 +116,54 @@ if (!$dataKategori) {
                             : '../asset/gambar/bahan/profile.png';
                         ?>
 
-                        <div class="product-card" data-id="<?= (int) $item['id_barang'] ?>"
+                        <div class="product-card"
+                            data-id="<?= (int) $item['id_barang'] ?>"
                             data-name="<?= htmlspecialchars(mb_strtolower($namaProduk), ENT_QUOTES, 'UTF-8') ?>"
                             data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>">
 
-                            <button class="favorite-btn" type="button" data-id="<?= (int) $item['id_barang'] ?>"
+                            <!-- FAVORIT -->
+                            <button class="favorite-btn"
+                                type="button"
+                                data-id="<?= (int) $item['id_barang'] ?>"
                                 data-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
                                 data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
                                 data-price="<?= $hargaProduk ?>">
                                 ☆
                             </button>
 
+                            <!-- GAMBAR PRODUK -->
                             <div class="product-image">
-                                <img src="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                <img
+                                    src="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>"
                                     alt="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>">
                             </div>
 
+                            <!-- INFORMASI PRODUK -->
                             <div class="product-info">
-                                <p><?= htmlspecialchars($kategoriProduk) ?></p>
-                                <h4><?= htmlspecialchars($namaProduk) ?></h4>
+                                <p><?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?></p>
+                                <h4><?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?></h4>
                                 <span>Rp <?= number_format($hargaProduk, 0, ',', '.') ?></span>
                                 <small>Stok: <?= $stokProduk ?></small>
                             </div>
 
+                            <!-- TOMBOL BELI -->
                             <?php if ($stokProduk > 0): ?>
-                                <button class="buy-btn" type="button" data-id="<?= (int) $item['id_barang'] ?>"
+
+                                <button class="buy-btn"
+                                    type="button"
+                                    data-id="<?= (int) $item['id_barang'] ?>"
                                     data-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
                                     data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
                                     data-price="<?= $hargaProduk ?>">
                                     Beli
                                 </button>
+
                             <?php else: ?>
+
                                 <button class="buy-btn" type="button" disabled>
                                     Stok Habis
                                 </button>
+
                             <?php endif; ?>
 
                         </div>
@@ -157,10 +178,8 @@ if (!$dataKategori) {
 
             </div>
 
-
             <!-- NAVIGASI HALAMAN -->
-            <div class="pagination" id="productPagination">
-            </div>
+            <div class="pagination" id="productPagination"></div>
 
         </section>
 
@@ -172,38 +191,35 @@ if (!$dataKategori) {
                 <!-- HEADER -->
                 <div class="favorite-header">
                     <h2>FAVORIT SAYA</h2>
-
                     <button type="button" id="closeFavorite">X</button>
                 </div>
 
                 <!-- PENCARIAN -->
                 <div class="favorite-search">
-                    <input type="text" id="favoriteSearch" placeholder="⌕ Cari nama produk...">
+                    <input
+                        type="text"
+                        id="favoriteSearch"
+                        placeholder="⌕ Cari nama produk...">
                 </div>
 
                 <!-- DAFTAR PRODUK FAVORIT -->
-                <div class="favorite-list" id="favoriteList">
-                </div>
+                <div class="favorite-list" id="favoriteList"></div>
 
                 <!-- FOOTER DAN PAGINATION -->
                 <div class="favorite-footer">
-
                     <p id="favoriteInfo">Menampilkan 0 data</p>
-
-                    <div class="favorite-pagination" id="favoritePagination">
-                    </div>
-
+                    <div class="favorite-pagination" id="favoritePagination"></div>
                 </div>
 
             </div>
 
         </div>
-        </section>
 
     </main>
 
     <!-- BAR KERANJANG -->
     <section class="cart-bar">
+
         <button type="button" class="cart-button" id="openCart">
             🛒
         </button>
@@ -212,18 +228,19 @@ if (!$dataKategori) {
 
         <p>Pop up Keranjang</p>
 
-        <button class="cart-arrow">➜</button>
+        <button class="cart-arrow" type="button">➜</button>
+
     </section>
+
+    <!-- POPUP KERANJANG -->
     <div class="cart-popup" id="cartPopup">
 
         <div class="cart-popup-header">
             <h3>🛒 Keranjang Belanja</h3>
-
             <button type="button" id="closeCart">✕</button>
         </div>
 
-        <div class="cart-items" id="cartItems">
-        </div>
+        <div class="cart-items" id="cartItems"></div>
 
         <div class="cart-popup-footer">
 
@@ -239,8 +256,10 @@ if (!$dataKategori) {
         </div>
 
     </div>
+
     <!-- MODAL PEMBAYARAN -->
     <div class="payment-modal" id="paymentModal">
+
         <div class="payment-modal-content">
 
             <div class="payment-modal-header">
@@ -251,35 +270,20 @@ if (!$dataKategori) {
                 </button>
             </div>
 
-            <iframe id="paymentFrame" name="paymentFrame" src="about:blank" title="Halaman Pembayaran">
+            <iframe
+                id="paymentFrame"
+                name="paymentFrame"
+                src="about:blank"
+                title="Halaman Pembayaran">
             </iframe>
 
         </div>
-    </div>
-    <!-- POPUP CHECKOUT -->
-<div class="payment-modal" id="paymentModal">
-
-    <div class="payment-modal-content">
-
-        <div class="payment-modal-header">
-            <h2>Checkout & Pembayaran</h2>
-
-            <button type="button" id="closePaymentModal">
-                ✕
-            </button>
-        </div>
-
-        <iframe
-            id="paymentFrame"
-            name="paymentFrame"
-            src="about:blank">
-        </iframe>
 
     </div>
 
-</div>
+    <!-- JAVASCRIPT -->
     <script src="../asset/js/dashboardUser.js"></script>
     <script src="../asset/js/navbar.js"></script>
-</body>
 
+</body>
 </html>
