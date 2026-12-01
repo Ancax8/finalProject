@@ -354,6 +354,11 @@ if (paymentModal) {
 // MENERIMA PERINTAH TUTUP CHECKOUT DARI IFRAME
 // ==================================================
 
+
+// ==================================================
+// MENERIMA PERINTAH DARI IFRAME PEMBAYARAN
+// ==================================================
+
 window.addEventListener("message", function (event) {
 
     // Pastikan pesan berasal dari domain yang sama
@@ -366,13 +371,28 @@ window.addEventListener("message", function (event) {
         return;
     }
 
-    // Periksa jenis pesan
+    // Pesanan berhasil dibuat
+    if (event.data?.type === "orderCreated") {
+
+        // Kosongkan data keranjang di JavaScript
+        cart.length = 0;
+
+        // Perbarui tampilan keranjang
+        renderCart();
+
+        // Tutup popup keranjang
+        tutupKeranjang();
+
+        // Sembunyikan bar keranjang
+        cartBar?.classList.remove("show");
+        cartBar?.classList.remove("expanded");
+
+    }
+
+    // Perintah menutup popup checkout
     if (event.data?.type === "closeCheckoutModal") {
 
-        // Tutup popup checkout
         paymentModal.classList.remove("show");
-
-        // Kosongkan halaman pembayaran
         paymentFrame.src = "about:blank";
 
     }

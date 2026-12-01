@@ -9,7 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
 // Konfigurasi database
 $servername = "localhost";
 $username = "root";
-$password = "";
+$password = "123";
 $dbname = "finalproject";
 
 // Koneksi database

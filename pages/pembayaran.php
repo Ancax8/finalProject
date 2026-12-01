@@ -399,40 +399,52 @@ if (!$checkoutItems && !$successData && $error === '') {
             <div class="notice notice-error"><?= e($error) ?></div>
         <?php endif; ?>
 
-        <?php if ($success !== ''): ?>
-            <div class="notice notice-success"><?= e($success) ?></div>
-        <?php endif; ?>
-
+        
         <?php if ($successData): ?>
             <section class="success-card">
                 <div class="success-icon">✓</div>
+
                 <h2>Pesanan berhasil dibuat</h2>
-                <p>Kode pesanan: <strong><?= e($successData['kode_pesanan']) ?></strong></p>
-                <p>Total pembayaran: <strong><?= rupiah($successData['total_harga']) ?></strong></p>
+
+                <p>
+                    Kode pesanan:
+                    <strong><?= e($successData['kode_pesanan']) ?></strong>
+                </p>
+
+                <p>
+                    Total pembayaran:
+                    <strong><?= rupiah($successData['total_harga']) ?></strong>
+                </p>
+
                 <p>Status: Menunggu pembayaran</p>
-                <p class="muted">Pesanan sudah tercatat. Tahap unggah bukti pembayaran dapat dihubungkan pada proses
-                    berikutnya.</p>
+
+                <p class="muted">
+                    Pesanan sudah tercatat. Tahap unggah bukti pembayaran
+                    dapat dihubungkan pada proses berikutnya.
+                </p>
+
                 <a href="javascript:void(0)"
                     class="primary-button"
                     onclick="
-                        event.preventDefault();
-
-                        const modal = window.parent.document.getElementById('paymentModal');
-                        const frame = window.parent.document.getElementById('paymentFrame');
-
-                        if (modal) {
-                            modal.classList.remove('show');
-                        }
-
-                        if (frame) {
-                            frame.src = 'about:blank';
-                        }
-
+                        window.parent.postMessage(
+                            { type: 'closeCheckoutModal' },
+                            window.location.origin
+                        );
                         return false;
                     ">
-                        Kembali ke katalog
+                    Kembali ke katalog
                 </a>
             </section>
+
+            <script>
+                // Beritahu dashboard bahwa pesanan berhasil dibuat
+                window.parent.postMessage(
+                    { type: 'orderCreated' },
+                    window.location.origin
+                );
+            </script>
+
+
         <?php elseif ($checkoutItems): ?>
             <form id="orderForm" method="post" action="pembayaran.php">
                 <input type="hidden" name="action" value="place_order">
