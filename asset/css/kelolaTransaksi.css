@@ -1,0 +1,257 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f7f8fa;
+    color: #222;
+    font-family: Arial, sans-serif;
+}
+
+.transaction-container {
+    padding: 30px;
+}
+
+.transaction-heading {
+    margin-bottom: 25px;
+}
+
+.transaction-heading h1 {
+    margin: 0 0 8px;
+    font-size: 27px;
+}
+
+.transaction-heading p {
+    color: #777;
+    font-size: 14px;
+}
+
+.transaction-stat {
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    max-width: 350px;
+    padding: 20px;
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 12px;
+}
+
+.stat-card span,
+.stat-card p {
+    color: #777;
+    font-size: 13px;
+}
+
+.stat-card h2 {
+    margin: 12px 0 5px;
+    font-size: 30px;
+}
+
+.transaction-content {
+    padding: 22px;
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 12px;
+}
+
+.transaction-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.transaction-title h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.transaction-title span {
+    color: #777;
+    font-size: 13px;
+}
+
+.transaction-card {
+    padding: 18px;
+    margin-bottom: 15px;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+}
+
+.transaction-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    align-items: center;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+.transaction-header strong {
+    display: block;
+    font-size: 14px;
+}
+
+.transaction-header small {
+    display: block;
+    margin-top: 6px;
+    color: #888;
+}
+
+.status {
+    padding: 7px 12px;
+    background: #fff3d8;
+    color: #a87513;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.transaction-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 20px;
+    margin: 15px 0;
+}
+
+.transaction-info p {
+    margin: 0;
+    font-size: 13px;
+    color: #666;
+}
+
+.transaction-info strong {
+    color: #222;
+}
+
+.transaction-detail {
+    padding: 12px;
+    background: #f8f9fc;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.transaction-detail summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.detail-list {
+    margin-top: 12px;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.status-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.status-form label {
+    width: 100%;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-form select {
+    min-width: 220px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+}
+
+.status-form button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: #3156c9;
+    color: white;
+    cursor: pointer;
+}
+
+.notice {
+    padding: 12px 15px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.notice.success {
+    background: #e6f7eb;
+    color: #237a3b;
+}
+
+.notice.error {
+    background: #ffe8e8;
+    color: #b52b2b;
+}
+
+.empty-transaction {
+    padding: 35px;
+    text-align: center;
+    color: #888;
+}
+
+@media (max-width: 650px) {
+    .transaction-container {
+        padding: 16px;
+    }
+
+    .transaction-info {
+        grid-template-columns: 1fr;
+    }
+
+    .transaction-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .status-form select,
+    .status-form button {
+        width: 100%;
+    }
+}
+.transaction-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.back-dashboard {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    background: #3156c9;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.back-dashboard:hover {
+    background: #2445a8;
+}
+
+@media (max-width: 600px) {
+    .transaction-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

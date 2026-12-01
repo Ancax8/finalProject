@@ -5,6 +5,17 @@ wajibLogin([2]);
 <?php
 // Koneksi database yang sama dengan Dashboard Super Admin.
 require_once __DIR__ . '/connect.php';
+// Menghitung pesanan yang menunggu pembayaran atau verifikasi
+$dataTransaksi = $db->query("
+    SELECT COUNT(*) AS total
+    FROM pesanan
+    WHERE status_pesanan IN (
+        'menunggu_pembayaran',
+        'menunggu_verifikasi'
+    )
+");
+
+$jumlahTransaksi = (int) $dataTransaksi->fetch_assoc()['total'];
 
 $role = strtolower(trim($_SESSION['role_name'] ?? $_SESSION['role'] ?? 'admin'));
 $isSuperAdmin = in_array($role, ['super admin', 'superadmin', '1'], true);
@@ -112,6 +123,10 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                     <i class="ph ph-images"></i>
                     <span>Kelola Banner</span>
                 </a>
+                <a href="kelolaTransaksi.php" class="sidebar-link">
+                    <i class="ph ph-receipt"></i>
+                    <span>Kelola Transaksi</span>
+                </a>
 
                 <?php if ($isSuperAdmin): ?>
                     <div class="sidebar-divider"></div>
@@ -178,6 +193,18 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                     </div>
                     <h2><?= number_format($stokHabis, 0, ',', '.') ?></h2>
                     <p>Produk dengan stok 0</p>
+                </div>
+                <div class="stat-card">
+                <div class="stat-heading">
+                    <span>Pesanan Masuk</span>
+                    <i class="ph ph-receipt"></i>
+                    </div>
+
+                        <h2><?= $jumlahTransaksi ?></h2>
+
+                    <p>Pesanan menunggu pembayaran atau verifikasi</p>
+
+                    <!-- <a href="kelolaTransaksi.php">Kelola transaksi</a> -->
                 </div>
 
             </section>

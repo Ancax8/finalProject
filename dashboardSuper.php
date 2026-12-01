@@ -974,6 +974,18 @@ if ($dataRoleKelola) {
     }
 }
 
+// ==========================================
+// DATA RINGKAS DASHBOARD SUPER ADMIN
+// ==========================================
+$ringkasBarang = $db->query("SELECT COUNT(*) AS total FROM barang")->fetch_assoc()['total'] ?? 0;
+$ringkasPengguna = $db->query("SELECT COUNT(*) AS total FROM Users")->fetch_assoc()['total'] ?? 0;
+$ringkasPesanan = 0;
+$cekTabelPesanan = $db->query("SHOW TABLES LIKE 'pesanan'");
+if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
+    $hasilPesanan = $db->query("SELECT COUNT(*) AS total FROM pesanan");
+    if ($hasilPesanan) $ringkasPesanan = (int) $hasilPesanan->fetch_assoc()['total'];
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -1039,6 +1051,8 @@ if ($dataRoleKelola) {
 
     <!-- NAVIGASI FITUR -->
     <nav class="super-menu" id="superMenu" aria-label="Navigasi fitur">
+        <div class="super-menu-heading">MENU UTAMA</div>
+        <button type="button" class="super-menu-item" data-target="dashboard"><i class="ph ph-house"></i><span>Dashboard</span></button>
         <button type="button" class="super-menu-item active" data-target="barang">
             <i class="ph ph-package"></i>
             <span>CRUD Barang</span>
@@ -1052,6 +1066,10 @@ if ($dataRoleKelola) {
         <button type="button" class="super-menu-item" data-target="laporan">
             <i class="ph ph-chart-bar"></i>
             <span>Laporan Penjualan</span>
+        </button>
+        <button type="button" class="super-menu-item" data-target="transaksi">
+            <i class="ph ph-receipt"></i>
+            <span>Kelola Transaksi</span>
         </button>
     </nav>
 
@@ -1072,23 +1090,36 @@ if ($dataRoleKelola) {
         </div>
 
 
-        <!-- NAVIGASI FITUR -->
-        <nav class="super-feature-nav" aria-label="Fitur Super Admin">
-            <button type="button" class="super-feature-tab active" data-target="barang">
-                <i class="ph ph-package"></i>
-                <span>CRUD Barang</span>
-            </button>
+        <section class="super-stats-grid">
+            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-package"></i></div><div><p>Total Barang</p><h2><?= (int) $ringkasBarang ?></h2></div></article>
+            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-users"></i></div><div><p>Total Pengguna</p><h2><?= (int) $ringkasPengguna ?></h2></div></article>
+            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-receipt"></i></div><div><p>Total Pesanan</p><h2><?= (int) $ringkasPesanan ?></h2></div></article>
+            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-chart-line-up"></i></div><div><p>Menu Laporan</p><h2>Aktivitas</h2></div></article>
+        </section>
 
-            <button type="button" class="super-feature-tab" data-target="pengguna">
-                <i class="ph ph-users"></i>
-                <span>Kelola Role/Pengguna</span>
-            </button>
+        <section class="super-dashboard-welcome" id="superDashboardWelcome">
+            <h2>Selamat datang di Dashboard Super Admin</h2>
+            <p>Pilih salah satu kartu fitur di bawah atau gunakan menu sidebar untuk mengelola E-commerce ATK.</p>
+        </section>
 
-            <button type="button" class="super-feature-tab" data-target="laporan">
-                <i class="ph ph-chart-bar"></i>
-                <span>Laporan Penjualan</span>
+        <!-- KARTU NAVIGASI FITUR: KLIK UNTUK MENGGANTI KONTEN DI AREA YANG SAMA -->
+        <nav class="super-feature-nav" aria-label="Pilih fitur Super Admin">
+            <button type="button" class="super-feature-tab active" data-target="barang" aria-selected="true">
+                <i class="ph ph-package"></i><span>CRUD Barang</span>
+            </button>
+            <button type="button" class="super-feature-tab" data-target="pengguna" aria-selected="false">
+                <i class="ph ph-users"></i><span>Kelola Role/Pengguna</span>
+            </button>
+            <button type="button" class="super-feature-tab" data-target="laporan" aria-selected="false">
+                <i class="ph ph-chart-bar"></i><span>Laporan Penjualan</span>
+            </button>
+            <button type="button" class="super-feature-tab" data-target="transaksi" aria-selected="false">
+                <i class="ph ph-receipt"></i><span>Kelola Transaksi</span>
             </button>
         </nav>
+
+        <!-- AREA KONTEN TETAP: HANYA ISINYA YANG BERGANTI, BUKAN MODAL OVERLAY -->
+        <div class="super-feature-content" id="superFeatureContent">
 
         <!-- PANEL CRUD BARANG -->
         <section class="super-feature-panel active" id="panel-barang" data-panel="barang">
@@ -1399,7 +1430,7 @@ if ($dataRoleKelola) {
 
         <div class="table-container">
 
-            <table class="table-produk" id ="tablePengguna>
+            <table class="table-produk" id="tablePengguna">
 
                 <thead>
                     <tr>
@@ -1481,6 +1512,24 @@ if ($dataRoleKelola) {
 
 </section>
 
+
+        <!-- PANEL LAPORAN PENJUALAN (AREA KONTEN YANG SAMA) -->
+        <section class="super-feature-panel" id="panel-laporan" data-panel="laporan" hidden>
+            <section class="produk-section super-placeholder-panel">
+                <h2>Laporan Penjualan</h2>
+                <p>Area laporan penjualan disiapkan di sini. Perhitungan dan tabel laporan belum ditambahkan karena struktur data laporan perlu disesuaikan dengan query transaksi yang digunakan.</p>
+            </section>
+        </section>
+
+        <!-- PANEL KELOLA TRANSAKSI (AREA KONTEN YANG SAMA) -->
+        <section class="super-feature-panel" id="panel-transaksi" data-panel="transaksi" hidden>
+            <section class="produk-section super-placeholder-panel">
+                <h2>Kelola Transaksi</h2>
+                <p>Area kelola transaksi disiapkan di sini. Nantinya fitur ini dapat menggunakan data pesanan yang sama dengan sisi Admin agar perubahan status pesanan tetap tersinkron dengan sisi pembeli.</p>
+            </section>
+        </section>
+
+        </div><!-- /super-feature-content -->
 
         <!-- ==================================
          MODAL BERSAMA PRODUK DAN USER

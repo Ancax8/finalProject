@@ -822,3 +822,88 @@ body {
         min-width: 180px;
     }
 }
+
+/* ===== PEMBARUAN SIDEBAR + MODAL FITUR SUPER ADMIN ===== */
+.super-menu { position: fixed; top: 82px; right: 22px; width: 270px; max-height: calc(100vh - 105px); overflow-y: auto; }
+.super-menu-heading { padding: 12px 13px 8px; color: #8a94a6; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.super-menu-item { min-height: 44px; }
+.super-stats-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin: 4px 0 24px; }
+.super-stat-card { display:flex; align-items:center; gap:16px; min-height:112px; padding:22px; background:#fff; border:1px solid #e8ebf2; border-radius:14px; box-shadow:0 4px 16px rgba(25,40,70,.035); }
+.super-stat-icon { width:48px; height:48px; flex:0 0 48px; display:grid; place-items:center; border-radius:12px; background:#eef2ff; color:#3156c9; font-size:25px; }
+.super-stat-card p { margin:0 0 8px; color:#7b8495; font-size:13px; }
+.super-stat-card h2 { margin:0; color:#202b3c; font-size:24px; }
+.super-dashboard-welcome { padding:24px; background:#fff; border:1px solid #e8ebf2; border-radius:14px; }
+.super-dashboard-welcome h2 { margin:0 0 8px; font-size:19px; }
+.super-dashboard-welcome p { margin:0; color:#7b8495; font-size:13px; }
+.super-feature-modal { z-index:3000; }
+.super-feature-modal-content { width:min(1180px,96vw); max-height:92vh; padding:28px; }
+.super-feature-modal-heading { padding:0 42px 18px 0; margin-bottom:18px; border-bottom:1px solid #edf0f5; color:#202b3c; font-size:20px; font-weight:700; }
+#superFeatureModalBody { max-height:calc(92vh - 105px); overflow:auto; }
+#superFeatureModalBody .super-feature-panel { display:block !important; }
+#superFeatureModalBody .produk-section { margin-bottom:16px; }
+.super-feature-placeholder { padding:28px; border:1px dashed #cbd5e1; border-radius:12px; background:#f8fafc; color:#526075; }
+@media(max-width:600px){ .super-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;} .super-stat-card{min-height:100px;padding:13px;gap:9px;} .super-stat-icon{width:36px;height:36px;flex-basis:36px;font-size:19px;} .super-stat-card h2{font-size:18px;} .super-feature-modal-content{padding:22px 14px;} }
+/* Sidebar kiri untuk Super Admin */
+.super-menu {
+  position: fixed;
+  top: 72px;
+  right: auto;
+  left: 0;
+  width: 280px;
+  height: calc(100vh - 72px);
+  max-height: none;
+  padding: 16px 12px;
+  overflow-y: auto;
+  border: 0;
+  border-right: 1px solid #e7eaf0;
+  border-radius: 0 14px 14px 0;
+  box-shadow: 12px 0 35px rgba(20,35,65,.12);
+  transform: translateX(-105%);
+  transition: transform .22s ease;
+  display: block;
+}
+.super-menu.show { transform: translateX(0); }
+.super-menu-item { min-height: 48px; }
+@media(max-width:560px){ .super-menu{top:62px;height:calc(100vh - 62px);width:min(280px,85vw);} }
+
+
+/* NAVIGASI KARTU FITUR DAN AREA KONTEN TETAP */
+.super-feature-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 18px;
+}
+.super-feature-tab {
+  min-height: 56px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #e2e7f0;
+  border-radius: 11px;
+  background: #fff;
+  color: #526075;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .2s ease;
+}
+.super-feature-tab i { font-size: 19px; }
+.super-feature-tab:hover { border-color: #9aadeb; color: #3156c9; }
+.super-feature-tab.active { color: #3156c9; border-color: #3156c9; background: #eef2ff; }
+.super-feature-content { width: 100%; }
+.super-feature-panel[hidden] { display: none !important; }
+.super-feature-panel.active { display: block; }
+.super-placeholder-panel { min-height: 180px; }
+.super-placeholder-panel h2 { margin: 0 0 10px; color: #202b3c; font-size: 20px; }
+.super-placeholder-panel p { max-width: 760px; margin: 0; color: #778195; font-size: 14px; line-height: 1.7; }
+@media (max-width: 900px) {
+  .super-feature-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .super-feature-nav { grid-template-columns: 1fr; gap: 8px; }
+  .super-feature-tab { justify-content: flex-start; min-height: 48px; }
+}
