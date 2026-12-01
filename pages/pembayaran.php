@@ -1,13 +1,13 @@
 <?php
 session_start();
 
-require_once __DIR__ . '/../../auth.php';
+require_once __DIR__ . '/../auth.php';
 wajibLogin([4]);
 
-require_once __DIR__ . '/../../connect.php';
+require_once __DIR__ . '/../connect.php';
 
 $userId = (int) ($_SESSION['user_id'] ?? 0);
-$dashboardUrl = '../../pages/dashboardUser.php';
+$dashboardUrl = 'dashboardUser.php';
 
 if ($userId <= 0) {
     header("Location: $dashboardUrl");
@@ -27,9 +27,36 @@ function rupiah($value): string
 $error = '';
 $success = '';
 $checkoutItems = $_SESSION['checkout_items'] ?? [];
-$receiverName = $_SESSION['checkout_receiver_name'] ?? ($_SESSION['nama'] ?? '');
-$receiverAddress = $_SESSION['checkout_receiver_address'] ?? '';
 $paymentMethod = $_SESSION['checkout_payment_method'] ?? 'transfer_bank';
+
+// Ambil data profil pengguna dari database
+$userStmt = $db->prepare("
+    SELECT fullname, alamat
+    FROM users
+    WHERE id_user = ?
+    LIMIT 1
+");
+
+if (!$userStmt) {
+    die("Gagal mengambil data pengguna: " . $db->error);
+}
+
+$userStmt->bind_param("i", $userId);
+$userStmt->execute();
+
+$userResult = $userStmt->get_result();
+$userData = $userResult->fetch_assoc();
+
+$userStmt->close();
+
+// Nama penerima dan alamat default
+$receiverName = $_SESSION['checkout_receiver_name']
+    ?? ($userData['fullname'] ?? '');
+
+$receiverAddress = $userData['alamat'] ?? '';
+
+// Jika alamat kosong, gunakan string kosong
+$receiverAddress = trim($receiverAddress);
 
 /*
  * REQUEST PERTAMA DARI DASHBOARD:
@@ -108,17 +135,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'prepa
     }
 }
 
-/* Simpan alamat sementara ketika tombol Simpan Alamat ditekan. */
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_address') {
+/* Simpan alamat penerima ke database dan session */
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST' &&
+    ($_POST['action'] ?? '') === 'save_address'
+) {
     $receiverName = trim($_POST['nama_penerima'] ?? '');
     $receiverAddress = trim($_POST['alamat_penerima'] ?? '');
 
     if ($receiverName === '' || $receiverAddress === '') {
+
         $error = 'Nama penerima dan alamat wajib diisi.';
+
+    } elseif (mb_strlen($receiverAddress) > 255) {
+
+        $error = 'Alamat maksimal 255 karakter.';
+
     } else {
-        $_SESSION['checkout_receiver_name'] = $receiverName;
-        $_SESSION['checkout_receiver_address'] = $receiverAddress;
-        $success = 'Alamat penerima berhasil disimpan.';
+
+        // Simpan alamat ke tabel users
+        $saveStmt = $db->prepare("
+            UPDATE users
+            SET alamat = ?
+            WHERE id_user = ?
+        ");
+
+        if (!$saveStmt) {
+
+            $error = 'Gagal menyiapkan penyimpanan alamat: ' . $db->error;
+
+        } else {
+
+            $saveStmt->bind_param("si", $receiverAddress, $userId);
+
+            if ($saveStmt->execute()) {
+
+                $_SESSION['checkout_receiver_name'] = $receiverName;
+                $_SESSION['checkout_receiver_address'] = $receiverAddress;
+
+                $success = 'Alamat berhasil disimpan ke profil pengguna.';
+
+            } else {
+
+                $error = 'Gagal menyimpan alamat: ' . $saveStmt->error;
+
+            }
+
+            $saveStmt->close();
+        }
     }
 
     $checkoutItems = $_SESSION['checkout_items'] ?? [];
@@ -301,16 +365,32 @@ if (!$checkoutItems && !$successData && $error === '') {
 ?>
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pembayaran | E-commerce ATK</title>
     <link rel="stylesheet" href="../asset/css/pembayaran.css?v=1">
 </head>
+
 <body>
     <main class="payment-page">
         <header class="payment-header">
-            <a class="back-link" href="<?= e($dashboardUrl) ?>">← Kembali ke katalog</a>
+           <a href="#"
+                class="back-link"
+                onclick="
+                    event.preventDefault();
+
+                    const modal = window.parent.document.getElementById('paymentModal');
+                    const frame = window.parent.document.getElementById('paymentFrame');
+
+                    if (modal) modal.classList.remove('show');
+                    if (frame) frame.src = 'about:blank';
+
+                    return false;
+                ">
+                    ← Kembali ke katalog
+            </a>
             <h1>Checkout &amp; Pembayaran</h1>
             <p>Periksa pesanan, isi alamat penerima, lalu pilih metode pembayaran.</p>
         </header>
@@ -330,8 +410,28 @@ if (!$checkoutItems && !$successData && $error === '') {
                 <p>Kode pesanan: <strong><?= e($successData['kode_pesanan']) ?></strong></p>
                 <p>Total pembayaran: <strong><?= rupiah($successData['total_harga']) ?></strong></p>
                 <p>Status: Menunggu pembayaran</p>
-                <p class="muted">Pesanan sudah tercatat. Tahap unggah bukti pembayaran dapat dihubungkan pada proses berikutnya.</p>
-                <a class="primary-button" href="<?= e($dashboardUrl) ?>">Kembali ke katalog</a>
+                <p class="muted">Pesanan sudah tercatat. Tahap unggah bukti pembayaran dapat dihubungkan pada proses
+                    berikutnya.</p>
+                <a href="javascript:void(0)"
+                    class="primary-button"
+                    onclick="
+                        event.preventDefault();
+
+                        const modal = window.parent.document.getElementById('paymentModal');
+                        const frame = window.parent.document.getElementById('paymentFrame');
+
+                        if (modal) {
+                            modal.classList.remove('show');
+                        }
+
+                        if (frame) {
+                            frame.src = 'about:blank';
+                        }
+
+                        return false;
+                    ">
+                        Kembali ke katalog
+                </a>
             </section>
         <?php elseif ($checkoutItems): ?>
             <form id="orderForm" method="post" action="pembayaran.php">
@@ -351,12 +451,12 @@ if (!$checkoutItems && !$successData && $error === '') {
                             <?php foreach ($checkoutItems as $item): ?>
                                 <?php
                                 $imagePath = !empty($item['gambar'])
-                                    ? '../../asset/gambar/produk/' . rawurlencode($item['gambar'])
-                                    : '../../asset/gambar/bahan/profile.png';
+                                    ? '../asset/gambar/produk/' . rawurlencode($item['gambar'])
+                                    : '../asset/gambar/bahan/profile.png';
                                 ?>
                                 <article class="ordered-item">
                                     <img src="<?= e($imagePath) ?>" alt="<?= e($item['nama_barang']) ?>"
-                                         onerror="this.src='../../asset/gambar/bahan/profile.png'">
+                                        onerror="this.src='../asset/gambar/bahan/profile.png'"
                                     <div class="ordered-item-info">
                                         <h3><?= e($item['nama_barang']) ?></h3>
                                         <p><?= rupiah($item['harga']) ?> / produk</p>
@@ -401,15 +501,20 @@ if (!$checkoutItems && !$successData && $error === '') {
 
                         <div class="form-group">
                             <label for="nama_penerima">Nama penerima</label>
-                            <input type="text" id="nama_penerima" name="nama_penerima"
-                                   value="<?= e($receiverName) ?>" placeholder="Nama lengkap penerima"
-                                   maxlength="100" required>
+                            <input type="text" id="nama_penerima" name="nama_penerima" value="<?= e($receiverName) ?>"
+                                placeholder="Nama lengkap penerima" maxlength="100" required>
                         </div>
                         <div class="form-group">
                             <label for="alamat_penerima">Alamat lengkap</label>
-                            <textarea id="alamat_penerima" name="alamat_penerima"
-                                      placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos"
-                                      rows="4" required><?= e($receiverAddress) ?></textarea>
+                           <textarea
+                                id="alamat_penerima"
+                                name="alamat_penerima"
+                                placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos"
+                                rows="4"
+                                maxlength="255"
+                                required
+                                ><?= e($receiverAddress) ?>
+                            </textarea>
                         </div>
                         <button type="button" class="secondary-button" id="saveAddressButton">Simpan alamat</button>
                         <p class="field-feedback" id="addressFeedback"></p>
@@ -434,8 +539,7 @@ if (!$checkoutItems && !$successData && $error === '') {
                             </span>
                         </label>
                         <label class="method-option">
-                            <input type="radio" name="metode_pembayaran" value="qris"
-                                <?= $paymentMethod === 'qris' ? 'checked' : '' ?>>
+                            <input type="radio" name="metode_pembayaran" value="qris" <?= $paymentMethod === 'qris' ? 'checked' : '' ?>>
                             <span class="method-icon">▦</span>
                             <span>
                                 <strong>QRIS</strong>
@@ -445,7 +549,8 @@ if (!$checkoutItems && !$successData && $error === '') {
 
                         <div class="payment-note">
                             <strong>Informasi</strong>
-                            <p>Instruksi rekening atau gambar QRIS dapat ditambahkan setelah informasi pembayaran toko tersedia.</p>
+                            <p>Instruksi rekening atau gambar QRIS dapat ditambahkan setelah informasi pembayaran toko
+                                tersedia.</p>
                         </div>
                     </section>
                 </div>
@@ -463,10 +568,13 @@ if (!$checkoutItems && !$successData && $error === '') {
                 <div class="empty-icon">🛒</div>
                 <h2>Belum ada produk untuk checkout</h2>
                 <p>Tambahkan produk ke keranjang terlebih dahulu.</p>
-                <a class="primary-button" href="<?= e($dashboardUrl) ?>">Kembali ke katalog</a>
+                <a href="#" class="primary-button" data-close-checkout>
+                    Kembali ke katalog
+                </a>
             </section>
         <?php endif; ?>
     </main>
     <script src="../asset/js/pembayaran.js?v=1"></script>
 </body>
+
 </html>
