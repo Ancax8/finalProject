@@ -462,3 +462,58 @@ body {
         font-size: 12px;
     }
 }
+.btn-kembali {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 22px;
+    margin: 10px 0 25px;
+
+    background: linear-gradient(135deg, #263e70, #36558f);
+    color: #ffffff;
+
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+
+    box-shadow: 0 5px 14px rgba(38, 62, 112, 0.18);
+
+    transition: all 0.25s ease;
+}
+
+.btn-kembali:hover {
+    background: linear-gradient(135deg, #1c315c, #2b477c);
+    color: #ffffff;
+
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(38, 62, 112, 0.28);
+}
+
+.btn-kembali:active {
+    transform: translateY(0);
+}
+
+.icon-kembali {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 27px;
+    height: 27px;
+
+    background: rgba(255,255,255,0.17);
+    border-radius: 8px;
+
+    font-size: 20px;
+    line-height: 1;
+
+    transition: transform 0.25s ease;
+}
+
+.btn-kembali:hover .icon-kembali {
+    transform: translateX(-4px);
+}

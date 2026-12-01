@@ -89,7 +89,7 @@ $navbarRole = $navbarRole ?? 'user';
 
             <div class="profile-dropdown" id="profileMenuDropdown">
 
-                <a href="pages/profile.php">
+                <a href="../pages/profile.php">
                     <i class="ph ph-user-circle"></i>
                     <span>Profile</span>
                 </a>

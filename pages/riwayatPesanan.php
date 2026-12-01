@@ -1,4 +1,3 @@
-    
 <?php
 session_start();
 
@@ -14,12 +13,14 @@ if ($userId <= 0) {
     exit;
 }
 
-function e($value): string {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+function e($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-function rupiah($value): string {
-    return 'Rp ' . number_format((float)$value, 0, ',', '.');
+function rupiah($value): string
+{
+    return 'Rp ' . number_format((float) $value, 0, ',', '.');
 }
 
 // Label status pesanan
@@ -90,7 +91,7 @@ while ($order = $result->fetch_assoc()) {
         die("Gagal mengambil detail pesanan: " . $db->error);
     }
 
-    $orderId = (int)$order['id_pesanan'];
+    $orderId = (int) $order['id_pesanan'];
 
     $detailStmt->bind_param("i", $orderId);
     $detailStmt->execute();
@@ -99,17 +100,19 @@ while ($order = $result->fetch_assoc()) {
 
     while ($detail = $detailResult->fetch_assoc()) {
         $order['produk'][] = $detail;
-        $order['jumlah_produk'] += (int)$detail['jumlah'];
+        $order['jumlah_produk'] += (int) $detail['jumlah'];
     }
 
     $detailStmt->close();
 
     $totalPesanan++;
 
-    if (in_array($order['status_pesanan'], [
-        'menunggu_pembayaran',
-        'menunggu_verifikasi'
-    ], true)) {
+    if (
+        in_array($order['status_pesanan'], [
+            'menunggu_pembayaran',
+            'menunggu_verifikasi'
+        ], true)
+    ) {
         $totalMenunggu++;
     }
 
@@ -132,285 +135,278 @@ $stmt->close();
 
     <title>Riwayat Pesanan | E-commerce ATK</title>
 
-    <link rel="stylesheet"
-          href="../asset/css/riwayatPesanan.css?v=1">
+    <link rel="stylesheet" href="../asset/css/riwayatPesanan.css?v=1">
 </head>
 
 <body>
+    <a href="dashboardUser.php" class="btn-kembali">
+        <span class="icon-kembali">←</span>
+        <span>Kembali ke Dashboard</span>
+    </a>
 
-<main class="history-container">
+    <main class="history-container">
 
-    <header class="history-header">
-
-        <div>
-            <span class="eyebrow">AKUN SAYA</span>
-            <h1>Riwayat Pesanan</h1>
-            <p>
-                Pantau transaksi dan perkembangan pesanan
-                produk ATK kamu.
-            </p>
-        </div>
-
-        <div class="history-icon">📦</div>
-
-    </header>
-
-    <!-- RINGKASAN -->
-    <section class="summary-grid">
-
-        <div class="summary-card">
-            <div class="summary-icon blue">🛍️</div>
-            <div>
-                <span>Total Pesanan</span>
-                <h2><?= $totalPesanan ?></h2>
-            </div>
-        </div>
-
-        <div class="summary-card">
-            <div class="summary-icon orange">⏳</div>
-            <div>
-                <span>Dalam Proses</span>
-                <h2><?= $totalMenunggu ?></h2>
-            </div>
-        </div>
-
-        <div class="summary-card">
-            <div class="summary-icon green">✓</div>
-            <div>
-                <span>Pesanan Selesai</span>
-                <h2><?= $totalSelesai ?></h2>
-            </div>
-        </div>
-
-    </section>
-
-    <!-- PENCARIAN DAN FILTER -->
-    <section class="history-content">
-
-        <div class="history-toolbar">
+        <header class="history-header">
 
             <div>
-                <h2>Daftar Transaksi</h2>
-                <p>Semua pembelian yang pernah kamu lakukan.</p>
+                <span class="eyebrow">AKUN SAYA</span>
+                <h1>Riwayat Pesanan</h1>
+                <p>
+                    Pantau transaksi dan perkembangan pesanan
+                    produk ATK kamu.
+                </p>
             </div>
 
-            <input
-                type="search"
-                id="searchOrder"
-                placeholder="Cari kode atau nama produk..."
-            >
+            <div class="history-icon">📦</div>
 
-        </div>
+        </header>
 
-        <div class="filter-buttons">
+        <!-- RINGKASAN -->
+        <section class="summary-grid">
 
-            <button class="filter-btn active" data-filter="semua">
-                Semua
-            </button>
+            <div class="summary-card">
+                <div class="summary-icon blue">🛍️</div>
+                <div>
+                    <span>Total Pesanan</span>
+                    <h2><?= $totalPesanan ?></h2>
+                </div>
+            </div>
 
-            <?php foreach ($statusLabels as $key => $label): ?>
-                <button class="filter-btn" data-filter="<?= e($key) ?>">
-                    <?= e($label) ?>
-                </button>
-            <?php endforeach; ?>
+            <div class="summary-card">
+                <div class="summary-icon orange">⏳</div>
+                <div>
+                    <span>Dalam Proses</span>
+                    <h2><?= $totalMenunggu ?></h2>
+                </div>
+            </div>
 
-        </div>
+            <div class="summary-card">
+                <div class="summary-icon green">✓</div>
+                <div>
+                    <span>Pesanan Selesai</span>
+                    <h2><?= $totalSelesai ?></h2>
+                </div>
+            </div>
 
-        <!-- DAFTAR PESANAN -->
-        <div class="order-list" id="orderList">
+        </section>
 
-            <?php if (empty($orders)): ?>
+        <!-- PENCARIAN DAN FILTER -->
+        <section class="history-content">
 
-                <div class="empty-history">
-                    <div>🛒</div>
-                    <h3>Belum Ada Pesanan</h3>
-                    <p>
-                        Kamu belum pernah melakukan transaksi.
-                        Yuk, mulai belanja kebutuhan ATK!
-                    </p>
-                    <a href="dashboardUser.php">
-                        Mulai Belanja
-                    </a>
+            <div class="history-toolbar">
+
+                <div>
+                    <h2>Daftar Transaksi</h2>
+                    <p>Semua pembelian yang pernah kamu lakukan.</p>
                 </div>
 
-            <?php else: ?>
+                <input type="search" id="searchOrder" placeholder="Cari kode atau nama produk...">
 
-                <?php foreach ($orders as $order): ?>
+            </div>
 
-                    <?php
-                    $status = $order['status_pesanan'];
-                    $statusLabel = $statusLabels[$status] ?? $status;
+            <div class="filter-buttons">
 
-                    $statusClass = $status;
+                <button class="filter-btn active" data-filter="semua">
+                    Semua
+                </button>
 
-                    $searchText = mb_strtolower(
-                        $order['kode_pesanan'] . ' ' .
-                        implode(' ', array_column($order['produk'], 'nama_barang')),
-                        'UTF-8'
-                    );
+                <?php foreach ($statusLabels as $key => $label): ?>
+                    <button class="filter-btn" data-filter="<?= e($key) ?>">
+                        <?= e($label) ?>
+                    </button>
+                <?php endforeach; ?>
 
-                    $paymentLabels = [
-                        'menunggu_pembayaran' => 'Belum Dibayar',
-                        'menunggu_verifikasi' => 'Menunggu Verifikasi',
-                        'diterima' => 'Pembayaran Diterima',
-                        'ditolak' => 'Pembayaran Ditolak'
-                    ];
+            </div>
 
-                    $paymentStatus = $order['status_pembayaran'] ?? 'menunggu_pembayaran';
+            <!-- DAFTAR PESANAN -->
+            <div class="order-list" id="orderList">
 
-                    $paymentLabel = $paymentLabels[$paymentStatus] ?? $paymentStatus;
-                    ?>
+                <?php if (empty($orders)): ?>
 
-                    <article
-                        class="order-card"
-                        data-status="<?= e($status) ?>"
-                        data-search="<?= e($searchText) ?>"
-                    >
+                    <div class="empty-history">
+                        <div>🛒</div>
+                        <h3>Belum Ada Pesanan</h3>
+                        <p>
+                            Kamu belum pernah melakukan transaksi.
+                            Yuk, mulai belanja kebutuhan ATK!
+                        </p>
+                        <a href="dashboardUser.php">
+                            Mulai Belanja
+                        </a>
+                    </div>
 
-                        <div class="order-top">
+                <?php else: ?>
 
-                            <div>
-                                <span class="order-label">KODE PESANAN</span>
-                                <h3><?= e($order['kode_pesanan']) ?></h3>
-                                <p>
-                                    <?= date(
-                                        'd F Y, H:i',
-                                        strtotime($order['tanggal_pesanan'])
-                                    ) ?>
-                                </p>
-                            </div>
+                    <?php foreach ($orders as $order): ?>
 
-                            <span class="status-badge <?= e($statusClass) ?>">
-                                <?= e($statusLabel) ?>
-                            </span>
+                        <?php
+                        $status = $order['status_pesanan'];
+                        $statusLabel = $statusLabels[$status] ?? $status;
 
-                        </div>
+                        $statusClass = $status;
 
-                        <div class="order-products">
+                        $searchText = mb_strtolower(
+                            $order['kode_pesanan'] . ' ' .
+                            implode(' ', array_column($order['produk'], 'nama_barang')),
+                            'UTF-8'
+                        );
 
-                            <?php foreach (array_slice($order['produk'], 0, 3) as $product): ?>
+                        $paymentLabels = [
+                            'menunggu_pembayaran' => 'Belum Dibayar',
+                            'menunggu_verifikasi' => 'Menunggu Verifikasi',
+                            'diterima' => 'Pembayaran Diterima',
+                            'ditolak' => 'Pembayaran Ditolak'
+                        ];
 
-                                <div class="product-row">
+                        $paymentStatus = $order['status_pembayaran'] ?? 'menunggu_pembayaran';
 
-                                    <?php if (!empty($product['gambar'])): ?>
+                        $paymentLabel = $paymentLabels[$paymentStatus] ?? $paymentStatus;
+                        ?>
 
-                                        <img
-                                            src="../asset/gambar/produk/<?= rawurlencode($product['gambar']) ?>"
-                                            alt="<?= e($product['nama_barang']) ?>"
-                                            onerror="this.style.display='none'"
-                                        >
+                        <article class="order-card" data-status="<?= e($status) ?>" data-search="<?= e($searchText) ?>">
 
-                                    <?php else: ?>
+                            <div class="order-top">
 
-                                        <div class="product-placeholder">📦</div>
-
-                                    <?php endif; ?>
-
-                                    <div class="product-info">
-                                        <strong><?= e($product['nama_barang']) ?></strong>
-                                        <span>
-                                            <?= (int)$product['jumlah'] ?> produk
-                                            × <?= rupiah($product['harga']) ?>
-                                        </span>
-                                    </div>
-
-                                    <strong>
-                                        <?= rupiah($product['subtotal']) ?>
-                                    </strong>
-
+                                <div>
+                                    <span class="order-label">KODE PESANAN</span>
+                                    <h3><?= e($order['kode_pesanan']) ?></h3>
+                                    <p>
+                                        <?= date(
+                                            'd F Y, H:i',
+                                            strtotime($order['tanggal_pesanan'])
+                                        ) ?>
+                                    </p>
                                 </div>
 
-                            <?php endforeach; ?>
+                                <span class="status-badge <?= e($statusClass) ?>">
+                                    <?= e($statusLabel) ?>
+                                </span>
 
-                            <?php if (count($order['produk']) > 3): ?>
-                                <p class="more-products">
-                                    + <?= count($order['produk']) - 3 ?>
-                                    produk lainnya
-                                </p>
-                            <?php endif; ?>
-
-                        </div>
-
-                        <div class="order-payment">
-
-                            <div>
-                                <span>Metode Pembayaran</span>
-                                <strong>
-                                    <?= $order['metode_pembayaran'] === 'qris'
-                                        ? 'QRIS'
-                                        : 'Transfer Bank' ?>
-                                </strong>
                             </div>
 
-                            <div>
-                                <span>Status Pembayaran</span>
-                                <strong><?= e($paymentLabel) ?></strong>
-                            </div>
+                            <div class="order-products">
 
-                            <div class="order-total">
-                                <span>Total Pembayaran</span>
-                                <strong><?= rupiah($order['total_harga']) ?></strong>
-                            </div>
+                                <?php foreach (array_slice($order['produk'], 0, 3) as $product): ?>
 
-                        </div>
+                                    <div class="product-row">
 
-                        <details class="order-detail">
+                                        <?php if (!empty($product['gambar'])): ?>
 
-                            <summary>Lihat Detail Pesanan</summary>
+                                            <img src="../asset/gambar/produk/<?= rawurlencode($product['gambar']) ?>"
+                                                alt="<?= e($product['nama_barang']) ?>" onerror="this.style.display='none'">
 
-                            <div class="detail-content">
+                                        <?php else: ?>
 
-                                <h4>Rincian Produk</h4>
+                                            <div class="product-placeholder">📦</div>
 
-                                <?php foreach ($order['produk'] as $product): ?>
+                                        <?php endif; ?>
 
-                                    <div class="detail-product">
-                                        <span>
-                                            <?= e($product['nama_barang']) ?>
-                                            (<?= (int)$product['jumlah'] ?>)
-                                        </span>
+                                        <div class="product-info">
+                                            <strong><?= e($product['nama_barang']) ?></strong>
+                                            <span>
+                                                <?= (int) $product['jumlah'] ?> produk
+                                                × <?= rupiah($product['harga']) ?>
+                                            </span>
+                                        </div>
 
                                         <strong>
                                             <?= rupiah($product['subtotal']) ?>
                                         </strong>
+
                                     </div>
 
                                 <?php endforeach; ?>
 
-                                <div class="detail-total">
-                                    <span>Total</span>
-                                    <strong>
-                                        <?= rupiah($order['total_harga']) ?>
-                                    </strong>
-                                </div>
-
-                                <h4>Informasi Pengiriman</h4>
-
-                                <p class="shipping-address">
-                                    <?= nl2br(e($order['catatan'] ?? '-')) ?>
-                                </p>
+                                <?php if (count($order['produk']) > 3): ?>
+                                    <p class="more-products">
+                                        + <?= count($order['produk']) - 3 ?>
+                                        produk lainnya
+                                    </p>
+                                <?php endif; ?>
 
                             </div>
 
-                        </details>
+                            <div class="order-payment">
 
-                    </article>
+                                <div>
+                                    <span>Metode Pembayaran</span>
+                                    <strong>
+                                        <?= $order['metode_pembayaran'] === 'qris'
+                                            ? 'QRIS'
+                                            : 'Transfer Bank' ?>
+                                    </strong>
+                                </div>
 
-                <?php endforeach; ?>
+                                <div>
+                                    <span>Status Pembayaran</span>
+                                    <strong><?= e($paymentLabel) ?></strong>
+                                </div>
 
-            <?php endif; ?>
+                                <div class="order-total">
+                                    <span>Total Pembayaran</span>
+                                    <strong><?= rupiah($order['total_harga']) ?></strong>
+                                </div>
 
-            <div class="no-search-result" id="noSearchResult" hidden>
-                Pesanan yang kamu cari tidak ditemukan.
+                            </div>
+
+                            <details class="order-detail">
+
+                                <summary>Lihat Detail Pesanan</summary>
+
+                                <div class="detail-content">
+
+                                    <h4>Rincian Produk</h4>
+
+                                    <?php foreach ($order['produk'] as $product): ?>
+
+                                        <div class="detail-product">
+                                            <span>
+                                                <?= e($product['nama_barang']) ?>
+                                                (<?= (int) $product['jumlah'] ?>)
+                                            </span>
+
+                                            <strong>
+                                                <?= rupiah($product['subtotal']) ?>
+                                            </strong>
+                                        </div>
+
+                                    <?php endforeach; ?>
+
+                                    <div class="detail-total">
+                                        <span>Total</span>
+                                        <strong>
+                                            <?= rupiah($order['total_harga']) ?>
+                                        </strong>
+                                    </div>
+
+                                    <h4>Informasi Pengiriman</h4>
+
+                                    <p class="shipping-address">
+                                        <?= nl2br(e($order['catatan'] ?? '-')) ?>
+                                    </p>
+
+                                </div>
+
+                            </details>
+
+                        </article>
+
+                    <?php endforeach; ?>
+
+                <?php endif; ?>
+
+                <div class="no-search-result" id="noSearchResult" hidden>
+                    Pesanan yang kamu cari tidak ditemukan.
+                </div>
+
             </div>
 
-        </div>
+        </section>
 
-    </section>
+    </main>
 
-</main>
-
-<script src="../asset/js/riwayatPesanan.js?v=1"></script>
+    <script src="../asset/js/riwayatPesanan.js?v=1"></script>
 
 </body>
+
 </html>
