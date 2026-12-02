@@ -918,3 +918,15 @@ body {
     z-index: 2;
     box-sizing: content-box;
 }
+.admin-navbar {
+    width: 100%;
+    min-height: 65px;
+    padding: 0 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border-bottom: 1px solid #e9edf3;
+    position: relative;
+    z-index: 1000;
+}

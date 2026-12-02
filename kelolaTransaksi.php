@@ -9,11 +9,10 @@ require_once __DIR__ . '/connect.php';
 $success = '';
 $error = '';
 
-// Proses perubahan status pesanan
+// Proses perubahan status pesanan dan pencatatan pemasukan
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ubah_status'])) {
-
-    $idPesanan = (int) $_POST['id_pesanan'];
-    $statusBaru = $_POST['status_pesanan'];
+    $idPesanan = (int) ($_POST['id_pesanan'] ?? 0);
+    $statusBaru = $_POST['status_pesanan'] ?? '';
 
     $daftarStatus = [
         'menunggu_pembayaran',
@@ -24,26 +23,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ubah_status'])) {
         'dibatalkan'
     ];
 
-    if (in_array($statusBaru, $daftarStatus, true)) {
-
-        $stmt = $db->prepare("
-            UPDATE pesanan
-            SET status_pesanan = ?
-            WHERE id_pesanan = ?
-        ");
-
-        $stmt->bind_param("si", $statusBaru, $idPesanan);
-
-        if ($stmt->execute()) {
-            $success = "Status pesanan berhasil diperbarui.";
-        } else {
-            $error = "Gagal memperbarui status pesanan.";
-        }
-
-        $stmt->close();
-
+    if ($idPesanan <= 0 || !in_array($statusBaru, $daftarStatus, true)) {
+        $error = "Data perubahan status tidak valid.";
     } else {
-        $error = "Status pesanan tidak valid.";
+        try {
+            $db->begin_transaction();
+
+            $stmt = $db->prepare("
+                UPDATE pesanan
+                SET status_pesanan = ?
+                WHERE id_pesanan = ?
+            ");
+
+            if (!$stmt) {
+                throw new Exception("Gagal menyiapkan perubahan status: " . $db->error);
+            }
+
+            $stmt->bind_param("si", $statusBaru, $idPesanan);
+
+            if (!$stmt->execute()) {
+                throw new Exception("Gagal memperbarui status pesanan: " . $stmt->error);
+            }
+            $stmt->close();
+
+            // Pemasukan hanya dicatat ketika status pesanan menjadi selesai.
+            // INSERT IGNORE + UNIQUE id_pesanan mencegah pemasukan ganda.
+            if ($statusBaru === 'selesai') {
+                $stmtPemasukan = $db->prepare("
+                    INSERT IGNORE INTO transaksi_keuangan
+                        (id_pesanan, jenis_transaksi, kategori, keterangan, jumlah)
+                    SELECT
+                        id_pesanan,
+                        'pemasukan',
+                        'Penjualan',
+                        CONCAT('Pemasukan dari pesanan ', kode_pesanan),
+                        total_harga
+                    FROM pesanan
+                    WHERE id_pesanan = ?
+                      AND status_pesanan = 'selesai'
+                ");
+
+                if (!$stmtPemasukan) {
+                    throw new Exception("Gagal menyiapkan pencatatan pemasukan: " . $db->error);
+                }
+
+                $stmtPemasukan->bind_param("i", $idPesanan);
+
+                if (!$stmtPemasukan->execute()) {
+                    throw new Exception("Gagal mencatat pemasukan: " . $stmtPemasukan->error);
+                }
+                $stmtPemasukan->close();
+            }
+
+            $db->commit();
+            $success = "Status pesanan berhasil diperbarui.";
+        } catch (Throwable $e) {
+            $db->rollback();
+            $error = "Perubahan gagal disimpan. " . $e->getMessage();
+        }
     }
 }
 

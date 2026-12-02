@@ -1,23 +1,113 @@
 <?php
 require_once __DIR__ . '/auth.php';
 wajibLogin([3]);
-?>
-<?php
 
-// Proteksi halaman: sementara pastikan hanya role Akuntan yang masuk.
-// Sesuaikan nilai role dengan isi session login di proyekmu.
-$role = strtolower(trim($_SESSION['role_name'] ?? $_SESSION['role'] ?? ''));
-
-if ($role !== 'akuntan') {
-    // Saat integrasi login, arahkan ke halaman login atau dashboard sesuai role.
-    // Untuk sementara, jangan aktifkan redirect sebelum nilai session dipastikan.
-}
+require_once __DIR__ . '/connect.php';
 
 $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
-?>
 
+function rupiahAkuntan($angka)
+{
+    return 'Rp ' . number_format((float) $angka, 0, ',', '.');
+}
+
+// Ringkasan seluruh transaksi keuangan
+$sqlRingkasan = "
+    SELECT
+        COUNT(*) AS total_transaksi,
+        COALESCE(SUM(CASE WHEN jenis_transaksi = 'pemasukan' THEN jumlah ELSE 0 END), 0) AS total_pemasukan,
+        COALESCE(SUM(CASE WHEN jenis_transaksi = 'pengeluaran' THEN jumlah ELSE 0 END), 0) AS total_pengeluaran
+    FROM transaksi_keuangan
+";
+$hasilRingkasan = $db->query($sqlRingkasan);
+$ringkasan = $hasilRingkasan ? $hasilRingkasan->fetch_assoc() : [
+    'total_transaksi' => 0,
+    'total_pemasukan' => 0,
+    'total_pengeluaran' => 0
+];
+
+// Data grafik bulan ini: dikelompokkan per tanggal
+$grafikBulan = [];
+$hasilBulan = $db->query("
+    SELECT
+        DAY(tanggal_transaksi) AS label_waktu,
+        SUM(CASE WHEN jenis_transaksi = 'pemasukan' THEN jumlah ELSE 0 END) AS pemasukan,
+        SUM(CASE WHEN jenis_transaksi = 'pengeluaran' THEN jumlah ELSE 0 END) AS pengeluaran
+    FROM transaksi_keuangan
+    WHERE YEAR(tanggal_transaksi) = YEAR(CURDATE())
+      AND MONTH(tanggal_transaksi) = MONTH(CURDATE())
+    GROUP BY DAY(tanggal_transaksi)
+    ORDER BY DAY(tanggal_transaksi)
+");
+if ($hasilBulan) {
+    while ($row = $hasilBulan->fetch_assoc()) {
+        $grafikBulan[] = $row;
+    }
+}
+
+// Data grafik tahun ini: dikelompokkan per bulan
+$grafikTahun = [];
+$hasilTahun = $db->query("
+    SELECT
+        MONTH(tanggal_transaksi) AS label_waktu,
+        SUM(CASE WHEN jenis_transaksi = 'pemasukan' THEN jumlah ELSE 0 END) AS pemasukan,
+        SUM(CASE WHEN jenis_transaksi = 'pengeluaran' THEN jumlah ELSE 0 END) AS pengeluaran
+    FROM transaksi_keuangan
+    WHERE YEAR(tanggal_transaksi) = YEAR(CURDATE())
+    GROUP BY MONTH(tanggal_transaksi)
+    ORDER BY MONTH(tanggal_transaksi)
+");
+if ($hasilTahun) {
+    while ($row = $hasilTahun->fetch_assoc()) {
+        $grafikTahun[] = $row;
+    }
+}
+
+// Lima transaksi keuangan terbaru
+$transaksiTerbaru = $db->query("
+    SELECT id_transaksi, jenis_transaksi, kategori, keterangan, jumlah, tanggal_transaksi
+    FROM transaksi_keuangan
+    ORDER BY tanggal_transaksi DESC, id_transaksi DESC
+    LIMIT 5
+");
+
+$namaBulan = [
+    1 => 'Jan',
+    2 => 'Feb',
+    3 => 'Mar',
+    4 => 'Apr',
+    5 => 'Mei',
+    6 => 'Jun',
+    7 => 'Jul',
+    8 => 'Agu',
+    9 => 'Sep',
+    10 => 'Okt',
+    11 => 'Nov',
+    12 => 'Des'
+];
+
+$labelBulan = [];
+$dataMasukBulan = [];
+$dataKeluarBulan = [];
+foreach ($grafikBulan as $row) {
+    $labelBulan[] = 'Tgl ' . $row['label_waktu'];
+    $dataMasukBulan[] = (float) $row['pemasukan'];
+    $dataKeluarBulan[] = (float) $row['pengeluaran'];
+}
+
+$labelTahun = [];
+$dataMasukTahun = [];
+$dataKeluarTahun = [];
+foreach ($grafikTahun as $row) {
+    $nomorBulan = (int) $row['label_waktu'];
+    $labelTahun[] = $namaBulan[$nomorBulan] ?? (string) $nomorBulan;
+    $dataMasukTahun[] = (float) $row['pemasukan'];
+    $dataKeluarTahun[] = (float) $row['pengeluaran'];
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,6 +119,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
 
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
+
 <body>
 
     <?php
@@ -104,6 +195,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                 <div class="akuntan-date">
                     <i class="ph ph-calendar-blank"></i>
                     <span><?= date('d F Y'); ?></span>
+                    <a href="pages/laporanKeuangan.php" class="akuntan-report-link">Laporan Keuangan</a>
                 </div>
             </div>
 
@@ -116,7 +208,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                     </div>
                     <div>
                         <p>Total Transaksi</p>
-                        <h2>100</h2>
+                        <h2><?= (int) $ringkasan['total_transaksi'] ?></h2>
                         <small>Transaksi tercatat</small>
                     </div>
                 </div>
@@ -127,7 +219,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                     </div>
                     <div>
                         <p>Total Pemasukan</p>
-                        <h2>Rp 23.000.000</h2>
+                        <h2><?= rupiahAkuntan($ringkasan['total_pemasukan']) ?></h2>
                         <small>Akumulasi pemasukan</small>
                     </div>
                 </div>
@@ -138,7 +230,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                     </div>
                     <div>
                         <p>Total Pengeluaran</p>
-                        <h2>Rp 10.000.000</h2>
+                        <h2><?= rupiahAkuntan($ringkasan['total_pengeluaran']) ?></h2>
                         <small>Akumulasi pengeluaran</small>
                     </div>
                 </div>
@@ -158,8 +250,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                     </div>
 
                     <div class="chart-placeholder">
-                        <i class="ph ph-chart-line-up"></i>
-                        <p>Grafik keuangan akan ditampilkan di sini</p>
+                        <canvas id="grafikKeuangan"></canvas>
                     </div>
                 </div>
 
@@ -170,202 +261,242 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                     </div>
 
                     <div class="transaction-placeholder">
-                        <i class="ph ph-receipt"></i>
-                        <p>Belum ada data transaksi yang terhubung</p>
+                        <?php if ($transaksiTerbaru && $transaksiTerbaru->num_rows > 0): ?>
+                            <div class="akuntan-recent-list">
+                                <?php while ($trx = $transaksiTerbaru->fetch_assoc()): ?>
+                                    <div class="akuntan-recent-item">
+                                        <div>
+                                            <strong><?= htmlspecialchars($trx['kategori']) ?></strong>
+                                            <small><?= htmlspecialchars($trx['keterangan'] ?? '-') ?></small>
+                                            <small><?= date('d/m/Y H:i', strtotime($trx['tanggal_transaksi'])) ?></small>
+                                        </div>
+                                        <strong
+                                            class="<?= $trx['jenis_transaksi'] === 'pemasukan' ? 'finance-income' : 'finance-expense' ?>">
+                                            <?= $trx['jenis_transaksi'] === 'pemasukan' ? '+' : '-' ?>
+                                            <?= rupiahAkuntan($trx['jumlah']) ?>
+                                        </strong>
+                                    </div>
+                                <?php endwhile; ?>
+                            </div>
+                        <?php else: ?>
+                            <p>Belum ada transaksi keuangan.</p>
+                        <?php endif; ?>
                     </div>
                 </div>
 
             </section>
 
-            <!-- TOMBOL AKSI -->
-            <section class="akuntan-actions">
-
-                <button type="button" class="action-income" id="btnTambahPemasukan">
-                    <i class="ph ph-plus"></i>
-                    Tambah Pemasukan
-                </button>
-
-                <button type="button" class="action-expense" id="btnTambahPengeluaran">
-                    <i class="ph ph-minus"></i>
-                    Tambah Pengeluaran
-                </button>
-
-                <button type="button" class="action-report" id="btnCetakLaporan">
-                    <i class="ph ph-printer"></i>
-                    Cetak Laporan
-                </button>
-
-            </section>
 
         </main>
 
-<!-- MODAL TAMBAH PEMASUKAN -->
-<div class="finance-modal" id="modalPemasukan">
-    <div class="finance-modal-content">
-        <div class="finance-modal-header">
-            <div>
-                <h2>Tambah Pemasukan</h2>
-                <p>Catat pemasukan keuangan toko</p>
-            </div>
-            <button type="button" class="modal-close" data-close="modalPemasukan">
-                &times;
-            </button>
-        </div>
 
-        <form id="formPemasukan">
-            <div class="finance-form-group">
-                <label for="tanggalPemasukan">Tanggal Transaksi</label>
-                <input type="date" id="tanggalPemasukan" name="tanggal" required>
-            </div>
+        <!-- Library Chart.js -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-            <div class="finance-form-group">
-                <label for="kategoriPemasukan">Kategori Pemasukan</label>
-                <select id="kategoriPemasukan" name="kategori" required>
-                    <option value="">Pilih kategori</option>
-                    <option value="Penjualan">Penjualan</option>
-                    <option value="Modal">Modal</option>
-                    <option value="Pendapatan Lainnya">Pendapatan Lainnya</option>
-                </select>
-            </div>
-
-            <div class="finance-form-group">
-                <label for="nominalPemasukan">Nominal Pemasukan</label>
-                <div class="finance-input-rupiah">
-                    <span>Rp</span>
-                    <input
-                        type="number"
-                        id="nominalPemasukan"
-                        name="nominal"
-                        min="1"
-                        step="1"
-                        placeholder="Contoh: 500000"
-                        required
-                    >
-                </div>
-            </div>
-
-            <div class="finance-form-group">
-                <label for="keteranganPemasukan">Keterangan</label>
-                <input
-                    type="text"
-                    id="keteranganPemasukan"
-                    name="keterangan"
-                    placeholder="Contoh: Penjualan alat tulis"
-                    maxlength="150"
-                    required
-                >
-            </div>
-
-            <div class="finance-form-group">
-                <label for="catatanPemasukan">Catatan Tambahan (Opsional)</label>
-                <textarea
-                    id="catatanPemasukan"
-                    name="catatan"
-                    rows="3"
-                    placeholder="Tambahkan catatan jika diperlukan..."
-                ></textarea>
-            </div>
-
-            <div class="finance-modal-actions">
-                <button type="button" class="btn-cancel" data-close="modalPemasukan">
-                    Batal
-                </button>
-                <button type="submit" class="btn-save income-save">
-                    <i class="ph ph-floppy-disk"></i>
-                    Simpan Pemasukan
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
+        <!-- JavaScript Navbar dan Dashboard -->
+        <script src="asset/js/navbar.js"></script>
+        <script src="asset/js/dashboardAkuntan.js"></script>
 
 
-<!-- MODAL TAMBAH PENGELUARAN -->
-<div class="finance-modal" id="modalPengeluaran">
-    <div class="finance-modal-content">
-        <div class="finance-modal-header">
-            <div>
-                <h2>Tambah Pengeluaran</h2>
-                <p>Catat pengeluaran keuangan toko</p>
-            </div>
-            <button type="button" class="modal-close" data-close="modalPengeluaran">
-                &times;
-            </button>
-        </div>
+        <!-- Grafik Keuangan -->
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
 
-        <form id="formPengeluaran">
-            <div class="finance-form-group">
-                <label for="tanggalPengeluaran">Tanggal Transaksi</label>
-                <input type="date" id="tanggalPengeluaran" name="tanggal" required>
-            </div>
+                const canvas = document.getElementById("grafikKeuangan");
+                const filter = document.getElementById("filterGrafik");
 
-            <div class="finance-form-group">
-                <label for="kategoriPengeluaran">Kategori Pengeluaran</label>
-                <select id="kategoriPengeluaran" name="kategori" required>
-                    <option value="">Pilih kategori</option>
-                    <option value="Pembelian Stok">Pembelian Stok</option>
-                    <option value="Operasional">Operasional</option>
-                    <option value="Gaji">Gaji</option>
-                    <option value="Pengiriman">Pengiriman</option>
-                    <option value="Pengeluaran Lainnya">Pengeluaran Lainnya</option>
-                </select>
-            </div>
+                if (!canvas || typeof Chart === "undefined") {
+                    return;
+                }
 
-            <div class="finance-form-group">
-                <label for="nominalPengeluaran">Nominal Pengeluaran</label>
-                <div class="finance-input-rupiah">
-                    <span>Rp</span>
-                    <input
-                        type="number"
-                        id="nominalPengeluaran"
-                        name="nominal"
-                        min="1"
-                        step="1"
-                        placeholder="Contoh: 250000"
-                        required
-                    >
-                </div>
-            </div>
+                // Data dari database PHP
+                const dataGrafik = {
+                    bulan: {
+                        labels: <?= json_encode($labelBulan) ?>,
+                        pemasukan: <?= json_encode($dataMasukBulan) ?>,
+                        pengeluaran: <?= json_encode($dataKeluarBulan) ?>
+                    },
+                    tahun: {
+                        labels: <?= json_encode($labelTahun) ?>,
+                        pemasukan: <?= json_encode($dataMasukTahun) ?>,
+                        pengeluaran: <?= json_encode($dataKeluarTahun) ?>
+                    }
+                };
 
-            <div class="finance-form-group">
-                <label for="keteranganPengeluaran">Keterangan</label>
-                <input
-                    type="text"
-                    id="keteranganPengeluaran"
-                    name="keterangan"
-                    placeholder="Contoh: Pembelian stok buku tulis"
-                    maxlength="150"
-                    required
-                >
-            </div>
+                // Menyiapkan data grafik
+                function siapkanData(data) {
+                    if (!data.labels || data.labels.length === 0) {
+                        return {
+                            labels: ["Belum ada data"],
+                            pemasukan: [0],
+                            pengeluaran: [0]
+                        };
+                    }
 
-            <div class="finance-form-group">
-                <label for="catatanPengeluaran">Catatan Tambahan (Opsional)</label>
-                <textarea
-                    id="catatanPengeluaran"
-                    name="catatan"
-                    rows="3"
-                    placeholder="Tambahkan catatan jika diperlukan..."
-                ></textarea>
-            </div>
+                    return data;
+                }
 
-            <div class="finance-modal-actions">
-                <button type="button" class="btn-cancel" data-close="modalPengeluaran">
-                    Batal
-                </button>
-                <button type="submit" class="btn-save expense-save">
-                    <i class="ph ph-floppy-disk"></i>
-                    Simpan Pengeluaran
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
+                // Format Rupiah
+                function formatRupiah(value) {
+                    return "Rp " + Number(value).toLocaleString("id-ID");
+                }
 
-    </div>
+                // Membuat grafik
+                const grafik = new Chart(canvas, {
+                    type: "bar",
 
-    <script src="asset/js/navbar.js"></script>
-    <script src="asset/js/dashboardAkuntan.js"></script>
+                    data: {
+                        labels: [],
+                        datasets: [
+                            {
+                                label: "Pemasukan",
+                                data: [],
+                                backgroundColor: "#2eaf75",
+                                borderRadius: 6,
+                                borderSkipped: false,
+                                categoryPercentage: 0.45,
+                                barPercentage: 0.65,
+                                maxBarThickness: 55
+                            },
+                            {
+                                label: "Pengeluaran",
+                                data: [],
+                                backgroundColor: "#e15b64",
+                                borderRadius: 6,
+                                borderSkipped: false,
+                                categoryPercentage: 0.45,
+                                barPercentage: 0.65,
+                                maxBarThickness: 55
+                            }
+                        ]
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+
+                        interaction: {
+                            mode: "index",
+                            intersect: false
+                        },
+
+                        layout: {
+                            padding: {
+                                top: 8,
+                                right: 12,
+                                bottom: 5,
+                                left: 5
+                            }
+                        },
+
+                        plugins: {
+                            legend: {
+                                position: "top",
+                                align: "center",
+
+                                labels: {
+                                    usePointStyle: false,
+                                    boxWidth: 28,
+                                    boxHeight: 10,
+                                    padding: 16,
+                                    font: {
+                                        size: 12
+                                    }
+                                }
+                            },
+
+                            tooltip: {
+                                backgroundColor: "#263238",
+                                titleFont: {
+                                    size: 12
+                                },
+                                bodyFont: {
+                                    size: 12
+                                },
+                                padding: 12,
+                                displayColors: true,
+
+                                callbacks: {
+                                    label: function (context) {
+                                        return context.dataset.label + ": " +
+                                            formatRupiah(context.raw);
+                                    }
+                                }
+                            }
+                        },
+
+                        scales: {
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: "#777",
+                                    font: {
+                                        size: 11
+                                    }
+                                },
+                                border: {
+                                    display: false
+                                }
+                            },
+
+                            y: {
+                                beginAtZero: true,
+
+                                ticks: {
+                                    color: "#777",
+                                    font: {
+                                        size: 11
+                                    },
+                                    callback: function (value) {
+                                        return formatRupiah(value);
+                                    }
+                                },
+
+                                grid: {
+                                    color: "#e9ecef",
+                                    drawBorder: false
+                                },
+
+                                border: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Memperbarui grafik berdasarkan filter
+                function perbaruiGrafik(jenis) {
+                    const data = siapkanData(dataGrafik[jenis]);
+
+                    grafik.data.labels = data.labels;
+                    grafik.data.datasets[0].data = data.pemasukan;
+                    grafik.data.datasets[1].data = data.pengeluaran;
+
+                    grafik.update();
+                }
+
+                // Tampilan awal
+                perbaruiGrafik("bulan");
+
+                // Filter Bulan Ini / Tahun Ini
+                filter?.addEventListener("change", function () {
+                    if (dataGrafik[this.value]) {
+                        perbaruiGrafik(this.value);
+                    }
+                });
+
+            });
+        </script>
+
+        </script>
+</body>
+
+</html>
+
 
 </body>
+
 </html>
