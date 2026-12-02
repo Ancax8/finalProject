@@ -1455,38 +1455,6 @@ if (!function_exists('labelStatusTransaksi')) {
             </div>
         </div>
 
-
-        <section class="super-stats-grid">
-            <article class="super-stat-card">
-                <div class="super-stat-icon"><i class="ph ph-package"></i></div>
-                <div>
-                    <p>Total Barang</p>
-                    <h2><?= (int) $ringkasBarang ?></h2>
-                </div>
-            </article>
-            <article class="super-stat-card">
-                <div class="super-stat-icon"><i class="ph ph-users"></i></div>
-                <div>
-                    <p>Total Pengguna</p>
-                    <h2><?= (int) $ringkasPengguna ?></h2>
-                </div>
-            </article>
-            <article class="super-stat-card">
-                <div class="super-stat-icon"><i class="ph ph-receipt"></i></div>
-                <div>
-                    <p>Total Pesanan</p>
-                    <h2><?= (int) $ringkasPesanan ?></h2>
-                </div>
-            </article>
-            <article class="super-stat-card">
-                <div class="super-stat-icon"><i class="ph ph-chart-line-up"></i></div>
-                <div>
-                    <p>Menu Laporan</p>
-                    <h2>Aktivitas</h2>
-                </div>
-            </article>
-        </section>
-
         <section class="super-dashboard-welcome" id="superDashboardWelcome">
             <h2>Selamat datang di Dashboard Super Admin</h2>
             <p>Pilih salah satu kartu fitur di bawah atau gunakan menu sidebar untuk mengelola E-commerce ATK.</p>

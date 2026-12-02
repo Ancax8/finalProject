@@ -26,67 +26,64 @@ if (
 }
 ?>
 
+
 <?php if (in_array($navbarRole, ['admin', 'akuntan'])): ?>
 
-    <!-- NAVBAR ADMIN -->
+    <!-- NAVBAR ADMIN DAN AKUNTAN -->
     <div class="navbar admin-navbar"
          data-navbar-role="<?= htmlspecialchars($navbarRole) ?>">
 
-        <?php if ($navbarRole === 'admin'): ?>
+        <!-- PROFIL DAN SAPAAN -->
+        <div class="admin-profile" id="adminProfileDropdown">
 
-            <!-- PROFIL ADMIN -->
-            <div class="admin-profile" id="adminProfileDropdown">
+            <details class="admin-profile-details">
+                <summary class="admin-profile-trigger">
+                    <img
+                        src="<?= !empty($_SESSION['gambar'])
+                            ? htmlspecialchars(ltrim($_SESSION['gambar'], '/'))
+                            : 'asset/gambar/bahan/profile.png' ?>"
+                        alt="Foto Profil <?= htmlspecialchars($navbarRole) ?>">
+                </summary>
 
-                <details class="admin-profile-details">
-                    <summary class="admin-profile-trigger">
-                        <img
-                            src="<?= !empty($_SESSION['gambar'])
-                                ? htmlspecialchars(ltrim($_SESSION['gambar'], '/'))
-                                : 'asset/gambar/bahan/profile.png' ?>"
-                            alt="Foto Profil Admin">
-                    </summary>
+                <div class="admin-profile-menu">
+                    <a href="pages/profile.php">
+                        <i class="ph ph-user-circle"></i>
+                        <span>Profil Saya</span>
+                    </a>
 
-                    <div class="admin-profile-menu">
-                        <a href="pages/profile.php">
-                            <i class="ph ph-user-circle"></i>
-                            <span>Profil Saya</span>
-                        </a>
+                    <a href="logout.php" class="logout-link">
+                        <i class="ph ph-sign-out"></i>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </details>
 
-                        <a href="logout.php">
-                            <i class="ph ph-sign-out"></i>
-                            <span>Logout</span>
-                        </a>
-                    </div>
-                </details>
+            <span class="admin-greeting">
+                Halo,
+                <?= htmlspecialchars(
+                    $_SESSION['nama'] ?? $_SESSION['fullname'] ??
+                    ($navbarRole === 'akuntan' ? 'Akuntan' : 'Admin')
+                ) ?>!
+            </span>
 
-                <span class="admin-greeting">
-                    Halo, <?= htmlspecialchars($_SESSION['nama'] ?? 'Admin') ?>!
-                </span>
+        </div>
 
-            </div>
-
-        <?php else: ?>
-
-            <!-- BRAND AKUNTAN TETAP ADA -->
-            <div class="admin-navbar-brand">
-                <span>E-commerce ATK</span>
-            </div>
-
-        <?php endif; ?>
-
-        <!-- HAMBURGER -->
+        <!-- TOMBOL HAMBURGER -->
         <button
             type="button"
             class="admin-menu-toggle"
             id="<?= $navbarRole === 'akuntan' ? 'akuntanMenu' : 'adminMenu'; ?>"
             aria-label="Buka menu"
             aria-expanded="false">
+
             <i class="ph ph-list"></i>
+
         </button>
 
     </div>
 
 <?php else: ?>
+
 
     <!-- NAVBAR USER: PERTAHANKAN FUNGSI USER -->
     <div class="navbar user-navbar" data-navbar-role="user">
