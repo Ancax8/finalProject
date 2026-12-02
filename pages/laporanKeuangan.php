@@ -93,109 +93,10 @@ $navbarRole = 'akuntan';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Keuangan | E-commerce ATK</title>
     <link rel="stylesheet" href="../asset/css/navbar.css">
+    <link rel="stylesheet" href="../asset/css/kelolakeuangan.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            background: #f4f7f9;
-            color: #24323d;
-            font-family: Arial, sans-serif;
-        }
-        .report-container {
-            width: min(1180px, calc(100% - 40px));
-            margin: 35px auto;
-        }
-        .report-heading, .report-heading-actions, .filter-form,
-        .summary-grid, .report-table-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-        .report-heading { margin-bottom: 24px; }
-        .report-heading h1 { margin: 0 0 7px; font-size: 28px; }
-        .report-heading p { margin: 0; color: #71808c; }
-        .back-link, .print-button {
-            border: 0;
-            border-radius: 8px;
-            padding: 11px 15px;
-            text-decoration: none;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 14px;
-        }
-        .back-link { background: #e7eef2; color: #344b5a; }
-        .print-button { background: #247b87; color: #fff; }
-        .report-panel, .summary-card {
-            background: #fff;
-            border: 1px solid #e5ebef;
-            border-radius: 12px;
-            box-shadow: 0 4px 16px rgba(25, 50, 65, .04);
-        }
-        .filter-panel { padding: 20px; margin-bottom: 20px; }
-        .filter-form { justify-content: flex-start; flex-wrap: wrap; }
-        .filter-field { display: grid; gap: 7px; }
-        .filter-field label { font-size: 13px; color: #5e6d78; font-weight: 600; }
-        .filter-field input {
-            min-height: 40px; padding: 8px 10px;
-            border: 1px solid #d5dfe5; border-radius: 7px;
-        }
-        .filter-form button {
-            align-self: end; min-height: 40px; border: 0; border-radius: 7px;
-            padding: 0 18px; background: #247b87; color: white; cursor: pointer;
-        }
-        .summary-grid {
-            display: grid; grid-template-columns: repeat(4, 1fr);
-            margin-bottom: 20px;
-        }
-        .summary-card { padding: 19px; }
-        .summary-card span { display: block; color: #71808c; font-size: 13px; margin-bottom: 9px; }
-        .summary-card strong { font-size: 21px; overflow-wrap: anywhere; }
-        .income { color: #168653; }
-        .expense { color: #d14d56; }
-        .net { color: #247b87; }
-        .table-panel { padding: 20px; overflow: hidden; }
-        .report-table-heading { margin-bottom: 16px; }
-        .report-table-heading h2 { margin: 0; font-size: 19px; }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 760px; }
-        th, td { padding: 13px 12px; text-align: left; border-bottom: 1px solid #edf1f3; font-size: 13px; }
-        th { color: #64737e; background: #f7f9fa; font-weight: 700; }
-        td.amount { text-align: right; white-space: nowrap; font-weight: 600; }
-        .type-label {
-            display: inline-block; padding: 5px 9px; border-radius: 20px;
-            font-size: 11px; font-weight: 700; text-transform: capitalize;
-        }
-        .type-label.income { background: #e6f6ee; }
-        .type-label.expense { background: #fff0f0; }
-        .empty-state { padding: 35px; text-align: center; color: #71808c; }
-        .error-message {
-            margin-bottom: 18px; padding: 12px 15px; border-radius: 8px;
-            color: #a52f38; background: #fff0f0;
-        }
-        .report-meta { color: #71808c; font-size: 12px; margin-top: 18px; }
-        @media (max-width: 800px) {
-            .summary-grid { grid-template-columns: repeat(2, 1fr); }
-            .report-heading { align-items: flex-start; flex-direction: column; }
-        }
-        @media (max-width: 480px) {
-            .report-container { width: calc(100% - 24px); margin: 22px auto; }
-            .summary-grid { grid-template-columns: 1fr; }
-            .summary-card strong { font-size: 19px; }
-        }
-        @media print {
-            body { background: #fff; }
-            .report-container { width: 100%; margin: 0; }
-            .no-print, .navbar, header, nav { display: none !important; }
-            .report-panel, .summary-card { box-shadow: none; }
-            .filter-panel { display: none; }
-            .summary-grid { grid-template-columns: repeat(4, 1fr); }
-            th, td { padding: 8px; }
-            .table-panel { padding: 0; border: 0; }
-            .report-heading { margin-bottom: 18px; }
-        }
-    </style>
+    
+    
 </head>
 <body>
     <?php include __DIR__ . '/../layout/navbar.php'; ?>
@@ -210,25 +111,49 @@ $navbarRole = 'akuntan';
                 <a class="back-link" href="../dashboardAkuntan.php">
                     <i class="ph ph-arrow-left"></i> Dashboard
                 </a>
-                <button class="print-button" type="button" onclick="window.print()">
+                <button class="print-button" type="button" id="btnCetakLaporan">
                     <i class="ph ph-printer"></i> Cetak Laporan
                 </button>
             </div>
         </div>
 
         <section class="report-panel filter-panel no-print">
-            <form method="GET" class="filter-form">
+            <form method="GET" class="filter-form" id="filterLaporan">
                 <div class="filter-field">
                     <label for="tanggal_awal">Dari tanggal</label>
-                    <input type="date" id="tanggal_awal" name="tanggal_awal"
-                           value="<?= htmlspecialchars($tanggalAwal) ?>" required>
+                    <input
+                        type="date"
+                        id="tanggal_awal"
+                        name="tanggal_awal"
+                        value="<?= htmlspecialchars($tanggalAwal) ?>"
+                        required
+                    >
                 </div>
+
                 <div class="filter-field">
                     <label for="tanggal_akhir">Sampai tanggal</label>
-                    <input type="date" id="tanggal_akhir" name="tanggal_akhir"
-                           value="<?= htmlspecialchars($tanggalAkhir) ?>" required>
+                    <input
+                        type="date"
+                        id="tanggal_akhir"
+                        name="tanggal_akhir"
+                        value="<?= htmlspecialchars($tanggalAkhir) ?>"
+                        required
+                    >
                 </div>
-                <button type="submit">Tampilkan</button>
+
+                <button type="submit" class="show-button">
+                    Tampilkan
+                </button>
+
+                <button
+                    type="button"
+                    class="export-button"
+                    id="btnExportExcel"
+                    data-export-url="exportLaporanKeuangan.php"
+                >
+                    <i class="ph ph-file-xls"></i>
+                    Export Excel
+                </button>
             </form>
         </section>
 
@@ -308,5 +233,6 @@ $navbarRole = 'akuntan';
             </section>
         <?php endif; ?>
     </main>
+    <script src="../asset/js/kelolakeuangan.js"></script>
 </body>
 </html>
