@@ -14,6 +14,44 @@ if (session_status() === PHP_SESSION_NONE) {
 
 
 // ==========================================
+// PROSES PERUBAHAN STATUS PESANAN
+// ==========================================
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ubah_status'])) {
+    $idPesanan = (int) ($_POST['id_pesanan'] ?? 0);
+    $statusBaru = $_POST['status_pesanan'] ?? '';
+
+    $daftarStatusPesanan = [
+        'menunggu_pembayaran',
+        'menunggu_verifikasi',
+        'diproses',
+        'dikirim',
+        'selesai',
+        'dibatalkan'
+    ];
+
+    if ($idPesanan > 0 && in_array($statusBaru, $daftarStatusPesanan, true)) {
+        $stmtStatus = $db->prepare("UPDATE pesanan SET status_pesanan = ? WHERE id_pesanan = ?");
+        if ($stmtStatus) {
+            $stmtStatus->bind_param("si", $statusBaru, $idPesanan);
+            if ($stmtStatus->execute() && $stmtStatus->affected_rows >= 0) {
+                $_SESSION['toast'] = ["icon" => "success", "title" => "Status pesanan berhasil diperbarui!"];
+            } else {
+                $_SESSION['toast'] = ["icon" => "error", "title" => "Gagal memperbarui status pesanan!"];
+            }
+            $stmtStatus->close();
+        } else {
+            $_SESSION['toast'] = ["icon" => "error", "title" => "Query perubahan status gagal diproses!"];
+        }
+    } else {
+        $_SESSION['toast'] = ["icon" => "error", "title" => "Data status pesanan tidak valid!"];
+    }
+
+    header("Location: dashboardSuper.php?fitur=transaksi#panel-transaksi");
+    exit;
+}
+
+
+// ==========================================
 // PROSES GANTI ROLE PENGGUNA
 // ==========================================
 
@@ -986,6 +1024,55 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
     if ($hasilPesanan) $ringkasPesanan = (int) $hasilPesanan->fetch_assoc()['total'];
 }
 
+
+// ==========================================
+// DATA KELOLA TRANSAKSI SUPER ADMIN
+// ==========================================
+$dataPesananSuper = false;
+$jumlahPesananMenunggu = 0;
+$errorTransaksi = '';
+
+if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
+    $dataPesananSuper = $db->query("
+        SELECT
+            pesanan.id_pesanan,
+            pesanan.id_pengguna,
+            pesanan.kode_pesanan,
+            pesanan.tanggal_pesanan,
+            pesanan.total_harga,
+            pesanan.status_pesanan,
+            pembayaran.metode_pembayaran,
+            pembayaran.status_pembayaran,
+            pembayaran.nama_pengirim,
+            pembayaran.bank_pengirim
+        FROM pesanan
+        LEFT JOIN pembayaran ON pesanan.id_pesanan = pembayaran.id_pesanan
+        ORDER BY pesanan.tanggal_pesanan DESC
+    ");
+
+    if (!$dataPesananSuper) {
+        $errorTransaksi = 'Gagal mengambil data transaksi: ' . $db->error;
+    }
+
+    $hasilMenunggu = $db->query("SELECT COUNT(*) AS total FROM pesanan WHERE status_pesanan IN ('menunggu_pembayaran', 'menunggu_verifikasi')");
+    if ($hasilMenunggu) {
+        $jumlahPesananMenunggu = (int) ($hasilMenunggu->fetch_assoc()['total'] ?? 0);
+    }
+} else {
+    $errorTransaksi = 'Tabel pesanan belum ditemukan di database.';
+}
+
+if (!function_exists('formatRupiahTransaksi')) {
+    function formatRupiahTransaksi($angka) {
+        return 'Rp ' . number_format((float) $angka, 0, ',', '.');
+    }
+}
+if (!function_exists('labelStatusTransaksi')) {
+    function labelStatusTransaksi($status) {
+        return ucwords(str_replace('_', ' ', (string) $status));
+    }
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -998,6 +1085,33 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
     <title>Dashboard Super Admin</title>
 
     <link rel="stylesheet" href="asset/css/dashboardSuper.css">
+    <style>
+        /* Panel transaksi mengikuti area konten dashboard Super Admin */
+        .super-transaction-wrap { display:grid; gap:20px; }
+        .super-transaction-stat { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; }
+        .super-transaction-stat-card, .super-transaction-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:20px; }
+        .super-transaction-stat-card span, .super-transaction-muted { color:#737b89; }
+        .super-transaction-stat-card h3 { margin:10px 0 4px; font-size:30px; }
+        .super-transaction-list-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+        .super-transaction-list-head h2 { margin:0; }
+        .super-transaction-card { margin-bottom:16px; }
+        .super-transaction-card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding-bottom:14px; border-bottom:1px solid #edf0f3; }
+        .super-transaction-card-head strong { display:block; margin-bottom:5px; }
+        .super-transaction-status { display:inline-block; padding:7px 12px; border-radius:20px; background:#fff4d6; color:#946200; font-size:13px; }
+        .super-transaction-info { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 20px; padding:14px 0; }
+        .super-transaction-info p { margin:0; }
+        .super-transaction-detail { background:#f8fafc; border-radius:8px; padding:12px; margin:4px 0 16px; }
+        .super-transaction-detail summary { cursor:pointer; font-weight:600; }
+        .super-transaction-detail-row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid #e8edf2; }
+        .super-transaction-detail-row:last-child { border-bottom:0; }
+        .super-transaction-form { display:flex; align-items:end; flex-wrap:wrap; gap:10px; }
+        .super-transaction-form label { display:block; width:100%; font-weight:600; }
+        .super-transaction-form select { min-width:230px; padding:11px 12px; border:1px solid #d8dde5; border-radius:9px; background:#fff; }
+        .super-transaction-form button { border:0; border-radius:9px; padding:11px 18px; background:#3159c9; color:#fff; cursor:pointer; }
+        .super-transaction-empty { padding:28px; text-align:center; color:#737b89; background:#fff; border:1px dashed #d5dbe3; border-radius:12px; }
+        .super-transaction-error { padding:14px; color:#a12626; background:#fff0f0; border-radius:9px; }
+        @media(max-width:650px) { .super-transaction-info { grid-template-columns:1fr; } .super-transaction-card-head { flex-direction:column; } .super-transaction-form select { width:100%; } }
+    </style>
 </head>
 
 <body>
@@ -1126,50 +1240,47 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
             <section class="produk-section">
                 
                <div class="produk-toolbar">
-    <div>
-        <h2>Daftar Barang</h2>
-        <p>Kelola data produk yang tersedia di toko.</p>
-    </div>
+        <div>
+            <h2>Daftar Barang</h2>
+            <p>Kelola data produk yang tersedia di toko.</p>
+        </div>
 
-    <div class="produk-actions">
-        <label class="search-produk" for="searchProduk">
-            <i class="ph ph-magnifying-glass"></i>
-            <input
-                type="search"
-                id="searchProduk"
-                placeholder="Cari nama barang..."
-                autocomplete="off">
-        </label>
+        <div class="produk-actions">
+            <label class="search-produk" for="searchProduk">
+                <i class="ph ph-magnifying-glass"></i>
+                <input
+                    type="search"
+                    id="searchProduk"
+                    placeholder="Cari nama barang..."
+                    autocomplete="off">
+            </label>
 
-        <button
-            type="button"
-            class="btn-add"
-            onclick="switchModalContent('produk')">
+            <button
+                type="button"
+                class="btn-add"
+                onclick="switchModalContent('produk')">
 
-            <i class="ph ph-plus"></i>
-            Tambah Barang
+                <i class="ph ph-plus"></i>
+                Tambah Barang
 
-        </button>
-    </div>
-</div>
-                </div>
+            </button>
+        </div>
 
-
-                <div class="table-container">
-                    <table class="table-produk" id="tableProduk">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Gambar</th>
-                                <th>Nama Barang</th>
-                                <th>Stok</th>
-                                <th>Harga</th>
-                                <th>Kategori</th>
-                                <th>Deskripsi</th>
-                                <th>Status</th>
-                                <th>Aksi</th>
-                            </tr>
-                        </thead>
+        <div class="table-container">
+                <table class="table-produk" id="tableProduk">
+                    <thead>
+                         <tr>
+                            <th>ID</th>
+                            <th>Gambar</th>
+                            <th>Nama Barang</th>
+                            <th>Stok</th>
+                            <th>Harga</th>
+                            <th>Kategori</th>
+                            <th>Deskripsi</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
 
                         <tbody id="bodyProduk">
 
@@ -1521,13 +1632,101 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
             </section>
         </section>
 
-        <!-- PANEL KELOLA TRANSAKSI (AREA KONTEN YANG SAMA) -->
+        <!-- PANEL KELOLA TRANSAKSI: TETAP DI DASHBOARD SUPER ADMIN -->
         <section class="super-feature-panel" id="panel-transaksi" data-panel="transaksi" hidden>
-            <section class="produk-section super-placeholder-panel">
-                <h2>Kelola Transaksi</h2>
-                <p>Area kelola transaksi disiapkan di sini. Nantinya fitur ini dapat menggunakan data pesanan yang sama dengan sisi Admin agar perubahan status pesanan tetap tersinkron dengan sisi pembeli.</p>
-            </section>
+            <div class="super-transaction-wrap">
+                <section class="super-transaction-stat">
+                    <article class="super-transaction-stat-card">
+                        <span>Pesanan Menunggu</span>
+                        <h3><?= (int) $jumlahPesananMenunggu ?></h3>
+                        <p class="super-transaction-muted">Menunggu pembayaran atau verifikasi</p>
+                    </article>
+                    <article class="super-transaction-stat-card">
+                        <span>Total Transaksi</span>
+                        <h3><?= (int) $ringkasPesanan ?></h3>
+                        <p class="super-transaction-muted">Seluruh pesanan pelanggan</p>
+                    </article>
+                </section>
+
+                <section class="produk-section">
+                    <div class="super-transaction-list-head">
+                        <div>
+                            <h2>Daftar Pesanan</h2>
+                            <p class="super-transaction-muted">Kelola pesanan dan pantau status pembayaran pelanggan.</p>
+                        </div>
+                        <span class="super-transaction-muted"><?= $dataPesananSuper ? (int) $dataPesananSuper->num_rows : 0 ?> Transaksi</span>
+                    </div>
+
+                    <?php if ($errorTransaksi !== ''): ?>
+                        <div class="super-transaction-error"><?= htmlspecialchars($errorTransaksi) ?></div>
+                    <?php elseif ($dataPesananSuper && $dataPesananSuper->num_rows > 0): ?>
+                        <?php while ($pesananSuper = $dataPesananSuper->fetch_assoc()): ?>
+                            <article class="super-transaction-card">
+                                <div class="super-transaction-card-head">
+                                    <div>
+                                        <strong><?= htmlspecialchars($pesananSuper['kode_pesanan'] ?? '-') ?></strong>
+                                        <small class="super-transaction-muted"><?= htmlspecialchars($pesananSuper['tanggal_pesanan'] ?? '-') ?></small>
+                                    </div>
+                                    <span class="super-transaction-status"><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pesanan'] ?? '-')) ?></span>
+                                </div>
+
+                                <div class="super-transaction-info">
+                                    <p>ID Pengguna: <strong><?= (int) ($pesananSuper['id_pengguna'] ?? 0) ?></strong></p>
+                                    <p>Total: <strong><?= formatRupiahTransaksi($pesananSuper['total_harga'] ?? 0) ?></strong></p>
+                                    <p>Metode pembayaran: <strong><?= htmlspecialchars($pesananSuper['metode_pembayaran'] ?? '-') ?></strong></p>
+                                    <p>Status pembayaran: <strong><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pembayaran'] ?? 'belum_ada')) ?></strong></p>
+                                    <?php if (!empty($pesananSuper['nama_pengirim'])): ?>
+                                        <p>Nama pengirim: <strong><?= htmlspecialchars($pesananSuper['nama_pengirim']) ?></strong></p>
+                                    <?php endif; ?>
+                                    <?php if (!empty($pesananSuper['bank_pengirim'])): ?>
+                                        <p>Bank pengirim: <strong><?= htmlspecialchars($pesananSuper['bank_pengirim']) ?></strong></p>
+                                    <?php endif; ?>
+                                </div>
+
+                                <details class="super-transaction-detail">
+                                    <summary>Lihat Detail Barang</summary>
+                                    <?php
+                                        $stmtDetailSuper = $db->prepare("SELECT nama_barang, harga, jumlah, subtotal FROM detail_pesanan WHERE id_pesanan = ?");
+                                        $detailSuper = false;
+                                        if ($stmtDetailSuper) {
+                                            $idDetailSuper = (int) $pesananSuper['id_pesanan'];
+                                            $stmtDetailSuper->bind_param("i", $idDetailSuper);
+                                            $stmtDetailSuper->execute();
+                                            $detailSuper = $stmtDetailSuper->get_result();
+                                        }
+                                    ?>
+                                    <?php if ($detailSuper && $detailSuper->num_rows > 0): ?>
+                                        <?php while ($barangSuper = $detailSuper->fetch_assoc()): ?>
+                                            <div class="super-transaction-detail-row">
+                                                <span><?= htmlspecialchars($barangSuper['nama_barang']) ?> × <?= (int) $barangSuper['jumlah'] ?></span>
+                                                <strong><?= formatRupiahTransaksi($barangSuper['subtotal']) ?></strong>
+                                            </div>
+                                        <?php endwhile; ?>
+                                    <?php else: ?>
+                                        <p class="super-transaction-muted">Detail barang tidak ditemukan.</p>
+                                    <?php endif; ?>
+                                    <?php if ($stmtDetailSuper) $stmtDetailSuper->close(); ?>
+                                </details>
+
+                                <form method="POST" action="dashboardSuper.php?fitur=transaksi#panel-transaksi" class="super-transaction-form">
+                                    <input type="hidden" name="id_pesanan" value="<?= (int) $pesananSuper['id_pesanan'] ?>">
+                                    <label for="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>">Ubah Status Pesanan</label>
+                                    <select name="status_pesanan" id="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>" required>
+                                        <?php foreach (['menunggu_pembayaran', 'menunggu_verifikasi', 'diproses', 'dikirim', 'selesai', 'dibatalkan'] as $statusSuper): ?>
+                                            <option value="<?= $statusSuper ?>" <?= ($pesananSuper['status_pesanan'] ?? '') === $statusSuper ? 'selected' : '' ?>><?= htmlspecialchars(labelStatusTransaksi($statusSuper)) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" name="ubah_status">Simpan Status</button>
+                                </form>
+                            </article>
+                        <?php endwhile; ?>
+                    <?php else: ?>
+                        <div class="super-transaction-empty">Belum ada pesanan dari pelanggan.</div>
+                    <?php endif; ?>
+                </section>
+            </div>
         </section>
+
 
         </div><!-- /super-feature-content -->
 

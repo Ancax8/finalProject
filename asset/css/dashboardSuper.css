@@ -907,3 +907,12 @@ body {
   .super-feature-nav { grid-template-columns: 1fr; gap: 8px; }
   .super-feature-tab { justify-content: flex-start; min-height: 48px; }
 }
+.super-menu-item {
+    text-decoration: none;
+    color: inherit;
+    font: inherit;
+}
+
+.super-menu-item:hover {
+    text-decoration: none;
+}
