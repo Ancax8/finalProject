@@ -995,7 +995,7 @@ const profileTrigger = document.getElementById("profileTrigger");
 const profileMenuDropdown = document.getElementById("profileMenuDropdown");
 
 if (profileTrigger && profileMenuDropdown) {
-
+    
     profileTrigger.addEventListener("click", function (event) {
 
         event.stopPropagation();
@@ -1021,5 +1021,5 @@ if (profileTrigger && profileMenuDropdown) {
         }
 
     });
-
+    
 }

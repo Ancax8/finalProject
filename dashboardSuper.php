@@ -12,6 +12,106 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// ==========================================
+// PROSES TAMBAH KATEGORI
+// ==========================================
+
+if (isset($_POST['tambah_kategori'])) {
+    $namaKategori = trim($_POST['nama_kategori'] ?? '');
+    $deskripsiKategori = trim($_POST['deskripsi_kategori'] ?? '');
+
+    if ($namaKategori === '' || mb_strlen($namaKategori) > 100) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Nama kategori wajib diisi (maksimal 100 karakter)!"
+        ];
+    } else {
+        $stmt = $db->prepare("
+            INSERT INTO kategori (nama_kategori, deskripsi, status)
+            VALUES (?, ?, 'aktif')
+        ");
+
+        if ($stmt) {
+            $stmt->bind_param("ss", $namaKategori, $deskripsiKategori);
+
+            if ($stmt->execute()) {
+                $_SESSION['toast'] = [
+                    "icon" => "success",
+                    "title" => "Kategori berhasil ditambahkan!"
+                ];
+            } elseif ($stmt->errno === 1062) {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Nama kategori sudah digunakan!"
+                ];
+            } else {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Kategori gagal ditambahkan!"
+                ];
+            }
+
+            $stmt->close();
+        } else {
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => "Query kategori gagal diproses!"
+            ];
+        }
+    }
+
+    header("Location: dashboardSuper.php");
+    exit;
+}
+
+
+// ==========================================
+// PROSES AKTIFKAN / NONAKTIFKAN KATEGORI
+// ==========================================
+
+if (isset($_POST['ubah_status_kategori'])) {
+    $idKategori = (int) ($_POST['id_kategori'] ?? 0);
+    $statusBaru = $_POST['status_baru'] ?? '';
+
+    if (
+        $idKategori <= 0 ||
+        !in_array($statusBaru, ['aktif', 'nonaktif'], true)
+    ) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Permintaan kategori tidak valid!"
+        ];
+    } else {
+        $stmt = $db->prepare("
+            UPDATE kategori
+            SET status = ?
+            WHERE id_kategori = ?
+        ");
+
+        if ($stmt) {
+            $stmt->bind_param("si", $statusBaru, $idKategori);
+
+            if ($stmt->execute()) {
+                $_SESSION['toast'] = [
+                    "icon" => "success",
+                    "title" => $statusBaru === 'aktif'
+                        ? "Kategori berhasil diaktifkan!"
+                        : "Kategori berhasil dinonaktifkan!"
+                ];
+            } else {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Status kategori gagal diperbarui!"
+                ];
+            }
+
+            $stmt->close();
+        }
+    }
+
+    header("Location: dashboardSuper.php");
+    exit;
+}
 
 // ==========================================
 // PROSES PERUBAHAN STATUS PESANAN
@@ -948,6 +1048,23 @@ $dataKategori = $db->query("
     WHERE status = 'aktif'
     ORDER BY nama_kategori ASC
 ");
+// ==========================================
+// AMBIL SELURUH KATEGORI UNTUK KELOLA KATEGORI
+// ==========================================
+
+$dataKategoriKelola = $db->query("
+    SELECT
+        id_kategori,
+        nama_kategori,
+        deskripsi,
+        status
+    FROM kategori
+    ORDER BY nama_kategori ASC
+");
+
+if (!$dataKategoriKelola) {
+    die("Query kategori gagal: " . $db->error);
+}
 
 $dataPengguna = $db->query("
     SELECT
@@ -1021,7 +1138,8 @@ $ringkasPesanan = 0;
 $cekTabelPesanan = $db->query("SHOW TABLES LIKE 'pesanan'");
 if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
     $hasilPesanan = $db->query("SELECT COUNT(*) AS total FROM pesanan");
-    if ($hasilPesanan) $ringkasPesanan = (int) $hasilPesanan->fetch_assoc()['total'];
+    if ($hasilPesanan)
+        $ringkasPesanan = (int) $hasilPesanan->fetch_assoc()['total'];
 }
 
 
@@ -1063,12 +1181,14 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
 }
 
 if (!function_exists('formatRupiahTransaksi')) {
-    function formatRupiahTransaksi($angka) {
+    function formatRupiahTransaksi($angka)
+    {
         return 'Rp ' . number_format((float) $angka, 0, ',', '.');
     }
 }
 if (!function_exists('labelStatusTransaksi')) {
-    function labelStatusTransaksi($status) {
+    function labelStatusTransaksi($status)
+    {
         return ucwords(str_replace('_', ' ', (string) $status));
     }
 }
@@ -1087,107 +1207,239 @@ if (!function_exists('labelStatusTransaksi')) {
     <link rel="stylesheet" href="asset/css/dashboardSuper.css">
     <style>
         /* Panel transaksi mengikuti area konten dashboard Super Admin */
-        .super-transaction-wrap { display:grid; gap:20px; }
-        .super-transaction-stat { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; }
-        .super-transaction-stat-card, .super-transaction-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:20px; }
-        .super-transaction-stat-card span, .super-transaction-muted { color:#737b89; }
-        .super-transaction-stat-card h3 { margin:10px 0 4px; font-size:30px; }
-        .super-transaction-list-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
-        .super-transaction-list-head h2 { margin:0; }
-        .super-transaction-card { margin-bottom:16px; }
-        .super-transaction-card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding-bottom:14px; border-bottom:1px solid #edf0f3; }
-        .super-transaction-card-head strong { display:block; margin-bottom:5px; }
-        .super-transaction-status { display:inline-block; padding:7px 12px; border-radius:20px; background:#fff4d6; color:#946200; font-size:13px; }
-        .super-transaction-info { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 20px; padding:14px 0; }
-        .super-transaction-info p { margin:0; }
-        .super-transaction-detail { background:#f8fafc; border-radius:8px; padding:12px; margin:4px 0 16px; }
-        .super-transaction-detail summary { cursor:pointer; font-weight:600; }
-        .super-transaction-detail-row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid #e8edf2; }
-        .super-transaction-detail-row:last-child { border-bottom:0; }
-        .super-transaction-form { display:flex; align-items:end; flex-wrap:wrap; gap:10px; }
-        .super-transaction-form label { display:block; width:100%; font-weight:600; }
-        .super-transaction-form select { min-width:230px; padding:11px 12px; border:1px solid #d8dde5; border-radius:9px; background:#fff; }
-        .super-transaction-form button { border:0; border-radius:9px; padding:11px 18px; background:#3159c9; color:#fff; cursor:pointer; }
-        .super-transaction-empty { padding:28px; text-align:center; color:#737b89; background:#fff; border:1px dashed #d5dbe3; border-radius:12px; }
-        .super-transaction-error { padding:14px; color:#a12626; background:#fff0f0; border-radius:9px; }
-        @media(max-width:650px) { .super-transaction-info { grid-template-columns:1fr; } .super-transaction-card-head { flex-direction:column; } .super-transaction-form select { width:100%; } }
+        .super-transaction-wrap {
+            display: grid;
+            gap: 20px;
+        }
+
+        .super-transaction-stat {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+        }
+
+        .super-transaction-stat-card,
+        .super-transaction-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .super-transaction-stat-card span,
+        .super-transaction-muted {
+            color: #737b89;
+        }
+
+        .super-transaction-stat-card h3 {
+            margin: 10px 0 4px;
+            font-size: 30px;
+        }
+
+        .super-transaction-list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .super-transaction-list-head h2 {
+            margin: 0;
+        }
+
+        .super-transaction-card {
+            margin-bottom: 16px;
+        }
+
+        .super-transaction-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #edf0f3;
+        }
+
+        .super-transaction-card-head strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .super-transaction-status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            background: #fff4d6;
+            color: #946200;
+            font-size: 13px;
+        }
+
+        .super-transaction-info {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 20px;
+            padding: 14px 0;
+        }
+
+        .super-transaction-info p {
+            margin: 0;
+        }
+
+        .super-transaction-detail {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 4px 0 16px;
+        }
+
+        .super-transaction-detail summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .super-transaction-detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 0;
+            border-bottom: 1px solid #e8edf2;
+        }
+
+        .super-transaction-detail-row:last-child {
+            border-bottom: 0;
+        }
+
+        .super-transaction-form {
+            display: flex;
+            align-items: end;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .super-transaction-form label {
+            display: block;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        .super-transaction-form select {
+            min-width: 230px;
+            padding: 11px 12px;
+            border: 1px solid #d8dde5;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        .super-transaction-form button {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 18px;
+            background: #3159c9;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .super-transaction-empty {
+            padding: 28px;
+            text-align: center;
+            color: #737b89;
+            background: #fff;
+            border: 1px dashed #d5dbe3;
+            border-radius: 12px;
+        }
+
+        .super-transaction-error {
+            padding: 14px;
+            color: #a12626;
+            background: #fff0f0;
+            border-radius: 9px;
+        }
+
+        @media(max-width:650px) {
+            .super-transaction-info {
+                grid-template-columns: 1fr;
+            }
+
+            .super-transaction-card-head {
+                flex-direction: column;
+            }
+
+            .super-transaction-form select {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-<!-- NAVBAR KHUSUS SUPER ADMIN -->
-<header class="super-navbar">
+    <!-- NAVBAR KHUSUS SUPER ADMIN -->
+    <header class="super-navbar">
 
-    <!-- FOTO PROFIL + DROPDOWN -->
-    <div class="super-profile-area">
-        <div class="super-profile-dropdown">
-        <details class="profile-dropdown">
-            <summary class="profile-trigger">
-                <img
-                    src="<?= htmlspecialchars($_SESSION['gambar'] ?? 'asset/gambar/bahan/profile.png') ?>"
-                    alt="Foto Profil"
-                    id="superProfile"
-                >
-            </summary>
+        <!-- FOTO PROFIL + DROPDOWN -->
+        <div class="super-profile-area">
+            <div class="super-profile-dropdown">
+                <details class="profile-dropdown">
+                    <summary class="profile-trigger">
+                        <img src="<?= htmlspecialchars($_SESSION['gambar'] ?? 'asset/gambar/bahan/profile.png') ?>"
+                            alt="Foto Profil" id="superProfile">
+                    </summary>
 
-            <div class="profile-dropdown-menu">
+                    <div class="profile-dropdown-menu">
 
-    <a href="pages/profile.php">
-        <i class="ph ph-user-circle"></i>
-        <span>Profil Saya</span>
-    </a>
+                        <a href="pages/profile.php">
+                            <i class="ph ph-user-circle"></i>
+                            <span>Profil Saya</span>
+                        </a>
 
-    <a href="logout.php" class="logout-link">
-        <i class="ph ph-sign-out"></i>
-        <span>Logout</span>
-    </a>
+                        <a href="logout.php" class="logout-link">
+                            <i class="ph ph-sign-out"></i>
+                            <span>Logout</span>
+                        </a>
 
-</div>
-        </details>
+                    </div>
+                </details>
+            </div>
+
+            <span class="super-greeting">
+                Halo,
+                <?= htmlspecialchars($_SESSION['nama'] ?? $_SESSION['fullname'] ?? 'Super Admin', ENT_QUOTES, 'UTF-8') ?>!
+            </span>
         </div>
 
-        <span class="super-greeting">
-            Halo, <?= htmlspecialchars($_SESSION['nama'] ?? $_SESSION['fullname'] ?? 'Super Admin', ENT_QUOTES, 'UTF-8') ?>!
-        </span>
-    </div>
-
-    <!-- TOMBOL MENU -->
-    <button
-        type="button"
-        class="super-menu-toggle"
-        id="superMenuToggle"
-        aria-label="Buka menu fitur"
-        aria-expanded="false"
-    >
-        <i class="ph ph-list"></i>
-    </button>
-
-    <!-- NAVIGASI FITUR -->
-    <nav class="super-menu" id="superMenu" aria-label="Navigasi fitur">
-        <div class="super-menu-heading">MENU UTAMA</div>
-        <button type="button" class="super-menu-item" data-target="dashboard"><i class="ph ph-house"></i><span>Dashboard</span></button>
-        <button type="button" class="super-menu-item active" data-target="barang">
-            <i class="ph ph-package"></i>
-            <span>CRUD Barang</span>
+        <!-- TOMBOL MENU -->
+        <button type="button" class="super-menu-toggle" id="superMenuToggle" aria-label="Buka menu fitur"
+            aria-expanded="false">
+            <i class="ph ph-list"></i>
         </button>
 
-        <button type="button" class="super-menu-item" data-target="pengguna">
-            <i class="ph ph-users"></i>
-            <span>Kelola Role/Pengguna</span>
-        </button>
+        <!-- NAVIGASI FITUR -->
+        <nav class="super-menu" id="superMenu" aria-label="Navigasi fitur">
+            <div class="super-menu-heading">MENU UTAMA</div>
+            <button type="button" class="super-menu-item" data-target="dashboard"><i
+                    class="ph ph-house"></i><span>Dashboard</span></button>
+            <button type="button" class="super-menu-item active" data-target="barang">
+                <i class="ph ph-package"></i>
+                <span>CRUD Barang</span>
+            </button>
 
-        <button type="button" class="super-menu-item" data-target="laporan">
-            <i class="ph ph-chart-bar"></i>
-            <span>Laporan Penjualan</span>
-        </button>
-        <button type="button" class="super-menu-item" data-target="transaksi">
-            <i class="ph ph-receipt"></i>
-            <span>Kelola Transaksi</span>
-        </button>
-    </nav>
+            <button type="button" class="super-menu-item" data-target="pengguna">
+                <i class="ph ph-users"></i>
+                <span>Kelola Role/Pengguna</span>
+            </button>
 
-</header>
+            <button type="button" class="super-menu-item" data-target="laporan">
+                <i class="ph ph-chart-bar"></i>
+                <span>Laporan Penjualan</span>
+            </button>
+            <button type="button" class="super-menu-item" data-target="transaksi">
+                <i class="ph ph-receipt"></i>
+                <span>Kelola Transaksi</span>
+            </button>
+        </nav>
+
+    </header>
 
 
     <!-- ==================================
@@ -1205,10 +1457,34 @@ if (!function_exists('labelStatusTransaksi')) {
 
 
         <section class="super-stats-grid">
-            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-package"></i></div><div><p>Total Barang</p><h2><?= (int) $ringkasBarang ?></h2></div></article>
-            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-users"></i></div><div><p>Total Pengguna</p><h2><?= (int) $ringkasPengguna ?></h2></div></article>
-            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-receipt"></i></div><div><p>Total Pesanan</p><h2><?= (int) $ringkasPesanan ?></h2></div></article>
-            <article class="super-stat-card"><div class="super-stat-icon"><i class="ph ph-chart-line-up"></i></div><div><p>Menu Laporan</p><h2>Aktivitas</h2></div></article>
+            <article class="super-stat-card">
+                <div class="super-stat-icon"><i class="ph ph-package"></i></div>
+                <div>
+                    <p>Total Barang</p>
+                    <h2><?= (int) $ringkasBarang ?></h2>
+                </div>
+            </article>
+            <article class="super-stat-card">
+                <div class="super-stat-icon"><i class="ph ph-users"></i></div>
+                <div>
+                    <p>Total Pengguna</p>
+                    <h2><?= (int) $ringkasPengguna ?></h2>
+                </div>
+            </article>
+            <article class="super-stat-card">
+                <div class="super-stat-icon"><i class="ph ph-receipt"></i></div>
+                <div>
+                    <p>Total Pesanan</p>
+                    <h2><?= (int) $ringkasPesanan ?></h2>
+                </div>
+            </article>
+            <article class="super-stat-card">
+                <div class="super-stat-icon"><i class="ph ph-chart-line-up"></i></div>
+                <div>
+                    <p>Menu Laporan</p>
+                    <h2>Aktivitas</h2>
+                </div>
+            </article>
         </section>
 
         <section class="super-dashboard-welcome" id="superDashboardWelcome">
@@ -1235,457 +1511,597 @@ if (!function_exists('labelStatusTransaksi')) {
         <!-- AREA KONTEN TETAP: HANYA ISINYA YANG BERGANTI, BUKAN MODAL OVERLAY -->
         <div class="super-feature-content" id="superFeatureContent">
 
-        <!-- PANEL CRUD BARANG -->
-        <section class="super-feature-panel active" id="panel-barang" data-panel="barang">
-            <section class="produk-section">
-                
-               <div class="produk-toolbar">
-        <div>
-            <h2>Daftar Barang</h2>
-            <p>Kelola data produk yang tersedia di toko.</p>
-        </div>
 
-        <div class="produk-actions">
-            <label class="search-produk" for="searchProduk">
-                <i class="ph ph-magnifying-glass"></i>
-                <input
-                    type="search"
-                    id="searchProduk"
-                    placeholder="Cari nama barang..."
-                    autocomplete="off">
-            </label>
+            <!-- PANEL CRUD BARANG -->
+            <section class="super-feature-panel active" id="panel-barang" data-panel="barang">
 
-            <button
-                type="button"
-                class="btn-add"
-                onclick="switchModalContent('produk')">
+                <!-- ==========================================
+                    BAGIAN 1: KELOLA KATEGORI
+                ========================================== -->
+                <section class="super-category-section">
 
-                <i class="ph ph-plus"></i>
-                Tambah Barang
-
-            </button>
-        </div>
-
-        <div class="table-container">
-                <table class="table-produk" id="tableProduk">
-                    <thead>
-                         <tr>
-                            <th>ID</th>
-                            <th>Gambar</th>
-                            <th>Nama Barang</th>
-                            <th>Stok</th>
-                            <th>Harga</th>
-                            <th>Kategori</th>
-                            <th>Deskripsi</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-
-                        <tbody id="bodyProduk">
-
-                            <?php while ($row = $dataProduk->fetch_assoc()): ?>
-                                <tr class="baris-produk">
-
-                                    <td><?= (int) $row['id_barang'] ?></td>
-
-                                    <td>
-                                        <img src="asset/gambar/produk/<?= rawurlencode($row['gambar'] ?? '') ?>"
-                                            alt="Produk" class="gambar-produk">
-                                    </td>
-
-                                    <td class="nama-produk">
-                                        <?= htmlspecialchars($row['barang'] ?? '') ?>
-                                    </td>
-
-                                    <td><?= (int) $row['jumlah'] ?></td>
-
-                                    <td>
-                                        Rp <?= number_format((float) $row['harga'], 0, ',', '.') ?>
-                                    </td>
-
-                                    <td>
-                                        <?= htmlspecialchars($row['nama_kategori'] ?? '-') ?>
-                                    </td>
-
-                                    <td><?= htmlspecialchars($row['deskripsi'] ?? '-') ?></td>
-
-                                    <td>
-                                        <?= htmlspecialchars($row['status'] ?? '') ?>
-                                    </td>
-
-                                    <td>
-                                        <button type="button" class="btn-edit" onclick="bukaEditBarang(this)"
-                                            data-id="<?= (int) $row['id_barang'] ?>"
-                                            data-nama="<?= htmlspecialchars($row['barang'] ?? '', ENT_QUOTES) ?>"
-                                            data-stok="<?= (int) $row['jumlah'] ?>"
-                                            data-harga="<?= (float) $row['harga'] ?>"
-                                            data-kategori="<?= (int) ($row['id_kategori'] ?? 0) ?>"
-                                            data-deskripsi="<?= htmlspecialchars($row['deskripsi'] ?? '', ENT_QUOTES) ?>">
-                                            Edit
-                                        </button>
-
-                                        <?php if ($row['status'] === 'aktif'): ?>
-                                            <form method="POST" class="form-aksi">
-                                                <input type="hidden" name="id_barang" value="<?= (int) $row['id_barang'] ?>">
-
-                                                <button type="submit" name="nonaktifkan_barang" class="btn-nonaktif"
-                                                    onclick="return confirm('Nonaktifkan produk ini?')">
-                                                    Nonaktifkan
-                                                </button>
-                                            </form>
-                                        <?php else: ?>
-                                            <form method="POST" class="form-aksi">
-                                                <input type="hidden" name="id_barang" value="<?= (int) $row['id_barang'] ?>">
-
-                                                <button type="submit" name="aktifkan_barang" class="btn-aktif"
-                                                    onclick="return confirm('Aktifkan kembali produk ini?')">
-                                                    Aktifkan
-                                                </button>
-                                            </form>
-                                        <?php endif; ?>
-                                    </td>
-
-                                </tr>
-                            <?php endwhile; ?>
-
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </section>
-
-       
-<!-- PANEL KELOLA ROLE/PENGGUNA -->
-<section class="super-feature-panel" id="panel-pengguna" data-panel="pengguna" hidden>
-
-    <!-- HEADER -->
-    <section class="super-content-card">
-        <div>
-            <h2>Kelola Role/Pengguna</h2>
-            <p>Kelola akun pengguna dan hak akses aplikasi.</p>
-        </div>
-
-        <button type="button" class="btn-add" onclick="switchModalContent('user')">
-            <i class="ph ph-user-plus"></i>
-            Tambah Pengguna
-        </button>
-    </section>
-
-
-    <!-- DAFTAR PENGGUNA -->
-    <section class="produk-section">
-
-       
-<div class="produk-toolbar">
-    <div>
-        <h2>Daftar Pengguna</h2>
-        <p>Daftar seluruh akun pengguna berdasarkan role.</p>
-    </div>
-
-    <div class="produk-actions">
-        <label class="search-produk" for="searchPengguna">
-            <i class="ph ph-magnifying-glass"></i>
-            <input
-                type="search"
-                id="searchPengguna"
-                placeholder="Cari nama, email, username, atau role..."
-                autocomplete="off"
-            >
-        </label>
-    </div>
-</div>
-
-
-        <div class="table-container">
-
-            <table class="table-produk">
-
-                <thead>
-                    <tr>
-                        <th>No</th> 
-                        <th>Nama Pengguna</th>
-                        <th>Email</th>
-                        <th>Username</th>
-                        <th>Role</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    <?php if ($dataPengguna && $dataPengguna->num_rows > 0): ?>
-
-                        <?php $no = 1; ?>
-
-                        <?php while ($user = $dataPengguna->fetch_assoc()): ?>
-
-                            <?php
-                            $isAkunSendiri =
-                                (int) $user['id_user'] === (int) ($_SESSION['user_id'] ?? 0);
-
-                            $isSuperAdmin =
-                                strtolower($user['role_name']) === 'super admin';
-                            ?>
-
-                            <tr class="baris-pengguna">
-                                <td><?= $no++ ?></td>
-
-                                <td>
-                                    <?= htmlspecialchars($user['fullname']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($user['email']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($user['username']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($user['role_name']) ?>
-                                </td>
-
-                                <td>
-                                    <?php if (!$isAkunSendiri && !$isSuperAdmin): ?>
-
-                                        <div class="aksi-pengguna">
-
-                                            <!-- GANTI ROLE -->
-                                            <form method="POST" class="form-ganti-role">
-
-                                                <input type="hidden" name="id_user"
-                                                    value="<?= (int) $user['id_user'] ?>">
-
-                                                <select name="id_role_baru" required>
-                                                    <?php foreach ($daftarRole as $role): ?>
-
-                                                        <?php if (strtolower($role['role_name']) !== 'super admin'): ?>
-
-                                                            <option
-                                                                value="<?= (int) $role['id_role'] ?>"
-                                                                <?= (int) $role['id_role'] === (int) $user['id_role'] ? 'selected' : '' ?>>
-                                                                <?= htmlspecialchars($role['role_name']) ?>
-
-                                                            </option>
-
-                                                        <?php endif; ?>
-
-                                                    <?php endforeach; ?>
-                                                </select>
-
-                                                <button type="submit" name="ganti_role" class="btn-role">
-                                                    Simpan
-                                                </button>
-
-                                            </form>
-
-
-                                            <!-- HAPUS PENGGUNA -->
-                                            <form method="POST"
-                                                onsubmit="return konfirmasiHapusPengguna(event)">
-
-                                                <input type="hidden" name="id_user"
-                                                    value="<?= (int) $user['id_user'] ?>">
-
-                                                <button type="submit" name="hapus_pengguna" class="btn-hapus-user">
-                                                    <i class="ph ph-trash"></i>
-                                                    Hapus
-                                                </button>
-
-                                            </form>
-
-                                        </div>
-
-                                    <?php elseif ($isAkunSendiri): ?>
-
-                                        <span class="label-akun-sendiri">Akun Anda</span>
-
-                                    <?php else: ?>
-
-                                        <span class="label-akun-sendiri">Dilindungi</span>
-
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-
-                        <?php endwhile; ?>
-
-                    <?php else: ?>
-
-                        <tr>
-                            <td colspan="6" class="empty-data">
-                                Belum ada pengguna terdaftar.
-                            </td>
-                        </tr>
-
-                    <?php endif; ?>
-
-                </tbody>
-            </table>
-
-        </div>
-    </section>
-
-
-    <!-- DAFTAR ROLE -->
-    <section class="produk-section">
-
-        <div class="produk-toolbar">
-            <div>
-                <h2>Manajemen Role</h2>
-                <p>Hapus role untuk memindahkan seluruh penggunanya ke User.</p>
-            </div>
-        </div>
-
-        <div class="table-container">
-
-            <table class="table-produk" id="tablePengguna">
-
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Nama Role</th>
-                        <th>Jumlah Pengguna</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    <?php if (!empty($daftarRole)): ?>
-
-                        <?php $noRole = 1; ?>
-
-                        <?php foreach ($daftarRole as $role): ?>
-
-                            <?php
-                            $roleDilindungi = in_array(
-                                strtolower($role['role_name']),
-                                ['user', 'super admin'],
-                                true
-                            );
-                            ?>
-
-                            <tr>
-                                <td><?= $noRole++ ?></td>
-
-                                <td>
-                                    <?= htmlspecialchars($role['role_name']) ?>
-                                </td>
-
-                                <td>
-                                    <?= (int) $role['jumlah_pengguna'] ?> pengguna
-                                </td>
-
-                                <td>
-
-                                    <?php if (!$roleDilindungi): ?>
-
-                                        <form method="POST"
-                                            onsubmit="return konfirmasiHapusRole(event, <?= htmlspecialchars(json_encode($role['role_name']), ENT_QUOTES) ?>)">
-
-                                            <input type="hidden" name="id_role"
-                                                value="<?= (int) $role['id_role'] ?>">
-
-                                            <button type="submit" name="hapus_role" class="btn-hapus-user">
-                                                <i class="ph ph-trash"></i>
-                                                Hapus Role
-                                            </button>
-
-                                        </form>
-
-                                    <?php else: ?>
-
-                                        <span class="label-akun-sendiri">Dilindungi</span>
-
-                                    <?php endif; ?>
-
-                                </td>
-                            </tr>
-
-                        <?php endforeach; ?>
-
-                    <?php else: ?>
-
-                        <tr>
-                            <td colspan="4">Belum ada data role.</td>
-                        </tr>
-
-                    <?php endif; ?>
-
-                </tbody>
-            </table>
-
-        </div> 
-    </section>
-
-</section>
-
-
-        <!-- PANEL LAPORAN PENJUALAN (AREA KONTEN YANG SAMA) -->
-        <section class="super-feature-panel" id="panel-laporan" data-panel="laporan" hidden>
-            <section class="produk-section super-placeholder-panel">
-                <h2>Laporan Penjualan</h2>
-                <p>Area laporan penjualan disiapkan di sini. Perhitungan dan tabel laporan belum ditambahkan karena struktur data laporan perlu disesuaikan dengan query transaksi yang digunakan.</p>
-            </section>
-        </section>
-
-        <!-- PANEL KELOLA TRANSAKSI: TETAP DI DASHBOARD SUPER ADMIN -->
-        <section class="super-feature-panel" id="panel-transaksi" data-panel="transaksi" hidden>
-            <div class="super-transaction-wrap">
-                <section class="super-transaction-stat">
-                    <article class="super-transaction-stat-card">
-                        <span>Pesanan Menunggu</span>
-                        <h3><?= (int) $jumlahPesananMenunggu ?></h3>
-                        <p class="super-transaction-muted">Menunggu pembayaran atau verifikasi</p>
-                    </article>
-                    <article class="super-transaction-stat-card">
-                        <span>Total Transaksi</span>
-                        <h3><?= (int) $ringkasPesanan ?></h3>
-                        <p class="super-transaction-muted">Seluruh pesanan pelanggan</p>
-                    </article>
-                </section>
-
-                <section class="produk-section">
-                    <div class="super-transaction-list-head">
+                    <div class="super-category-heading">
                         <div>
-                            <h2>Daftar Pesanan</h2>
-                            <p class="super-transaction-muted">Kelola pesanan dan pantau status pembayaran pelanggan.</p>
+                            <h2>Kelola Kategori</h2>
+                            <p>Tambah, nonaktifkan, dan aktifkan kembali kategori produk.</p>
                         </div>
-                        <span class="super-transaction-muted"><?= $dataPesananSuper ? (int) $dataPesananSuper->num_rows : 0 ?> Transaksi</span>
                     </div>
 
-                    <?php if ($errorTransaksi !== ''): ?>
-                        <div class="super-transaction-error"><?= htmlspecialchars($errorTransaksi) ?></div>
-                    <?php elseif ($dataPesananSuper && $dataPesananSuper->num_rows > 0): ?>
-                        <?php while ($pesananSuper = $dataPesananSuper->fetch_assoc()): ?>
-                            <article class="super-transaction-card">
-                                <div class="super-transaction-card-head">
-                                    <div>
-                                        <strong><?= htmlspecialchars($pesananSuper['kode_pesanan'] ?? '-') ?></strong>
-                                        <small class="super-transaction-muted"><?= htmlspecialchars($pesananSuper['tanggal_pesanan'] ?? '-') ?></small>
+                    <!-- FORM TAMBAH KATEGORI -->
+                    <form method="POST" action="dashboardSuper.php" class="super-category-form">
+
+                        <div class="super-category-field">
+                            <label for="superNamaKategori">Nama Kategori</label>
+                            <input type="text" id="superNamaKategori" name="nama_kategori" maxlength="100"
+                                placeholder="Contoh: Perlengkapan Komputer" required>
+                        </div>
+
+                        <div class="super-category-field">
+                            <label for="superDeskripsiKategori">Deskripsi</label>
+                            <textarea id="superDeskripsiKategori" name="deskripsi_kategori"
+                                placeholder="Deskripsi kategori (opsional)"></textarea>
+                        </div>
+
+                        <button type="submit" name="tambah_kategori" class="super-category-add">
+                            <i class="ph ph-plus"></i>
+                            Tambah Kategori
+                        </button>
+
+                    </form>
+
+                    <!-- TABEL KATEGORI -->
+                    <div class="super-category-table-wrap">
+                        <table class="super-category-table">
+                            <thead>
+                                <tr>
+                                    <th>No.</th>
+                                    <th>Nama Kategori</th>
+                                    <th>Deskripsi</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <?php if ($dataKategoriKelola && $dataKategoriKelola->num_rows > 0): ?>
+
+                                    <?php $noKategori = 1; ?>
+
+                                    <?php while ($kategoriItem = $dataKategoriKelola->fetch_assoc()): ?>
+                                        <tr>
+                                            <td><?= $noKategori++ ?></td>
+
+                                            <td>
+                                                <?= htmlspecialchars(
+                                                    $kategoriItem['nama_kategori'],
+                                                    ENT_QUOTES,
+                                                    'UTF-8'
+                                                ) ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars(
+                                                    $kategoriItem['deskripsi'] ?? '-',
+                                                    ENT_QUOTES,
+                                                    'UTF-8'
+                                                ) ?: '-' ?>
+                                            </td>
+
+                                            <td>
+                                                <span
+                                                    class="super-category-status <?= $kategoriItem['status'] === 'aktif' ? 'active' : 'inactive' ?>">
+                                                    <?= ucfirst($kategoriItem['status']) ?>
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <form method="POST" action="dashboardSuper.php"
+                                                    onsubmit="return confirm('Yakin ingin <?= $kategoriItem['status'] === 'aktif' ? 'menonaktifkan' : 'mengaktifkan kembali' ?> kategori ini?');">
+                                                    <input type="hidden" name="id_kategori"
+                                                        value="<?= (int) $kategoriItem['id_kategori'] ?>">
+
+                                                    <input type="hidden" name="status_baru"
+                                                        value="<?= $kategoriItem['status'] === 'aktif' ? 'nonaktif' : 'aktif' ?>">
+
+                                                    <button type="submit" name="ubah_status_kategori"
+                                                        class="super-category-action <?= $kategoriItem['status'] === 'aktif' ? 'deactivate' : 'activate' ?>">
+                                                        <?= $kategoriItem['status'] === 'aktif'
+                                                            ? 'Nonaktifkan'
+                                                            : 'Aktifkan' ?>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <?php endwhile; ?>
+
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="5" class="super-category-empty">
+                                            Belum ada kategori.
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+
+                <!-- ==========================================
+                    BAGIAN 2: DAFTAR BARANG
+                ========================================== -->
+                <section class="produk-section">
+
+                    <!-- HEADER PRODUK -->
+                    <div class="produk-toolbar">
+                        <div>
+                            <h2>Daftar Barang</h2>
+                            <p>Kelola data produk yang tersedia di toko.</p>
+                        </div>
+                    </div>
+
+                    <!-- PENCARIAN DAN SATU TOMBOL TAMBAH BARANG -->
+                    <div class="produk-actions">
+
+                        <label class="search-produk" for="searchProduk">
+                            <i class="ph ph-magnifying-glass"></i>
+                            <input type="search" id="searchProduk" placeholder="Cari nama barang..." autocomplete="off">
+                        </label>
+
+                        <button type="button" class="btn-add" onclick="switchModalContent('produk')">
+                            <i class="ph ph-plus"></i>
+                            Tambah Barang
+                        </button>
+
+                    </div>
+
+                    <!-- TABEL PRODUK -->
+                    <div class="table-container">
+                        <table class="table-produk" id="tableProduk">
+
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Gambar</th>
+                                    <th>Nama Barang</th>
+                                    <th>Stok</th>
+                                    <th>Harga</th>
+                                    <th>Kategori</th>
+                                    <th>Deskripsi</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="bodyProduk">
+
+                                <?php if ($dataProduk && $dataProduk->num_rows > 0): ?>
+
+                                    <?php while ($row = $dataProduk->fetch_assoc()): ?>
+                                        <tr class="baris-produk">
+
+                                            <td><?= (int) $row['id_barang'] ?></td>
+
+                                            <td>
+                                                <img src="asset/gambar/produk/<?= rawurlencode($row['gambar'] ?? '') ?>"
+                                                    alt="Produk" class="gambar-produk">
+                                            </td>
+
+                                            <td class="nama-produk">
+                                                <?= htmlspecialchars($row['barang'] ?? '') ?>
+                                            </td>
+
+                                            <td><?= (int) $row['jumlah'] ?></td>
+
+                                            <td>
+                                                Rp <?= number_format((float) $row['harga'], 0, ',', '.') ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($row['nama_kategori'] ?? '-') ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($row['deskripsi'] ?? '-') ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($row['status'] ?? '') ?>
+                                            </td>
+
+                                            <td>
+                                                <button type="button" class="btn-edit" onclick="bukaEditBarang(this)"
+                                                    data-id="<?= (int) $row['id_barang'] ?>"
+                                                    data-nama="<?= htmlspecialchars($row['barang'] ?? '', ENT_QUOTES) ?>"
+                                                    data-stok="<?= (int) $row['jumlah'] ?>"
+                                                    data-harga="<?= (float) $row['harga'] ?>"
+                                                    data-kategori="<?= (int) ($row['id_kategori'] ?? 0) ?>"
+                                                    data-deskripsi="<?= htmlspecialchars($row['deskripsi'] ?? '', ENT_QUOTES) ?>">
+                                                    Edit
+                                                </button>
+
+                                                <?php if ($row['status'] === 'aktif'): ?>
+                                                    <form method="POST" class="form-aksi">
+                                                        <input type="hidden" name="id_barang"
+                                                            value="<?= (int) $row['id_barang'] ?>">
+
+                                                        <button type="submit" name="nonaktifkan_barang" class="btn-nonaktif"
+                                                            onclick="return confirm('Nonaktifkan produk ini?')">
+                                                            Nonaktifkan
+                                                        </button>
+                                                    </form>
+                                                <?php else: ?>
+                                                    <form method="POST" class="form-aksi">
+                                                        <input type="hidden" name="id_barang"
+                                                            value="<?= (int) $row['id_barang'] ?>">
+
+                                                        <button type="submit" name="aktifkan_barang" class="btn-aktif"
+                                                            onclick="return confirm('Aktifkan kembali produk ini?')">
+                                                            Aktifkan
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                            </td>
+
+                                        </tr>
+                                    <?php endwhile; ?>
+
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="9" style="text-align:center; padding:25px;">
+                                            Belum ada produk.
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+            </section>
+
+
+            <!-- PANEL KELOLA ROLE/PENGGUNA -->
+            <section class="super-feature-panel" id="panel-pengguna" data-panel="pengguna" hidden>
+
+                <!-- HEADER -->
+                <section class="super-content-card">
+                    <div>
+                        <h2>Kelola Role/Pengguna</h2>
+                        <p>Kelola akun pengguna dan hak akses aplikasi.</p>
+                    </div>
+
+                    <button type="button" class="btn-add" onclick="switchModalContent('user')">
+                        <i class="ph ph-user-plus"></i>
+                        Tambah Pengguna
+                    </button>
+                </section>
+
+
+                <!-- DAFTAR PENGGUNA -->
+                <section class="produk-section">
+
+
+                    <div class="produk-toolbar">
+                        <div>
+                            <h2>Daftar Pengguna</h2>
+                            <p>Daftar seluruh akun pengguna berdasarkan role.</p>
+                        </div>
+
+                        <div class="produk-actions">
+                            <label class="search-produk" for="searchPengguna">
+                                <i class="ph ph-magnifying-glass"></i>
+                                <input type="search" id="searchPengguna"
+                                    placeholder="Cari nama, email, username, atau role..." autocomplete="off">
+                            </label>
+                        </div>
+                    </div>
+
+
+                    <div class="table-container">
+
+                        <table class="table-produk">
+
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Nama Pengguna</th>
+                                    <th>Email</th>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <?php if ($dataPengguna && $dataPengguna->num_rows > 0): ?>
+
+                                    <?php $no = 1; ?>
+
+                                    <?php while ($user = $dataPengguna->fetch_assoc()): ?>
+
+                                        <?php
+                                        $isAkunSendiri =
+                                            (int) $user['id_user'] === (int) ($_SESSION['user_id'] ?? 0);
+
+                                        $isSuperAdmin =
+                                            strtolower($user['role_name']) === 'super admin';
+                                        ?>
+
+                                        <tr class="baris-pengguna">
+                                            <td><?= $no++ ?></td>
+
+                                            <td>
+                                                <?= htmlspecialchars($user['fullname']) ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($user['email']) ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($user['username']) ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($user['role_name']) ?>
+                                            </td>
+
+                                            <td>
+                                                <?php if (!$isAkunSendiri && !$isSuperAdmin): ?>
+
+                                                    <div class="aksi-pengguna">
+
+                                                        <!-- GANTI ROLE -->
+                                                        <form method="POST" class="form-ganti-role">
+
+                                                            <input type="hidden" name="id_user"
+                                                                value="<?= (int) $user['id_user'] ?>">
+
+                                                            <select name="id_role_baru" required>
+                                                                <?php foreach ($daftarRole as $role): ?>
+
+                                                                    <?php if (strtolower($role['role_name']) !== 'super admin'): ?>
+
+                                                                        <option value="<?= (int) $role['id_role'] ?>" <?= (int) $role['id_role'] === (int) $user['id_role'] ? 'selected' : '' ?>>
+                                                                            <?= htmlspecialchars($role['role_name']) ?>
+
+                                                                        </option>
+
+                                                                    <?php endif; ?>
+
+                                                                <?php endforeach; ?>
+                                                            </select>
+
+                                                            <button type="submit" name="ganti_role" class="btn-role">
+                                                                Simpan
+                                                            </button>
+
+                                                        </form>
+
+
+                                                        <!-- HAPUS PENGGUNA -->
+                                                        <form method="POST" onsubmit="return konfirmasiHapusPengguna(event)">
+
+                                                            <input type="hidden" name="id_user"
+                                                                value="<?= (int) $user['id_user'] ?>">
+
+                                                            <button type="submit" name="hapus_pengguna" class="btn-hapus-user">
+                                                                <i class="ph ph-trash"></i>
+                                                                Hapus
+                                                            </button>
+
+                                                        </form>
+
+                                                    </div>
+
+                                                <?php elseif ($isAkunSendiri): ?>
+
+                                                    <span class="label-akun-sendiri">Akun Anda</span>
+
+                                                <?php else: ?>
+
+                                                    <span class="label-akun-sendiri">Dilindungi</span>
+
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+
+                                    <?php endwhile; ?>
+
+                                <?php else: ?>
+
+                                    <tr>
+                                        <td colspan="6" class="empty-data">
+                                            Belum ada pengguna terdaftar.
+                                        </td>
+                                    </tr>
+
+                                <?php endif; ?>
+
+                            </tbody>
+                        </table>
+
+                    </div>
+                </section>
+
+
+                <!-- DAFTAR ROLE -->
+                <section class="produk-section">
+
+                    <div class="produk-toolbar">
+                        <div>
+                            <h2>Manajemen Role</h2>
+                            <p>Hapus role untuk memindahkan seluruh penggunanya ke User.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+
+                        <table class="table-produk" id="tablePengguna">
+
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Nama Role</th>
+                                    <th>Jumlah Pengguna</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <?php if (!empty($daftarRole)): ?>
+
+                                    <?php $noRole = 1; ?>
+
+                                    <?php foreach ($daftarRole as $role): ?>
+
+                                        <?php
+                                        $roleDilindungi = in_array(
+                                            strtolower($role['role_name']),
+                                            ['user', 'super admin'],
+                                            true
+                                        );
+                                        ?>
+
+                                        <tr>
+                                            <td><?= $noRole++ ?></td>
+
+                                            <td>
+                                                <?= htmlspecialchars($role['role_name']) ?>
+                                            </td>
+
+                                            <td>
+                                                <?= (int) $role['jumlah_pengguna'] ?> pengguna
+                                            </td>
+
+                                            <td>
+
+                                                <?php if (!$roleDilindungi): ?>
+
+                                                    <form method="POST"
+                                                        onsubmit="return konfirmasiHapusRole(event, <?= htmlspecialchars(json_encode($role['role_name']), ENT_QUOTES) ?>)">
+
+                                                        <input type="hidden" name="id_role" value="<?= (int) $role['id_role'] ?>">
+
+                                                        <button type="submit" name="hapus_role" class="btn-hapus-user">
+                                                            <i class="ph ph-trash"></i>
+                                                            Hapus Role
+                                                        </button>
+
+                                                    </form>
+
+                                                <?php else: ?>
+
+                                                    <span class="label-akun-sendiri">Dilindungi</span>
+
+                                                <?php endif; ?>
+
+                                            </td>
+                                        </tr>
+
+                                    <?php endforeach; ?>
+
+                                <?php else: ?>
+
+                                    <tr>
+                                        <td colspan="4">Belum ada data role.</td>
+                                    </tr>
+
+                                <?php endif; ?>
+
+                            </tbody>
+                        </table>
+
+                    </div>
+                </section>
+
+            </section>
+
+
+            <!-- PANEL LAPORAN PENJUALAN (AREA KONTEN YANG SAMA) -->
+            <section class="super-feature-panel" id="panel-laporan" data-panel="laporan" hidden>
+                <section class="produk-section super-placeholder-panel">
+                    <h2>Laporan Penjualan</h2>
+                    <p>Area laporan penjualan disiapkan di sini. Perhitungan dan tabel laporan belum ditambahkan karena
+                        struktur data laporan perlu disesuaikan dengan query transaksi yang digunakan.</p>
+                </section>
+            </section>
+
+            <!-- PANEL KELOLA TRANSAKSI: TETAP DI DASHBOARD SUPER ADMIN -->
+            <section class="super-feature-panel" id="panel-transaksi" data-panel="transaksi" hidden>
+                <div class="super-transaction-wrap">
+                    <section class="super-transaction-stat">
+                        <article class="super-transaction-stat-card">
+                            <span>Pesanan Menunggu</span>
+                            <h3><?= (int) $jumlahPesananMenunggu ?></h3>
+                            <p class="super-transaction-muted">Menunggu pembayaran atau verifikasi</p>
+                        </article>
+                        <article class="super-transaction-stat-card">
+                            <span>Total Transaksi</span>
+                            <h3><?= (int) $ringkasPesanan ?></h3>
+                            <p class="super-transaction-muted">Seluruh pesanan pelanggan</p>
+                        </article>
+                    </section>
+
+                    <section class="produk-section">
+                        <div class="super-transaction-list-head">
+                            <div>
+                                <h2>Daftar Pesanan</h2>
+                                <p class="super-transaction-muted">Kelola pesanan dan pantau status pembayaran
+                                    pelanggan.</p>
+                            </div>
+                            <span
+                                class="super-transaction-muted"><?= $dataPesananSuper ? (int) $dataPesananSuper->num_rows : 0 ?>
+                                Transaksi</span>
+                        </div>
+
+                        <?php if ($errorTransaksi !== ''): ?>
+                            <div class="super-transaction-error"><?= htmlspecialchars($errorTransaksi) ?></div>
+                        <?php elseif ($dataPesananSuper && $dataPesananSuper->num_rows > 0): ?>
+                            <?php while ($pesananSuper = $dataPesananSuper->fetch_assoc()): ?>
+                                <article class="super-transaction-card">
+                                    <div class="super-transaction-card-head">
+                                        <div>
+                                            <strong><?= htmlspecialchars($pesananSuper['kode_pesanan'] ?? '-') ?></strong>
+                                            <small
+                                                class="super-transaction-muted"><?= htmlspecialchars($pesananSuper['tanggal_pesanan'] ?? '-') ?></small>
+                                        </div>
+                                        <span
+                                            class="super-transaction-status"><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pesanan'] ?? '-')) ?></span>
                                     </div>
-                                    <span class="super-transaction-status"><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pesanan'] ?? '-')) ?></span>
-                                </div>
 
-                                <div class="super-transaction-info">
-                                    <p>ID Pengguna: <strong><?= (int) ($pesananSuper['id_pengguna'] ?? 0) ?></strong></p>
-                                    <p>Total: <strong><?= formatRupiahTransaksi($pesananSuper['total_harga'] ?? 0) ?></strong></p>
-                                    <p>Metode pembayaran: <strong><?= htmlspecialchars($pesananSuper['metode_pembayaran'] ?? '-') ?></strong></p>
-                                    <p>Status pembayaran: <strong><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pembayaran'] ?? 'belum_ada')) ?></strong></p>
-                                    <?php if (!empty($pesananSuper['nama_pengirim'])): ?>
-                                        <p>Nama pengirim: <strong><?= htmlspecialchars($pesananSuper['nama_pengirim']) ?></strong></p>
-                                    <?php endif; ?>
-                                    <?php if (!empty($pesananSuper['bank_pengirim'])): ?>
-                                        <p>Bank pengirim: <strong><?= htmlspecialchars($pesananSuper['bank_pengirim']) ?></strong></p>
-                                    <?php endif; ?>
-                                </div>
+                                    <div class="super-transaction-info">
+                                        <p>ID Pengguna: <strong><?= (int) ($pesananSuper['id_pengguna'] ?? 0) ?></strong></p>
+                                        <p>Total:
+                                            <strong><?= formatRupiahTransaksi($pesananSuper['total_harga'] ?? 0) ?></strong>
+                                        </p>
+                                        <p>Metode pembayaran:
+                                            <strong><?= htmlspecialchars($pesananSuper['metode_pembayaran'] ?? '-') ?></strong>
+                                        </p>
+                                        <p>Status pembayaran:
+                                            <strong><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pembayaran'] ?? 'belum_ada')) ?></strong>
+                                        </p>
+                                        <?php if (!empty($pesananSuper['nama_pengirim'])): ?>
+                                            <p>Nama pengirim:
+                                                <strong><?= htmlspecialchars($pesananSuper['nama_pengirim']) ?></strong>
+                                            </p>
+                                        <?php endif; ?>
+                                        <?php if (!empty($pesananSuper['bank_pengirim'])): ?>
+                                            <p>Bank pengirim:
+                                                <strong><?= htmlspecialchars($pesananSuper['bank_pengirim']) ?></strong>
+                                            </p>
+                                        <?php endif; ?>
+                                    </div>
 
-                                <details class="super-transaction-detail">
-                                    <summary>Lihat Detail Barang</summary>
-                                    <?php
+                                    <details class="super-transaction-detail">
+                                        <summary>Lihat Detail Barang</summary>
+                                        <?php
                                         $stmtDetailSuper = $db->prepare("SELECT nama_barang, harga, jumlah, subtotal FROM detail_pesanan WHERE id_pesanan = ?");
                                         $detailSuper = false;
                                         if ($stmtDetailSuper) {
@@ -1694,38 +2110,45 @@ if (!function_exists('labelStatusTransaksi')) {
                                             $stmtDetailSuper->execute();
                                             $detailSuper = $stmtDetailSuper->get_result();
                                         }
-                                    ?>
-                                    <?php if ($detailSuper && $detailSuper->num_rows > 0): ?>
-                                        <?php while ($barangSuper = $detailSuper->fetch_assoc()): ?>
-                                            <div class="super-transaction-detail-row">
-                                                <span><?= htmlspecialchars($barangSuper['nama_barang']) ?> × <?= (int) $barangSuper['jumlah'] ?></span>
-                                                <strong><?= formatRupiahTransaksi($barangSuper['subtotal']) ?></strong>
-                                            </div>
-                                        <?php endwhile; ?>
-                                    <?php else: ?>
-                                        <p class="super-transaction-muted">Detail barang tidak ditemukan.</p>
-                                    <?php endif; ?>
-                                    <?php if ($stmtDetailSuper) $stmtDetailSuper->close(); ?>
-                                </details>
+                                        ?>
+                                        <?php if ($detailSuper && $detailSuper->num_rows > 0): ?>
+                                            <?php while ($barangSuper = $detailSuper->fetch_assoc()): ?>
+                                                <div class="super-transaction-detail-row">
+                                                    <span><?= htmlspecialchars($barangSuper['nama_barang']) ?> ×
+                                                        <?= (int) $barangSuper['jumlah'] ?></span>
+                                                    <strong><?= formatRupiahTransaksi($barangSuper['subtotal']) ?></strong>
+                                                </div>
+                                            <?php endwhile; ?>
+                                        <?php else: ?>
+                                            <p class="super-transaction-muted">Detail barang tidak ditemukan.</p>
+                                        <?php endif; ?>
+                                        <?php if ($stmtDetailSuper)
+                                            $stmtDetailSuper->close(); ?>
+                                    </details>
 
-                                <form method="POST" action="dashboardSuper.php?fitur=transaksi#panel-transaksi" class="super-transaction-form">
-                                    <input type="hidden" name="id_pesanan" value="<?= (int) $pesananSuper['id_pesanan'] ?>">
-                                    <label for="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>">Ubah Status Pesanan</label>
-                                    <select name="status_pesanan" id="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>" required>
-                                        <?php foreach (['menunggu_pembayaran', 'menunggu_verifikasi', 'diproses', 'dikirim', 'selesai', 'dibatalkan'] as $statusSuper): ?>
-                                            <option value="<?= $statusSuper ?>" <?= ($pesananSuper['status_pesanan'] ?? '') === $statusSuper ? 'selected' : '' ?>><?= htmlspecialchars(labelStatusTransaksi($statusSuper)) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <button type="submit" name="ubah_status">Simpan Status</button>
-                                </form>
-                            </article>
-                        <?php endwhile; ?>
-                    <?php else: ?>
-                        <div class="super-transaction-empty">Belum ada pesanan dari pelanggan.</div>
-                    <?php endif; ?>
-                </section>
-            </div>
-        </section>
+                                    <form method="POST" action="dashboardSuper.php?fitur=transaksi#panel-transaksi"
+                                        class="super-transaction-form">
+                                        <input type="hidden" name="id_pesanan" value="<?= (int) $pesananSuper['id_pesanan'] ?>">
+                                        <label for="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>">Ubah Status
+                                            Pesanan</label>
+                                        <select name="status_pesanan"
+                                            id="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>" required>
+                                            <?php foreach (['menunggu_pembayaran', 'menunggu_verifikasi', 'diproses', 'dikirim', 'selesai', 'dibatalkan'] as $statusSuper): ?>
+                                                <option value="<?= $statusSuper ?>" <?= ($pesananSuper['status_pesanan'] ?? '') === $statusSuper ? 'selected' : '' ?>>
+                                                    <?= htmlspecialchars(labelStatusTransaksi($statusSuper)) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <button type="submit" name="ubah_status">Simpan Status</button>
+                                    </form>
+                                </article>
+                            <?php endwhile; ?>
+                        <?php else: ?>
+                            <div class="super-transaction-empty">Belum ada pesanan dari pelanggan.</div>
+                        <?php endif; ?>
+                    </section>
+                </div>
+            </section>
 
 
         </div><!-- /super-feature-content -->
@@ -1835,77 +2258,77 @@ if (!function_exists('labelStatusTransaksi')) {
 
         <script src="asset/js/navbar.js"></script>
 
-<script>
-// ==========================================
-// KONFIRMASI HAPUS PENGGUNA
-// ==========================================
+        <script>
+            // ==========================================
+            // KONFIRMASI HAPUS PENGGUNA
+            // ==========================================
 
-function konfirmasiHapusPengguna(event) {
-    event.preventDefault();
+            function konfirmasiHapusPengguna(event) {
+                event.preventDefault();
 
-    const form = event.currentTarget;
+                const form = event.currentTarget;
 
-    Swal.fire({
-        title: 'Hapus pengguna?',
-        text: 'Akun ini akan dihapus secara permanen.',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Ya, hapus',
-        cancelButtonText: 'Batal'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            form.submit();
-        }
-    });
+                Swal.fire({
+                    title: 'Hapus pengguna?',
+                    text: 'Akun ini akan dihapus secara permanen.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Ya, hapus',
+                    cancelButtonText: 'Batal'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
 
-    return false;
-}
+                return false;
+            }
 
 
-// ==========================================
-// KONFIRMASI HAPUS ROLE
-// ==========================================
+            // ==========================================
+            // KONFIRMASI HAPUS ROLE
+            // ==========================================
 
-function konfirmasiHapusRole(event, namaRole) {
-    event.preventDefault();
+            function konfirmasiHapusRole(event, namaRole) {
+                event.preventDefault();
 
-    const form = event.currentTarget;
+                const form = event.currentTarget;
 
-    Swal.fire({
-        title: 'Hapus role ' + namaRole + '?',
-        text: 'Semua pengguna dengan role ini akan otomatis dipindahkan ke User.',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Ya, hapus role',
-        cancelButtonText: 'Batal'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            form.submit();
-        }
-    });
+                Swal.fire({
+                    title: 'Hapus role ' + namaRole + '?',
+                    text: 'Semua pengguna dengan role ini akan otomatis dipindahkan ke User.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Ya, hapus role',
+                    cancelButtonText: 'Batal'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
 
-    return false;
-}
-</script>
-       
-<!-- TOAST -->
-<?php if ($toastMessage !== null): ?>
-    <script>
-        Swal.fire({
-            toast: true,
-            position: 'top',
-            icon: <?= json_encode($toastMessage['icon']) ?>,
-            title: <?= json_encode($toastMessage['title']) ?>,
-            showConfirmButton: false,
-            timer: 3000,
-            timerProgressBar: true
-        });
-    </script>
-<?php endif; ?>
+                return false;
+            }
+        </script>
+
+        <!-- TOAST -->
+        <?php if ($toastMessage !== null): ?>
+            <script>
+                Swal.fire({
+                    toast: true,
+                    position: 'top',
+                    icon: <?= json_encode($toastMessage['icon']) ?>,
+                    title: <?= json_encode($toastMessage['title']) ?>,
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+            </script>
+        <?php endif; ?>
 
 </body>
 

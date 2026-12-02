@@ -5,6 +5,247 @@ wajibLogin([2]);
 <?php
 // Koneksi database yang sama dengan Dashboard Super Admin.
 require_once __DIR__ . '/connect.php';
+
+// ==========================================
+// PROSES TAMBAH KATEGORI
+// ==========================================
+
+if (isset($_POST['tambah_kategori'])) {
+    $namaKategori = trim($_POST['nama_kategori'] ?? '');
+    $deskripsiKategori = trim($_POST['deskripsi_kategori'] ?? '');
+
+    if ($namaKategori === '' || mb_strlen($namaKategori) > 100) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Nama kategori wajib diisi (maksimal 100 karakter)."
+        ];
+    } else {
+        $query = $db->prepare("
+            INSERT INTO kategori (nama_kategori, deskripsi, status)
+            VALUES (?, ?, 'aktif')
+        ");
+
+        if ($query) {
+            $query->bind_param("ss", $namaKategori, $deskripsiKategori);
+
+            if ($query->execute()) {
+                $_SESSION['toast'] = [
+                    "icon" => "success",
+                    "title" => "Kategori berhasil ditambahkan!"
+                ];
+            } elseif ($query->errno === 1062) {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Nama kategori sudah digunakan!"
+                ];
+            } else {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Kategori gagal ditambahkan!"
+                ];
+            }
+
+            $query->close();
+        }
+    }
+
+    header("Location: dashboardAdmin.php");
+    exit;
+}
+
+
+// ==========================================
+// PROSES NONAKTIFKAN / AKTIFKAN KATEGORI
+// ==========================================
+
+if (isset($_POST['ubah_status_kategori'])) {
+    $idKategori = (int) ($_POST['id_kategori'] ?? 0);
+    $statusBaru = $_POST['status_baru'] ?? '';
+
+    if ($idKategori <= 0 || !in_array($statusBaru, ['aktif', 'nonaktif'], true)) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Permintaan kategori tidak valid!"
+        ];
+    } else {
+        $query = $db->prepare("
+            UPDATE kategori
+            SET status = ?
+            WHERE id_kategori = ?
+        ");
+
+        if ($query) {
+            $query->bind_param("si", $statusBaru, $idKategori);
+
+            if ($query->execute() && $query->affected_rows >= 0) {
+                $_SESSION['toast'] = [
+                    "icon" => "success",
+                    "title" => $statusBaru === 'aktif'
+                        ? "Kategori berhasil diaktifkan!"
+                        : "Kategori berhasil dinonaktifkan!"
+                ];
+            } else {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Status kategori gagal diperbarui!"
+                ];
+            }
+
+            $query->close();
+        }
+    }
+
+    header("Location: dashboardAdmin.php");
+    exit;
+}
+// ==========================================
+// PROSES TAMBAH PRODUK - ADMIN
+// ==========================================
+
+if (isset($_POST['tambah'])) {
+
+    $nama = trim($_POST['nama_barang'] ?? '');
+    $stok = (int) ($_POST['stok_barang'] ?? 0);
+    $harga = (float) ($_POST['harga_barang'] ?? 0);
+    $kategori = (int) ($_POST['kategori'] ?? 0);
+    $deskripsi = trim($_POST['deskripsi'] ?? '');
+
+    $gambar = $_FILES['gambar'] ?? null;
+    $folder = __DIR__ . "/asset/gambar/produk/";
+
+    if (
+        $nama === '' ||
+        $kategori <= 0 ||
+        $stok < 0 ||
+        $harga < 0 ||
+        !$gambar ||
+        $gambar['error'] !== UPLOAD_ERR_OK
+    ) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Lengkapi data produk terlebih dahulu!"
+        ];
+
+    } else {
+
+        $cekKategori = $db->prepare("
+            SELECT id_kategori
+            FROM kategori
+            WHERE id_kategori = ?
+            AND status = 'aktif'
+        ");
+
+        $cekKategori->bind_param("i", $kategori);
+        $cekKategori->execute();
+        $hasilKategori = $cekKategori->get_result();
+
+        if ($hasilKategori->num_rows === 0) {
+
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => "Kategori tidak ditemukan atau tidak aktif!"
+            ];
+
+        } else {
+
+            $ekstensi = strtolower(
+                pathinfo($gambar['name'], PATHINFO_EXTENSION)
+            );
+
+            $ekstensiDiizinkan = ['jpg', 'jpeg', 'png', 'webp'];
+            $infoGambar = getimagesize($gambar['tmp_name']);
+
+            if (
+                !in_array($ekstensi, $ekstensiDiizinkan, true) ||
+                $gambar['size'] > 2 * 1024 * 1024 ||
+                $infoGambar === false
+            ) {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Format atau ukuran gambar tidak valid!"
+                ];
+
+            } else {
+
+                if (!is_dir($folder)) {
+                    mkdir($folder, 0775, true);
+                }
+
+                $namaGambar = uniqid('produk_', true) . '.' . $ekstensi;
+
+                if (
+                    move_uploaded_file(
+                        $gambar['tmp_name'],
+                        $folder . $namaGambar
+                    )
+                ) {
+
+                    $query = $db->prepare("
+                        INSERT INTO barang
+                        (
+                            barang,
+                            gambar,
+                            jumlah,
+                            harga,
+                            id_kategori,
+                            deskripsi
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    ");
+
+                    if ($query) {
+
+                        $query->bind_param(
+                            "ssidis",
+                            $nama,
+                            $namaGambar,
+                            $stok,
+                            $harga,
+                            $kategori,
+                            $deskripsi
+                        );
+
+                        if ($query->execute()) {
+                            $_SESSION['toast'] = [
+                                "icon" => "success",
+                                "title" => "Produk berhasil ditambahkan!"
+                            ];
+                        } else {
+                            unlink($folder . $namaGambar);
+
+                            $_SESSION['toast'] = [
+                                "icon" => "error",
+                                "title" => "Produk gagal ditambahkan!"
+                            ];
+                        }
+
+                        $query->close();
+
+                    } else {
+                        unlink($folder . $namaGambar);
+
+                        $_SESSION['toast'] = [
+                            "icon" => "error",
+                            "title" => "Query produk gagal diproses!"
+                        ];
+                    }
+
+                } else {
+                    $_SESSION['toast'] = [
+                        "icon" => "error",
+                        "title" => "Upload gambar gagal!"
+                    ];
+                }
+            }
+        }
+
+        $cekKategori->close();
+    }
+
+    header("Location: dashboardAdmin.php");
+    exit;
+}
+
 // Menghitung pesanan yang menunggu pembayaran atau verifikasi
 $dataTransaksi = $db->query("
     SELECT COUNT(*) AS total
@@ -48,7 +289,17 @@ $dataKategori = $db->query("
 if (!$dataKategori) {
     die('Gagal mengambil data kategori: ' . htmlspecialchars($db->error, ENT_QUOTES, 'UTF-8'));
 }
+// Ambil semua kategori untuk pengelolaan Admin.
+$dataKategoriKelola = $db->query("
+    SELECT id_kategori, nama_kategori, deskripsi, status
+    FROM kategori
+    ORDER BY nama_kategori ASC
+");
 
+if (!$dataKategoriKelola) {
+    die('Gagal mengambil daftar kategori: ' .
+        htmlspecialchars($db->error, ENT_QUOTES, 'UTF-8'));
+}
 // Statistik dihitung langsung dari tabel barang.
 $hasilStatistik = $db->query("
     SELECT
@@ -195,12 +446,12 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                     <p>Produk dengan stok 0</p>
                 </div>
                 <div class="stat-card">
-                <div class="stat-heading">
-                    <span>Pesanan Masuk</span>
-                    <i class="ph ph-receipt"></i>
+                    <div class="stat-heading">
+                        <span>Pesanan Masuk</span>
+                        <i class="ph ph-receipt"></i>
                     </div>
 
-                        <h2><?= $jumlahTransaksi ?></h2>
+                    <h2><?= $jumlahTransaksi ?></h2>
 
                     <p>Pesanan menunggu pembayaran atau verifikasi</p>
 
@@ -208,7 +459,118 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                 </div>
 
             </section>
+            <!-- ================================= -->
+            <!-- KELOLA KATEGORI -->
+            <!-- ================================= -->
 
+            <section class="admin-categories">
+
+                <div class="category-heading">
+                    <div>
+                        <h2>Kelola Kategori</h2>
+                        <p>Tambahkan dan atur kategori produk toko.</p>
+                    </div>
+                </div>
+
+                <!-- FORM TAMBAH KATEGORI -->
+                <form method="POST" action="dashboardAdmin.php" class="category-form">
+
+                    <div class="category-form-group">
+                        <label for="nama_kategori">Nama Kategori</label>
+                        <input type="text" id="nama_kategori" name="nama_kategori" maxlength="100"
+                            placeholder="Contoh: Peralatan Sekolah" required>
+                    </div>
+
+                    <div class="category-form-group">
+                        <label for="deskripsi_kategori">Deskripsi</label>
+                        <textarea id="deskripsi_kategori" name="deskripsi_kategori"
+                            placeholder="Deskripsi kategori (opsional)"></textarea>
+                    </div>
+
+                    <button type="submit" name="tambah_kategori" class="category-add-btn">
+                        <i class="ph ph-plus"></i>
+                        Tambah Kategori
+                    </button>
+
+                </form>
+
+                <!-- DAFTAR KATEGORI -->
+                <div class="category-table-wrapper">
+
+                    <table class="category-table">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Nama Kategori</th>
+                                <th>Deskripsi</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <?php if ($dataKategoriKelola->num_rows > 0): ?>
+
+                                <?php $nomorKategori = 1; ?>
+
+                                <?php while ($kategoriItem = $dataKategoriKelola->fetch_assoc()): ?>
+
+                                    <tr>
+                                        <td><?= $nomorKategori++ ?></td>
+
+                                        <td>
+                                            <?= htmlspecialchars($kategoriItem['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>
+                                        </td>
+
+                                        <td>
+                                            <?= htmlspecialchars($kategoriItem['deskripsi'] ?? '-', ENT_QUOTES, 'UTF-8') ?: '-' ?>
+                                        </td>
+
+                                        <td>
+                                            <span
+                                                class="category-status <?= $kategoriItem['status'] === 'aktif' ? 'active' : 'inactive' ?>">
+                                                <?= ucfirst($kategoriItem['status']) ?>
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <form method="POST" action="dashboardAdmin.php"
+                                                onsubmit="return confirm('Yakin ingin <?= $kategoriItem['status'] === 'aktif' ? 'menonaktifkan' : 'mengaktifkan kembali' ?> kategori ini?');">
+
+                                                <input type="hidden" name="id_kategori"
+                                                    value="<?= (int) $kategoriItem['id_kategori'] ?>">
+
+                                                <input type="hidden" name="status_baru"
+                                                    value="<?= $kategoriItem['status'] === 'aktif' ? 'nonaktif' : 'aktif' ?>">
+
+                                                <button type="submit" name="ubah_status_kategori"
+                                                    class="category-action-btn <?= $kategoriItem['status'] === 'aktif' ? 'deactivate' : 'activate' ?>">
+
+                                                    <?= $kategoriItem['status'] === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>
+
+                                                </button>
+
+                                            </form>
+                                        </td>
+                                    </tr>
+
+                                <?php endwhile; ?>
+
+                            <?php else: ?>
+
+                                <tr>
+                                    <td colspan="5" class="category-empty">
+                                        Belum ada kategori.
+                                    </td>
+                                </tr>
+
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </section>
             <!-- KATALOG PRODUK -->
             <section class="admin-products">
 
@@ -325,6 +687,81 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
 
         </main>
 
+    </div>
+
+    <!-- MODAL TAMBAH PRODUK -->
+    <div class="modal-produk" id="modalTambahProduk">
+
+        <div class="modal-produk-content">
+
+            <div class="modal-produk-header">
+                <div>
+                    <h2>Tambah Produk</h2>
+                    <p>Masukkan informasi produk baru ke dalam katalog.</p>
+                </div>
+
+                <button type="button" id="closeModalProduk" class="close-modal-produk">
+                    &times;
+                </button>
+            </div>
+
+            <form action="dashboardAdmin.php" method="POST" enctype="multipart/form-data">
+
+                <div class="form-group">
+                    <label for="nama_barang">Nama Barang</label>
+                    <input type="text" id="nama_barang" name="nama_barang" placeholder="Masukkan nama barang" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="gambar">Gambar Produk</label>
+                    <input type="file" id="gambar" name="gambar" accept=".jpg,.jpeg,.png,.webp" required>
+                    <small>Format JPG, JPEG, PNG, atau WEBP.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="stok_barang">Jumlah Stok</label>
+                    <input type="number" id="stok_barang" name="stok_barang" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="harga_barang">Harga Barang</label>
+                    <input type="number" id="harga_barang" name="harga_barang" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="kategori">Kategori Barang</label>
+                    <select id="kategori" name="kategori" required>
+                        <option value="">-- Pilih Kategori --</option>
+                        <?php
+                        $dataKategori = $db->query("
+                        SELECT id_kategori, nama_kategori
+                        FROM kategori
+                        WHERE status = 'aktif'
+                        ORDER BY nama_kategori ASC
+                    ");
+
+                        while ($kategori = $dataKategori->fetch_assoc()):
+                            ?>
+                            <option value="<?= (int) $kategori['id_kategori'] ?>">
+                                <?= htmlspecialchars($kategori['nama_kategori']) ?>
+                            </option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="deskripsi">Deskripsi Produk</label>
+                    <textarea id="deskripsi" name="deskripsi" placeholder="Masukkan deskripsi produk"
+                        required></textarea>
+                </div>
+
+                <button type="submit" name="tambah" class="btn-simpan">
+                    <i class="ph ph-floppy-disk"></i>
+                    Simpan Produk
+                </button>
+
+            </form>
+        </div>
     </div>
 
     <script src="asset/js/navbar.js"></script>

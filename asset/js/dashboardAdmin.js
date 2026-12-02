@@ -94,16 +94,39 @@ filterButtons.forEach(button => {
 productSearch?.addEventListener("input", filterProducts);
 
 
-// =================================
-// TOMBOL TAMBAH PRODUK
-// =================================
+// ==========================================
+// MODAL TAMBAH PRODUK
+// ==========================================
 
-const addProductBtn = document.getElementById("addProductBtn");
+document.addEventListener("DOMContentLoaded", function () {
+    const tombolTambah = document.getElementById("addProductBtn");
+    const modalProduk = document.getElementById("modalTambahProduk");
+    const tombolTutup = document.getElementById("closeModalProduk");
 
-addProductBtn?.addEventListener("click", function () {
-    alert("Form tambah produk akan kita buat pada tahap berikutnya.");
+    function tutupModal() {
+        modalProduk?.classList.remove("show");
+        document.body.style.overflow = "";
+    }
+
+    tombolTambah?.addEventListener("click", function () {
+        modalProduk?.classList.add("show");
+        document.body.style.overflow = "hidden";
+    });
+
+    tombolTutup?.addEventListener("click", tutupModal);
+
+    modalProduk?.addEventListener("click", function (event) {
+        if (event.target === modalProduk) {
+            tutupModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            tutupModal();
+        }
+    });
 });
-
 
 // =================================
 // TOMBOL EDIT DAN NONAKTIFKAN
