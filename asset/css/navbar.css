@@ -844,3 +844,77 @@ body {
 .admin-profile-menu i {
     font-size: 19px;
 }
+/* =====================================================
+   PERBAIKAN PERATAAN MENU DROPDOWN USER
+   Tempelkan di BAGIAN PALING BAWAH asset/css/navbar.css
+   ===================================================== */
+
+/* Semua baris menu memakai susunan dan jarak yang sama */
+.user-navbar .main ul li a {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    gap: 0;
+}
+
+/* Sisakan lebar ikon yang sama agar teks sejajar,
+   termasuk ketika ikon tidak terlihat oleh CSS sebelumnya */
+.user-navbar .main ul li a > i {
+    flex: 0 0 22px;
+    width: 22px;
+    min-width: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* Teks mengisi ruang yang tersedia dengan posisi konsisten */
+.user-navbar .main ul li a > span:first-of-type {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Badge angka tetap berada di ujung kanan tanpa menggeser teks */
+.user-navbar .main ul li a .order-notification-count {
+    flex: 0 0 auto;
+    margin-left: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: #e53935;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Pastikan baris Riwayat Pesanan tidak memiliki padding/gap khusus */
+.user-navbar .main ul li a.menu-riwayat-pesanan {
+    justify-content: flex-start;
+    gap: 0;
+}
+
+/* Titik merah pada hamburger tetap menempel di sudut tombol */
+.user-navbar .icon-list {
+    position: relative;
+}
+
+.user-navbar .icon-list .order-notification-dot {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #e53935;
+    z-index: 2;
+    box-sizing: content-box;
+}

@@ -2,8 +2,29 @@
 // Role navbar ditentukan oleh halaman yang memanggil file ini.
 // Jika tidak ditentukan, navbar tetap menggunakan tampilan User.
 $navbarRole = $navbarRole ?? 'user';
-?>
 
+// Hitung pesanan yang masih menunggu pembayaran untuk user yang sedang login.
+// File pemanggil harus sudah memuat connect.php sehingga variabel $db tersedia.
+$jumlahBelumDibayar = 0;
+
+if (
+    $navbarRole === 'user' &&
+    isset($db) && $db instanceof mysqli &&
+    !empty($_SESSION['user_id'])
+) {
+    $idUserNavbar = (int) $_SESSION['user_id'];
+
+    $stmtNotifNavbar = $db->prepare("\n        SELECT COUNT(*) AS total\n        FROM pesanan\n        WHERE id_pengguna = ?\n          AND status_pesanan = 'menunggu_pembayaran'\n    ");
+
+    if ($stmtNotifNavbar) {
+        $stmtNotifNavbar->bind_param('i', $idUserNavbar);
+        $stmtNotifNavbar->execute();
+        $hasilNotifNavbar = $stmtNotifNavbar->get_result()->fetch_assoc();
+        $jumlahBelumDibayar = (int) ($hasilNotifNavbar['total'] ?? 0);
+        $stmtNotifNavbar->close();
+    }
+}
+?>
 
 <?php if (in_array($navbarRole, ['admin', 'akuntan'])): ?>
 
@@ -67,10 +88,8 @@ $navbarRole = $navbarRole ?? 'user';
 
 <?php else: ?>
 
-
     <!-- NAVBAR USER: PERTAHANKAN FUNGSI USER -->
     <div class="navbar user-navbar" data-navbar-role="user">
-
 
         <div class="profile" id="profileDropdown">
 
@@ -103,7 +122,6 @@ $navbarRole = $navbarRole ?? 'user';
 
         </div>
 
-
         <div class="pencarian">
             <input type="search" name="pencarian" id="pencarian" placeholder="cari produk..." data-id="cari produk..."
                 data-en="search products...">
@@ -127,9 +145,14 @@ $navbarRole = $navbarRole ?? 'user';
                 </li>
 
                 <li>
-                    <a href="riwayatPesanan.php">
+                    <a href="riwayatPesanan.php" class="menu-riwayat-pesanan">
                         <i class="ph ph-receipt"></i>
                         <span data-id="Riwayat Pesanan" data-en="Order History">Riwayat Pesanan</span>
+                        <?php if ($jumlahBelumDibayar > 0): ?>
+                            <span class="order-notification-count" aria-label="<?= $jumlahBelumDibayar ?> pesanan belum dibayar">
+                                <?= $jumlahBelumDibayar > 99 ? '99+' : $jumlahBelumDibayar ?>
+                            </span>
+                        <?php endif; ?>
                     </a>
                 </li>
 
@@ -151,6 +174,9 @@ $navbarRole = $navbarRole ?? 'user';
 
         <div class="icon-list" id="menu">
             <i class="ph ph-list"></i>
+            <?php if ($jumlahBelumDibayar > 0): ?>
+                <span class="order-notification-dot" aria-label="Ada pesanan belum dibayar"></span>
+            <?php endif; ?>
         </div>
 
     </div>

@@ -1,7 +1,7 @@
 
 <?php
 require_once __DIR__ . '/auth.php';
-wajibLogin([2]);
+wajibLogin([1,2]);
 
 require_once __DIR__ . '/connect.php';
 
