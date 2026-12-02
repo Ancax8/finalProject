@@ -1478,3 +1478,211 @@ body {
         height: 95vh;
     }
 }
+/* =========================================================
+   PERBAIKAN FOTO PRODUK - E-COMMERCE ATK
+   Tempelkan di BAGIAN PALING BAWAH dashboardUser.css
+   ========================================================= */
+
+/* Kartu produk dibuat konsisten */
+.product-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e2e5eb;
+    border-radius: 12px;
+    background: #fff;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(38, 59, 112, 0.10);
+}
+
+/* Area foto: ukuran sama, latar bersih, tidak memotong produk */
+.product-image {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    min-height: 190px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: #fff;
+}
+
+/* Gambar mempertahankan rasio aslinya */
+.product-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+
+/* Informasi produk memiliki jarak yang konsisten */
+.product-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1;
+    gap: 5px;
+    padding: 12px 0;
+    min-width: 0;
+}
+
+.product-info p {
+    margin: 0 0 2px;
+    color: #7b8190;
+    font-size: 12px;
+}
+
+.product-info h4 {
+    margin: 0;
+    color: #263449;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.product-info span {
+    display: block;
+    color: #263b70;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.product-info small {
+    display: block;
+    margin-top: 2px;
+    color: #7b8190;
+    font-size: 13px;
+}
+
+/* Tombol beli tetap rata di bagian bawah kartu */
+.product-card .buy-btn {
+    margin-top: auto;
+    min-height: 42px;
+    border-radius: 7px;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .product-image {
+        height: 170px;
+        min-height: 170px;
+    }
+}
+
+/* HP */
+@media (max-width: 600px) {
+    .product-image {
+        height: 145px;
+        min-height: 145px;
+        padding: 10px;
+    }
+
+    .product-info h4 {
+        font-size: 14px;
+    }
+
+    .product-info span {
+        font-size: 15px;
+    }
+}
+/* ==========================================
+   MODAL TAMBAH PRODUK
+========================================== */
+
+.modal-produk {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0, 0, 0, 0.55);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.modal-produk.show {
+    display: flex !important;
+}
+
+.modal-produk-content {
+    background: #fff;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    border-radius: 16px;
+    box-sizing: border-box;
+}
+
+.modal-produk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.close-modal-produk {
+    border: none;
+    background: #f1f3f5;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 25px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.modal-produk .form-group {
+    margin-bottom: 16px;
+}
+
+.modal-produk .form-group label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+}
+
+.modal-produk .form-group input,
+.modal-produk .form-group select,
+.modal-produk .form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.modal-produk .form-group textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.modal-produk .btn-simpan {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 9px;
+    background: #3157c8;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .modal-produk-content {
+        padding: 20px;
+    }
+}
