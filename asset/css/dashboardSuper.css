@@ -1242,3 +1242,25 @@ body {
 .super-menu.show {
     display: block !important;
 }
+.laporan-filter {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.laporan-filter-form {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.laporan-filter > form:last-child {
+    margin: 0;
+}
+
+.laporan-filter button {
+    height: 45px;
+    white-space: nowrap;
+}

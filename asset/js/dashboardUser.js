@@ -107,7 +107,7 @@ buyButtons.forEach(button => {
 
         const id = Number(this.dataset.id);
         const name = this.dataset.name;
-        const category = this.dataset.category; 
+        const category = this.dataset.category;
 
         const price = Number(
             (this.dataset.price || "0").replace(/\./g, "")
@@ -398,11 +398,12 @@ window.addEventListener("message", function (event) {
     }
 
 });
+
 /* =========================================
    7. DATA DAN ELEMEN FAVORIT
 ========================================= */
 
-const favorites = [];
+let favorites = [];
 
 const favoriteButtons = document.querySelectorAll(".favorite-btn");
 
@@ -418,65 +419,141 @@ const favoritePagination = document.getElementById("favoritePagination");
 let favoriteCurrentPage = 1;
 const favoritePerPage = 8;
 
+const favoriteApi = "favorit.php";
+
 
 /* =========================================
-   8. MENAMBAHKAN DAN MENGHAPUS FAVORIT
+   8. KOMUNIKASI DENGAN DATABASE
+========================================= */
+
+// Mengambil daftar favorit dari database
+async function ambilDataFavorit() {
+    try {
+        const response = await fetch(
+            `${favoriteApi}?action=list`,
+            {
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            }
+        );
+
+        const teks = await response.text();
+
+        let hasil;
+
+        try {
+            hasil = JSON.parse(teks);
+        } catch (error) {
+            console.error("Respons dari PHP bukan JSON:", teks);
+            throw new Error("PHP tidak mengirim respons JSON. Periksa alamat API atau error PHP.");
+        }
+
+        if (!response.ok) {
+            throw new Error(hasil.pesan || "Terjadi kesalahan pada server.");
+        }
+
+        if (!hasil.status) {
+            throw new Error(hasil.pesan);
+        }
+
+        favorites = hasil.data || [];
+
+        perbaruiTombolFavorit();
+        renderFavorites();
+
+    } catch (error) {
+        console.error("Gagal mengambil favorit:", error);
+    }
+}
+
+
+// Menambah atau menghapus favorit melalui database
+async function ubahFavorit(idBarang, button) {
+    try {
+        button.disabled = true;
+
+        const formData = new FormData();
+        formData.append("action", "toggle");
+        formData.append("id_barang", idBarang);
+
+        const response = await fetch(favoriteApi, {
+            method: "POST",
+            body: formData,
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            }
+        });
+
+        const hasil = await response.json();
+
+        if (!hasil.status) {
+            throw new Error(hasil.pesan);
+        }
+
+        favorites = hasil.data.favorit || [];
+
+        perbaruiTombolFavorit();
+        renderFavorites();
+
+    } catch (error) {
+        alert(error.message || "Gagal memperbarui favorit.");
+        console.error(error);
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+/* =========================================
+   9. MEMPERBARUI IKON BINTANG
+========================================= */
+
+function perbaruiTombolFavorit() {
+    const daftarId = favorites.map(item =>
+        Number(item.id_barang)
+    );
+
+    document.querySelectorAll(".favorite-btn").forEach(button => {
+        const id = Number(button.dataset.id);
+        const aktif = daftarId.includes(id);
+
+        button.textContent = aktif ? "★" : "☆";
+        button.classList.toggle("active", aktif);
+    });
+}
+
+
+/* =========================================
+   10. EVENT TOMBOL FAVORIT PRODUK
 ========================================= */
 
 favoriteButtons.forEach(button => {
-
     button.addEventListener("click", function () {
+        const idBarang = Number(this.dataset.id);
 
-        const name = this.dataset.name;
-        const category = this.dataset.category;
-        const price = this.dataset.price;
+        if (!idBarang) return;
 
-        const index = favorites.findIndex(
-            item => item.name === name
-        );
-
-        if (index === -1) {
-
-            favorites.push({
-                name,
-                category,
-                price
-            });
-
-            this.textContent = "★";
-            this.classList.add("active");
-
-        } else {
-
-            favorites.splice(index, 1);
-
-            this.textContent = "☆";
-            this.classList.remove("active");
-
-        }
-
-        renderFavorites();
-
+        ubahFavorit(idBarang, this);
     });
-
 });
 
 
 /* =========================================
-   9. MENAMPILKAN PRODUK FAVORIT
+   11. MENAMPILKAN PRODUK FAVORIT
 ========================================= */
 
 function renderFavorites() {
-
     if (!favoriteList || !favoriteSearch ||
         !favoriteInfo || !favoritePagination) return;
 
     favoriteList.innerHTML = "";
 
-    const keyword = favoriteSearch.value.toLowerCase();
+    const keyword = favoriteSearch.value.trim().toLowerCase();
 
     const filteredFavorites = favorites.filter(item =>
-        item.name.toLowerCase().includes(keyword)
+        item.nama.toLowerCase().includes(keyword)
     );
 
     const totalPages = Math.ceil(
@@ -498,7 +575,6 @@ function renderFavorites() {
     );
 
     if (filteredFavorites.length === 0) {
-
         const emptyState = document.createElement("div");
         emptyState.className = "favorite-empty";
 
@@ -513,7 +589,7 @@ function renderFavorites() {
 
         const emptyDescription = document.createElement("p");
         emptyDescription.textContent = favorites.length === 0
-            ? "Simpan produk yang kamu sukai dengan menekan ikon bintang pada produk."
+            ? "Simpan produk yang kamu sukai dengan menekan ikon bintang."
             : "Coba gunakan kata kunci pencarian yang berbeda.";
 
         emptyState.append(
@@ -522,57 +598,58 @@ function renderFavorites() {
             emptyDescription
         );
 
-        if (favorites.length === 0) {
-
-            const catalogButton = document.createElement("button");
-            catalogButton.type = "button";
-            catalogButton.className = "empty-favorite-btn";
-            catalogButton.textContent = "Jelajahi Produk";
-
-            catalogButton.addEventListener("click", function () {
-                favoritePage?.classList.remove("show");
-            });
-
-            emptyState.appendChild(catalogButton);
-
-        }
-
         favoriteList.appendChild(emptyState);
-
     }
 
     displayedFavorites.forEach(item => {
-
         const card = document.createElement("div");
         card.className = "favorite-card";
 
+        // Gambar produk
         const image = document.createElement("div");
         image.className = "favorite-image";
-        image.textContent = "Gambar Produk";
 
+        const img = document.createElement("img");
+        img.src = item.gambar
+            ? "../asset/gambar/produk/" + encodeURIComponent(item.gambar)
+            : "../asset/gambar/bahan/profile.png";
+
+        img.alt = item.nama;
+        img.onerror = function () {
+            this.src = "../asset/gambar/bahan/profile.png";
+        };
+
+        image.appendChild(img);
+
+        // Tombol hapus favorit
         const starButton = document.createElement("button");
         starButton.type = "button";
         starButton.className = "favorite-star";
         starButton.textContent = "★";
-        starButton.dataset.name = item.name;
+        starButton.dataset.id = item.id_barang;
         starButton.title = "Hapus dari favorit";
 
         image.appendChild(starButton);
 
+        // Nama produk
         const name = document.createElement("p");
-        name.textContent = item.name;
+        name.textContent = item.nama;
 
+        // Kategori
         const category = document.createElement("small");
-        category.textContent = item.category;
+        category.textContent = item.kategori;
 
+        // Harga
         const price = document.createElement("strong");
-        price.textContent = "Rp " + item.price;
+        price.textContent =
+            "Rp " + Number(item.harga).toLocaleString("id-ID");
 
+        // Tombol beli
         const buyButton = document.createElement("button");
         buyButton.type = "button";
         buyButton.className = "favorite-buy";
         buyButton.textContent = "Beli";
-        buyButton.dataset.name = item.name;
+        buyButton.dataset.id = item.id_barang;
 
         card.append(
             image,
@@ -583,7 +660,6 @@ function renderFavorites() {
         );
 
         favoriteList.appendChild(card);
-
     });
 
     favoriteInfo.textContent =
@@ -595,16 +671,14 @@ function renderFavorites() {
             )} dari ${filteredFavorites.length} data`;
 
     renderFavoritePagination(totalPages);
-
 }
 
 
 /* =========================================
-   10. PAGINATION FAVORIT
+   12. PAGINATION FAVORIT
 ========================================= */
 
 function renderFavoritePagination(totalPages) {
-
     if (!favoritePagination) return;
 
     favoritePagination.innerHTML = "";
@@ -623,7 +697,6 @@ function renderFavoritePagination(totalPages) {
     favoritePagination.appendChild(previousButton);
 
     for (let page = 1; page <= totalPages; page++) {
-
         const pageButton = document.createElement("button");
         pageButton.textContent = page;
 
@@ -637,7 +710,6 @@ function renderFavoritePagination(totalPages) {
         });
 
         favoritePagination.appendChild(pageButton);
-
     }
 
     const nextButton = document.createElement("button");
@@ -650,158 +722,103 @@ function renderFavoritePagination(totalPages) {
     });
 
     favoritePagination.appendChild(nextButton);
-
 }
 
 
 /* =========================================
-   11. AKSI DI DALAM POPUP FAVORIT
+   13. AKSI DI DALAM POPUP FAVORIT
 ========================================= */
 
 if (favoriteList) {
-
     favoriteList.addEventListener("click", function (event) {
 
         const starButton = event.target.closest(".favorite-star");
 
         if (starButton) {
+            const idBarang = Number(starButton.dataset.id);
 
-            const name = starButton.dataset.name;
-
-            const index = favorites.findIndex(
-                item => item.name === name
-            );
-
-            if (index !== -1) {
-                favorites.splice(index, 1);
+            if (idBarang) {
+                ubahFavorit(idBarang, starButton);
             }
 
-            favoriteButtons.forEach(button => {
-
-                if (button.dataset.name === name) {
-                    button.textContent = "☆";
-                    button.classList.remove("active");
-                }
-
-            });
-
-            renderFavorites();
             return;
-
         }
 
         const buyButton = event.target.closest(".favorite-buy");
 
         if (buyButton) {
+            const idBarang = Number(buyButton.dataset.id);
 
-            const name = buyButton.dataset.name;
-
-            const originalButton = [...buyButtons].find(
-                button => button.dataset.name === name
+            const originalButton = [...buyButtons].find(button =>
+                Number(button.dataset.id) === idBarang
             );
 
             if (originalButton) {
+                favoritePage?.classList.remove("show");
                 originalButton.click();
             }
-
         }
-
     });
-
 }
 
 
 /* =========================================
-   12. PENCARIAN FAVORIT
+   14. PENCARIAN FAVORIT
 ========================================= */
 
 if (favoriteSearch) {
-
     favoriteSearch.addEventListener("input", function () {
         favoriteCurrentPage = 1;
         renderFavorites();
     });
-
 }
 
 
 /* =========================================
-   13. MEMBUKA POPUP FAVORIT
+   15. MEMBUKA POPUP FAVORIT
 ========================================= */
 
 if (favoriteMenu && favoritePage) {
-
     favoriteMenu.addEventListener("click", function (event) {
-
         event.preventDefault();
 
         favoritePage.classList.add("show");
-
         favoriteCurrentPage = 1;
 
         if (favoriteSearch) {
             favoriteSearch.value = "";
         }
 
-        renderFavorites();
-
+        ambilDataFavorit();
     });
-
 }
 
 
 /* =========================================
-   14. FILTER KATEGORI DAN PENCARIAN
+   16. MENUTUP POPUP FAVORIT
 ========================================= */
 
-let kategoriAktif = "Semua";
-let kataKunciProduk = "";
-
-const categoryButtons = document.querySelectorAll(".category-btn");
-const productCards = document.querySelectorAll(".product-list .product-card");
-const productPagination = document.getElementById("productPagination");
-
-let produkTerfilter = Array.from(productCards);
-
-let productCurrentPage = 1;
-const productPerPage = 8;
-
-function cariProduk(keyword = "") {
-
-    kataKunciProduk = keyword.trim().toLowerCase();
-
-    terapkanFilterProduk();
-
-}
-
-function terapkanFilterProduk() {
-
-    produkTerfilter = Array.from(productCards).filter(card => {
-
-        const namaProduk =
-            card.querySelector(".product-info h4")
-                ?.textContent.trim().toLowerCase() || "";
-
-        const kategoriProduk =
-            card.dataset.category || "";
-
-        const cocokKategori =
-            kategoriAktif === "Semua" ||
-            kategoriProduk === kategoriAktif;
-
-        const cocokPencarian =
-            namaProduk.includes(kataKunciProduk) ||
-            kategoriProduk.toLowerCase().includes(kataKunciProduk);
-
-        return cocokKategori && cocokPencarian;
-
+if (closeFavorite && favoritePage) {
+    closeFavorite.addEventListener("click", function () {
+        favoritePage.classList.remove("show");
     });
-
-    productCurrentPage = 1;
-
-    renderProductPagination();
-
 }
+
+
+// Ambil status favorit saat halaman pertama kali dibuka
+ambilDataFavorit();
+
+
+/* =========================================
+   17. UPDATE KETIKA BAHASA BERUBAH
+========================================= */
+
+document.addEventListener("bahasaDiubah", function () {
+    renderCart();
+    renderFavorites();
+    renderProductPagination();
+});
+
 
 
 /* =========================================
@@ -995,7 +1012,7 @@ const profileTrigger = document.getElementById("profileTrigger");
 const profileMenuDropdown = document.getElementById("profileMenuDropdown");
 
 if (profileTrigger && profileMenuDropdown) {
-    
+
     profileTrigger.addEventListener("click", function (event) {
 
         event.stopPropagation();
@@ -1021,5 +1038,5 @@ if (profileTrigger && profileMenuDropdown) {
         }
 
     });
-    
+
 }
