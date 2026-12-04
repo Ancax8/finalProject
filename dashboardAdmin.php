@@ -376,7 +376,7 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                 </a>
                 <a href="kelolaTransaksi.php" class="sidebar-link">
                     <i class="ph ph-receipt"></i>
-                    <span>Kelola Transaksi</span>
+                    <span>Kelola Pesanan</span>
                 </a>
 
                 <?php if ($isSuperAdmin): ?>

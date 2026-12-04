@@ -681,7 +681,7 @@ body {
     padding: 30px 35px;
     overflow-y: auto;
     border: 2px solid #888;
-    border-radius: 35px;
+    border-radius: 25px;
     background: #fff;
     box-shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
 }
@@ -733,18 +733,51 @@ body {
     padding: 15px;
     border: 1px solid #ddd;
     border-radius: 8px;
+    overflow: hidden;
+}
+
+.favorite-card p {
+    min-height: 42px;
+    padding: 7px 3px;
+    color: #333;
+    font-size: 13px;
 }
 
 .favorite-image {
     position: relative;
-    height: 110px;
+    width: 100%;
+    height: 150px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid #888;
-    border-radius: 5px 5px 0 0;
-    background: #f0f0f0;
-    font-size: 12px;
+    overflow: hidden;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #f5f5f5;
+}
+
+/* Gambar produk favorit */
+.favorite-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    padding: 8px;
+    box-sizing: border-box;
+}
+
+.favorite-star {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+    z-index: 2;
+    border: 0;
+    background: transparent;
+    color: #e6a817;
+    font-size: 23px;
+    cursor: pointer;
 }
 
 .favorite-star {
@@ -1685,4 +1718,40 @@ body {
     .modal-produk-content {
         padding: 20px;
     }
+}
+/* Memastikan tombol favorit tampil di atas gambar */
+.product-card {
+    position: relative;
+}
+
+.favorite-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+
+    width: 38px;
+    height: 38px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #263f70;
+
+    font-size: 25px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.favorite-btn:hover {
+    background: #f1f4fa;
+    transform: scale(1.08);
+}
+
+.favorite-btn.active {
+    color: #e74c3c;
 }

@@ -1,11 +1,117 @@
-
 <?php
 // ==========================================
 // LAPORAN PENJUALAN SUPER ADMIN
 // ==========================================
 
-// Data transaksi akan dihubungkan ke database
-// setelah struktur tabel transaksi ditentukan.
+require_once __DIR__ . '/../connect.php';
+
+// Ambil filter tanggal dari URL
+$tanggalMulai = $_GET['tanggal_mulai'] ?? '';
+$tanggalAkhir = $_GET['tanggal_akhir'] ?? '';
+
+// Validasi format tanggal
+function validasiTanggalLaporan($tanggal)
+{
+    if (empty($tanggal)) {
+        return '';
+    }
+
+    $format = DateTime::createFromFormat('Y-m-d', $tanggal);
+
+    if ($format && $format->format('Y-m-d') === $tanggal) {
+        return $tanggal;
+    }
+
+    return '';
+}
+
+$tanggalMulai = validasiTanggalLaporan($tanggalMulai);
+$tanggalAkhir = validasiTanggalLaporan($tanggalAkhir);
+
+// Buat kondisi filter tanggal
+$filterTanggal = "";
+
+if ($tanggalMulai !== '') {
+    $filterTanggal .= " AND tanggal_pesanan >= '$tanggalMulai 00:00:00'";
+}
+
+if ($tanggalAkhir !== '') {
+    $filterTanggal .= " AND tanggal_pesanan < DATE_ADD('$tanggalAkhir', INTERVAL 1 DAY)";
+}
+
+// ==========================================
+// 1. TOTAL TRANSAKSI DAN TOTAL PENJUALAN
+// ==========================================
+
+$sqlRingkasan = "
+    SELECT
+        COUNT(*) AS total_transaksi,
+        COALESCE(SUM(total_harga), 0) AS total_penjualan
+    FROM pesanan
+    WHERE status_pesanan = 'selesai'
+    $filterTanggal
+";
+
+$resultRingkasan = mysqli_query($db, $sqlRingkasan);
+
+$dataRingkasan = mysqli_fetch_assoc($resultRingkasan);
+
+$totalTransaksi = $dataRingkasan['total_transaksi'] ?? 0;
+$totalPenjualan = $dataRingkasan['total_penjualan'] ?? 0;
+
+// ==========================================
+// 2. TOTAL BARANG TERJUAL
+// ==========================================
+
+$sqlBarang = "
+    SELECT COALESCE(SUM(dp.jumlah), 0) AS barang_terjual
+    FROM detail_pesanan dp
+    INNER JOIN pesanan p
+        ON dp.id_pesanan = p.id_pesanan
+    WHERE p.status_pesanan = 'selesai'
+    " . str_replace(
+    'tanggal_pesanan',
+    'p.tanggal_pesanan',
+    $filterTanggal
+);
+
+$resultBarang = mysqli_query($db, $sqlBarang);
+
+$dataBarang = mysqli_fetch_assoc($resultBarang);
+
+$barangTerjual = $dataBarang['barang_terjual'] ?? 0;
+
+// ==========================================
+// 3. RIWAYAT PENJUALAN
+// ==========================================
+
+$sqlRiwayat = "
+    SELECT
+        p.id_pesanan,
+        p.kode_pesanan,
+        p.tanggal_pesanan,
+        p.total_harga,
+        p.status_pesanan,
+        u.fullname
+    FROM pesanan p
+    INNER JOIN users u
+        ON p.id_pengguna = u.id_user
+    WHERE p.status_pesanan = 'selesai'
+    " . str_replace(
+    'tanggal_pesanan',
+    'p.tanggal_pesanan',
+    $filterTanggal
+) . "
+    ORDER BY p.tanggal_pesanan DESC
+";
+
+$resultRiwayat = mysqli_query($db, $sqlRiwayat);
+
+// Format rupiah
+function formatRupiahLaporan($angka)
+{
+    return 'Rp ' . number_format((float) $angka, 0, ',', '.');
+}
 ?>
 
 <div class="laporan-container">
@@ -20,22 +126,45 @@
 
     <!-- FILTER PERIODE -->
     <div class="laporan-filter">
-        <div class="filter-group">
-            <label for="tanggalMulai">Tanggal Mulai</label>
-            <input type="date" id="tanggalMulai">
-        </div>
 
-        <div class="filter-group">
-            <label for="tanggalAkhir">Tanggal Akhir</label>
-            <input type="date" id="tanggalAkhir">
-        </div>
+        <form method="GET" action="dashboardSuper.php" class="laporan-filter-form">
 
-        <button type="button" class="btn-filter">
-            <i class="ph ph-funnel"></i>
-            Terapkan Filter
-        </button>
+            <input type="hidden" name="fitur" value="laporan">
+
+            <div class="filter-group">
+                <label for="tanggalMulai">Tanggal Mulai</label>
+                <input type="date" id="tanggalMulai" name="tanggal_mulai"
+                    value="<?= htmlspecialchars($tanggalMulai) ?>">
+            </div>
+
+            <div class="filter-group">
+                <label for="tanggalAkhir">Tanggal Akhir</label>
+                <input type="date" id="tanggalAkhir" name="tanggal_akhir"
+                    value="<?= htmlspecialchars($tanggalAkhir) ?>">
+            </div>
+
+            <button type="submit" class="btn-filter">
+                <i class="ph ph-funnel"></i>
+                Terapkan Filter
+            </button>
+
+        </form>
+
+        <!-- EXPORT EXCEL -->
+        <form method="GET" action="features/exportLaporanPenjualan.php">
+
+            <input type="hidden" name="tanggal_mulai" value="<?= htmlspecialchars($tanggalMulai) ?>">
+
+            <input type="hidden" name="tanggal_akhir" value="<?= htmlspecialchars($tanggalAkhir) ?>">
+
+            <button type="submit" class="btn-filter">
+                <i class="ph ph-file-xls"></i>
+                Export Excel
+            </button>
+
+        </form>
+
     </div>
-
     <!-- RINGKASAN PENJUALAN -->
     <div class="laporan-statistik">
 
@@ -45,7 +174,7 @@
             </div>
             <div>
                 <p>Total Transaksi</p>
-                <h3>—</h3>
+                <h3><?= number_format($totalTransaksi, 0, ',', '.') ?></h3>
             </div>
         </div>
 
@@ -55,7 +184,7 @@
             </div>
             <div>
                 <p>Total Penjualan</p>
-                <h3>—</h3>
+                <h3><?= formatRupiahLaporan($totalPenjualan) ?></h3>
             </div>
         </div>
 
@@ -65,7 +194,7 @@
             </div>
             <div>
                 <p>Barang Terjual</p>
-                <h3>—</h3>
+                <h3><?= number_format($barangTerjual, 0, ',', '.') ?></h3>
             </div>
         </div>
 
@@ -77,7 +206,7 @@
         <div class="laporan-tabel-header">
             <div>
                 <h3>Riwayat Penjualan</h3>
-                <p>Daftar transaksi penjualan produk.</p>
+                <p>Daftar transaksi penjualan produk yang sudah selesai.</p>
             </div>
         </div>
 
@@ -96,16 +225,49 @@
                 </thead>
 
                 <tbody>
-                    <tr>
-                        <td colspan="6" class="empty-data">
-                            Data transaksi belum tersedia.
-                            <br>
-                            <small>
-                                Hubungkan laporan dengan tabel transaksi
-                                untuk menampilkan data penjualan.
-                            </small>
-                        </td>
-                    </tr>
+
+                    <?php if ($resultRiwayat && mysqli_num_rows($resultRiwayat) > 0): ?>
+
+                        <?php $no = 1; ?>
+
+                        <?php while ($row = mysqli_fetch_assoc($resultRiwayat)): ?>
+
+                            <tr>
+                                <td><?= $no++ ?></td>
+
+                                <td>
+                                    <?= htmlspecialchars($row['kode_pesanan']) ?>
+                                </td>
+
+                                <td>
+                                    <?= date('d-m-Y', strtotime($row['tanggal_pesanan'])) ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars($row['fullname']) ?>
+                                </td>
+
+                                <td>
+                                    <?= formatRupiahLaporan($row['total_harga']) ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars($row['status_pesanan']) ?>
+                                </td>
+                            </tr>
+
+                        <?php endwhile; ?>
+
+                    <?php else: ?>
+
+                        <tr>
+                            <td colspan="6" class="empty-data">
+                                Belum ada transaksi penjualan yang selesai.
+                            </td>
+                        </tr>
+
+                    <?php endif; ?>
+
                 </tbody>
 
             </table>

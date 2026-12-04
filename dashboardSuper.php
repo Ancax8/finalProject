@@ -1992,13 +1992,11 @@ if (!function_exists('labelStatusTransaksi')) {
             </section>
 
 
-            <!-- PANEL LAPORAN PENJUALAN (AREA KONTEN YANG SAMA) -->
+            <!-- PANEL LAPORAN PENJUALAN -->
             <section class="super-feature-panel" id="panel-laporan" data-panel="laporan" hidden>
-                <section class="produk-section super-placeholder-panel">
-                    <h2>Laporan Penjualan</h2>
-                    <p>Area laporan penjualan disiapkan di sini. Perhitungan dan tabel laporan belum ditambahkan karena
-                        struktur data laporan perlu disesuaikan dengan query transaksi yang digunakan.</p>
-                </section>
+
+                <?php include __DIR__ . '/features/laporan.php'; ?>
+
             </section>
 
             <!-- PANEL KELOLA TRANSAKSI: TETAP DI DASHBOARD SUPER ADMIN -->

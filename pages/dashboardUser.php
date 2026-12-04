@@ -81,7 +81,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
     <style>
         /* Banner carousel: reset gaya .banner lama agar tidak ikut membesarkan area */
-        .main-content > section.banner {
+        .main-content>section.banner {
             display: block !important;
             position: relative;
             width: 100%;
@@ -94,6 +94,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             border: 0 !important;
             box-shadow: none !important;
         }
+
         #bannerCarousel {
             position: relative;
             display: block;
@@ -104,6 +105,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             background: #e8edf5;
             isolation: isolate;
         }
+
         #bannerTrack {
             display: flex;
             width: 100%;
@@ -111,6 +113,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             transition: transform .6s ease-in-out;
             will-change: transform;
         }
+
         #bannerCarousel .banner-slide {
             position: relative;
             display: block;
@@ -124,6 +127,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             overflow: hidden;
             background: #e8edf5;
         }
+
         #bannerCarousel .banner-slide-link {
             position: absolute;
             inset: 0;
@@ -131,8 +135,9 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             width: 100%;
             height: 100%;
         }
-        #bannerCarousel .banner-slide > img,
-        #bannerCarousel .banner-slide-link > img {
+
+        #bannerCarousel .banner-slide>img,
+        #bannerCarousel .banner-slide-link>img {
             display: block;
             width: 100% !important;
             height: 100% !important;
@@ -141,6 +146,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             object-position: center;
             border: 0;
         }
+
         #bannerCarousel .banner-overlay {
             position: absolute;
             z-index: 2;
@@ -149,21 +155,24 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             left: 0;
             padding: 42px 28px 24px;
             color: #fff;
-            background: linear-gradient(to bottom, transparent, rgba(0,0,0,.68));
+            background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .68));
             pointer-events: none;
         }
+
         #bannerCarousel .banner-overlay h2 {
             margin: 0 0 6px;
             color: #fff;
             font-size: clamp(19px, 2.2vw, 29px);
             line-height: 1.2;
         }
+
         #bannerCarousel .banner-overlay p {
             margin: 0;
             color: #fff;
             font-size: 15px;
             line-height: 1.4;
         }
+
         #bannerCarousel .banner-nav {
             position: absolute;
             z-index: 5;
@@ -177,13 +186,20 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             border: 0;
             border-radius: 50%;
             color: #263f6d;
-            background: rgba(255,255,255,.9);
+            background: rgba(255, 255, 255, .9);
             font-size: 20px;
             cursor: pointer;
-            box-shadow: 0 2px 12px rgba(0,0,0,.14);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .14);
         }
-        #bannerCarousel .banner-prev { left: 14px; }
-        #bannerCarousel .banner-next { right: 14px; }
+
+        #bannerCarousel .banner-prev {
+            left: 14px;
+        }
+
+        #bannerCarousel .banner-next {
+            right: 14px;
+        }
+
         #bannerCarousel .banner-dots {
             position: absolute;
             z-index: 5;
@@ -193,20 +209,23 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             gap: 8px;
             transform: translateX(-50%);
         }
+
         #bannerCarousel .banner-dot {
             width: 9px;
             height: 9px;
             padding: 0;
             border: 0;
             border-radius: 20px;
-            background: rgba(255,255,255,.62);
+            background: rgba(255, 255, 255, .62);
             cursor: pointer;
         }
+
         #bannerCarousel .banner-dot.active {
             width: 23px;
             background: #fff;
         }
-        .main-content > section.banner .banner-empty {
+
+        .main-content>section.banner .banner-empty {
             display: grid;
             min-height: 190px;
             place-items: center;
@@ -215,10 +234,21 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             background: #e8edf5;
             font-size: 17px;
         }
+
         @media (max-width: 600px) {
-            #bannerCarousel { height: 180px; border-radius: 12px; }
-            #bannerCarousel .banner-overlay { padding: 30px 16px 18px; }
-            #bannerCarousel .banner-nav { width: 34px; height: 34px; }
+            #bannerCarousel {
+                height: 180px;
+                border-radius: 12px;
+            }
+
+            #bannerCarousel .banner-overlay {
+                padding: 30px 16px 18px;
+            }
+
+            #bannerCarousel .banner-nav {
+                width: 34px;
+                height: 34px;
+            }
         }
     </style>
 </head>
@@ -258,24 +288,26 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                                 ?>
                                 <div class="banner-slide">
                                     <?php if ($linkAman): ?>
-                                        <a class="banner-slide-link" href="<?= htmlspecialchars($linkCustom, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">
-                                    <?php endif; ?>
-
-                                    <?php if ($gambarCustom !== ''): ?>
-                                        <img src="<?= htmlspecialchars($gambarCustom, ENT_QUOTES, 'UTF-8') ?>"
-                                             alt="<?= htmlspecialchars($banner['judul'], ENT_QUOTES, 'UTF-8') ?>">
-                                    <?php else: ?>
-                                        <div class="banner-empty">File foto banner tidak ditemukan</div>
-                                    <?php endif; ?>
-
-                                    <div class="banner-overlay">
-                                        <h2><?= htmlspecialchars($banner['judul'], ENT_QUOTES, 'UTF-8') ?></h2>
-                                        <?php if (!empty($banner['deskripsi'])): ?>
-                                            <p><?= htmlspecialchars($banner['deskripsi'], ENT_QUOTES, 'UTF-8') ?></p>
+                                        <a class="banner-slide-link"
+                                            href="<?= htmlspecialchars($linkCustom, ENT_QUOTES, 'UTF-8') ?>" target="_blank"
+                                            rel="noopener noreferrer">
                                         <?php endif; ?>
-                                    </div>
 
-                                    <?php if ($linkAman): ?>
+                                        <?php if ($gambarCustom !== ''): ?>
+                                            <img src="<?= htmlspecialchars($gambarCustom, ENT_QUOTES, 'UTF-8') ?>"
+                                                alt="<?= htmlspecialchars($banner['judul'], ENT_QUOTES, 'UTF-8') ?>">
+                                        <?php else: ?>
+                                            <div class="banner-empty">File foto banner tidak ditemukan</div>
+                                        <?php endif; ?>
+
+                                        <div class="banner-overlay">
+                                            <h2><?= htmlspecialchars($banner['judul'], ENT_QUOTES, 'UTF-8') ?></h2>
+                                            <?php if (!empty($banner['deskripsi'])): ?>
+                                                <p><?= htmlspecialchars($banner['deskripsi'], ENT_QUOTES, 'UTF-8') ?></p>
+                                            <?php endif; ?>
+                                        </div>
+
+                                        <?php if ($linkAman): ?>
                                         </a>
                                     <?php endif; ?>
                                 </div>
@@ -289,7 +321,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                                 ?>
                                 <div class="banner-slide">
                                     <img src="<?= htmlspecialchars($gambarProdukBanner, ENT_QUOTES, 'UTF-8') ?>"
-                                         alt="<?= htmlspecialchars($banner['barang'], ENT_QUOTES, 'UTF-8') ?>">
+                                        alt="<?= htmlspecialchars($banner['barang'], ENT_QUOTES, 'UTF-8') ?>">
                                     <div class="banner-overlay">
                                         <h2><?= htmlspecialchars($banner['barang'], ENT_QUOTES, 'UTF-8') ?></h2>
                                         <p>Rp <?= number_format((float) $banner['harga'], 0, ',', '.') ?></p>
@@ -300,8 +332,10 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                         </div>
 
                         <?php if ($totalSlideBanner > 1): ?>
-                            <button type="button" class="banner-nav banner-prev" id="bannerPrev" aria-label="Banner sebelumnya">&#10094;</button>
-                            <button type="button" class="banner-nav banner-next" id="bannerNext" aria-label="Banner berikutnya">&#10095;</button>
+                            <button type="button" class="banner-nav banner-prev" id="bannerPrev"
+                                aria-label="Banner sebelumnya">&#10094;</button>
+                            <button type="button" class="banner-nav banner-next" id="bannerNext"
+                                aria-label="Banner berikutnya">&#10095;</button>
                             <div class="banner-dots" id="bannerDots" aria-label="Navigasi banner"></div>
                         <?php endif; ?>
                     </div>
@@ -364,10 +398,10 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                             <button class="favorite-btn" type="button" data-id="<?= (int) $item['id_barang'] ?>"
                                 data-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
                                 data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
-                                data-price="<?= $hargaProduk ?>">
-                                ☆
+                                data-price="<?= $hargaProduk ?>"
+                                data-image="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>">
+                                ✰
                             </button>
-
                             <!-- GAMBAR PRODUK -->
                             <div class="product-image">
                                 <img src="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>"
@@ -510,55 +544,55 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
     <!-- JAVASCRIPT -->
     <script>
-    (() => {
-        const carousel = document.getElementById('bannerCarousel');
-        if (!carousel) return;
+        (() => {
+            const carousel = document.getElementById('bannerCarousel');
+            if (!carousel) return;
 
-        const track = document.getElementById('bannerTrack');
-        const slides = Array.from(track.querySelectorAll('.banner-slide'));
-        const dotsContainer = document.getElementById('bannerDots');
-        const prevButton = document.getElementById('bannerPrev');
-        const nextButton = document.getElementById('bannerNext');
+            const track = document.getElementById('bannerTrack');
+            const slides = Array.from(track.querySelectorAll('.banner-slide'));
+            const dotsContainer = document.getElementById('bannerDots');
+            const prevButton = document.getElementById('bannerPrev');
+            const nextButton = document.getElementById('bannerNext');
 
-        if (slides.length <= 1) return;
+            if (slides.length <= 1) return;
 
-        let currentIndex = 0;
-        let autoSlide;
+            let currentIndex = 0;
+            let autoSlide;
 
-        slides.forEach((_, index) => {
-            const dot = document.createElement('button');
-            dot.type = 'button';
-            dot.className = 'banner-dot' + (index === 0 ? ' active' : '');
-            dot.setAttribute('aria-label', 'Tampilkan banner ' + (index + 1));
-            dot.addEventListener('click', () => goToSlide(index));
-            dotsContainer.appendChild(dot);
-        });
+            slides.forEach((_, index) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'banner-dot' + (index === 0 ? ' active' : '');
+                dot.setAttribute('aria-label', 'Tampilkan banner ' + (index + 1));
+                dot.addEventListener('click', () => goToSlide(index));
+                dotsContainer.appendChild(dot);
+            });
 
-        const dots = Array.from(dotsContainer.querySelectorAll('.banner-dot'));
+            const dots = Array.from(dotsContainer.querySelectorAll('.banner-dot'));
 
-        function goToSlide(index) {
-            currentIndex = (index + slides.length) % slides.length;
-            track.style.transform = `translateX(-${currentIndex * 100}%)`;
-            dots.forEach((dot, i) => dot.classList.toggle('active', i === currentIndex));
-            restartAutoSlide();
-        }
-
-        function restartAutoSlide() {
-            clearInterval(autoSlide);
-            autoSlide = setInterval(() => {
-                currentIndex = (currentIndex + 1) % slides.length;
+            function goToSlide(index) {
+                currentIndex = (index + slides.length) % slides.length;
                 track.style.transform = `translateX(-${currentIndex * 100}%)`;
                 dots.forEach((dot, i) => dot.classList.toggle('active', i === currentIndex));
-            }, 4500);
-        }
+                restartAutoSlide();
+            }
 
-        prevButton?.addEventListener('click', () => goToSlide(currentIndex - 1));
-        nextButton?.addEventListener('click', () => goToSlide(currentIndex + 1));
+            function restartAutoSlide() {
+                clearInterval(autoSlide);
+                autoSlide = setInterval(() => {
+                    currentIndex = (currentIndex + 1) % slides.length;
+                    track.style.transform = `translateX(-${currentIndex * 100}%)`;
+                    dots.forEach((dot, i) => dot.classList.toggle('active', i === currentIndex));
+                }, 4500);
+            }
 
-        carousel.addEventListener('mouseenter', () => clearInterval(autoSlide));
-        carousel.addEventListener('mouseleave', restartAutoSlide);
-        restartAutoSlide();
-    })();
+            prevButton?.addEventListener('click', () => goToSlide(currentIndex - 1));
+            nextButton?.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+            carousel.addEventListener('mouseenter', () => clearInterval(autoSlide));
+            carousel.addEventListener('mouseleave', restartAutoSlide);
+            restartAutoSlide();
+        })();
     </script>
 
     <script src="../asset/js/dashboardUser.js"></script>
