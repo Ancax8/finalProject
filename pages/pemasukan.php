@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -7,6 +6,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,6 +19,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
 
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
+
 <body>
 
     <?php
@@ -54,16 +55,6 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                     <span>Pemasukan</span>
                 </a>
 
-                <a href="pengeluaran.php">
-                    <i class="ph ph-trend-down"></i>
-                    <span>Pengeluaran</span>
-                </a>
-
-                <a href="transaksiKeuangan.php">
-                    <i class="ph ph-receipt"></i>
-                    <span>Transaksi Keuangan</span>
-                </a>
-
                 <a href="laporanKeuangan.php">
                     <i class="ph ph-chart-line"></i>
                     <span>Laporan Keuangan</span>
@@ -86,17 +77,27 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
         <main class="akuntan-content">
 
             <div class="akuntan-heading">
-                <div>
+
+                <div class="akuntan-heading-info">
                     <h1>Data Pemasukan</h1>
                     <p>Kelola dan pantau seluruh pemasukan toko.</p>
                 </div>
 
-                <div class="akuntan-date">
-                    <i class="ph ph-calendar-blank"></i>
-                    <span><?= date('d F Y'); ?></span>
-                </div>
-            </div>
+                <div class="akuntan-heading-actions">
 
+                    <div class="akuntan-date">
+                        <i class="ph ph-calendar-blank"></i>
+                        <span><?= date('d F Y'); ?></span>
+                    </div>
+
+                    <a href="../dashboardAkuntan.php" class="back-dashboard">
+                        <i class="ph ph-arrow-left"></i>
+                        Dashboard
+                    </a>
+
+                </div>
+
+            </div>
             <!-- RINGKASAN -->
             <section class="income-summary">
 
@@ -146,15 +147,6 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
                         <h3>Riwayat Pemasukan</h3>
                         <p>Daftar seluruh transaksi pemasukan toko.</p>
                     </div>
-
-                    <button
-                        type="button"
-                        class="income-add-button"
-                        id="btnTambahPemasukan"
-                    >
-                        <i class="ph ph-plus"></i>
-                        Tambah Pemasukan
-                    </button>
                 </div>
 
                 <!-- FILTER -->
@@ -213,111 +205,9 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
         </main>
     </div>
 
-    <!-- MODAL TAMBAH PEMASUKAN -->
-    <div class="finance-modal" id="modalPemasukan">
-        <div class="finance-modal-content">
-
-            <div class="finance-modal-header">
-                <div>
-                    <h2>Tambah Pemasukan</h2>
-                    <p>Catat pemasukan keuangan toko.</p>
-                </div>
-
-                <button
-                    type="button"
-                    class="modal-close"
-                    data-close="modalPemasukan"
-                >
-                    &times;
-                </button>
-            </div>
-
-            <form id="formPemasukan">
-
-                <div class="finance-form-group">
-                    <label for="tanggalPemasukan">Tanggal Transaksi</label>
-                    <input
-                        type="date"
-                        id="tanggalPemasukan"
-                        name="tanggal"
-                        required
-                    >
-                </div>
-
-                <div class="finance-form-group">
-                    <label for="kategoriPemasukan">Kategori Pemasukan</label>
-                    <select
-                        id="kategoriPemasukan"
-                        name="kategori"
-                        required
-                    >
-                        <option value="">Pilih kategori</option>
-                        <option value="Penjualan">Penjualan</option>
-                        <option value="Modal">Modal</option>
-                        <option value="Pendapatan Lainnya">Pendapatan Lainnya</option>
-                    </select>
-                </div>
-
-                <div class="finance-form-group">
-                    <label for="nominalPemasukan">Nominal Pemasukan</label>
-
-                    <div class="finance-input-rupiah">
-                        <span>Rp</span>
-                        <input
-                            type="number"
-                            id="nominalPemasukan"
-                            name="nominal"
-                            min="1"
-                            step="1"
-                            placeholder="Contoh: 500000"
-                            required
-                        >
-                    </div>
-                </div>
-
-                <div class="finance-form-group">
-                    <label for="keteranganPemasukan">Keterangan</label>
-                    <input
-                        type="text"
-                        id="keteranganPemasukan"
-                        name="keterangan"
-                        maxlength="150"
-                        placeholder="Contoh: Penjualan alat tulis"
-                        required
-                    >
-                </div>
-
-                <div class="finance-form-group">
-                    <label for="catatanPemasukan">Catatan Tambahan (Opsional)</label>
-                    <textarea
-                        id="catatanPemasukan"
-                        name="catatan"
-                        rows="3"
-                        placeholder="Tambahkan catatan..."
-                    ></textarea>
-                </div>
-
-                <div class="finance-modal-actions">
-                    <button
-                        type="button"
-                        class="btn-cancel"
-                        data-close="modalPemasukan"
-                    >
-                        Batal
-                    </button>
-
-                    <button type="submit" class="btn-save income-save">
-                        <i class="ph ph-floppy-disk"></i>
-                        Simpan Pemasukan
-                    </button>
-                </div>
-
-            </form>
-        </div>
-    </div>
-
     <script src="../asset/js/dashboardAkuntan.js"></script>
     <script src="../asset/js/pemasukan.js"></script>
 
 </body>
+
 </html>

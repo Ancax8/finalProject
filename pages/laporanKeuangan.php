@@ -88,19 +88,64 @@ $navbarRole = 'akuntan';
 ?>
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Keuangan | E-commerce ATK</title>
     <link rel="stylesheet" href="../asset/css/navbar.css">
     <link rel="stylesheet" href="../asset/css/kelolakeuangan.css">
+    <link rel="stylesheet" href="../asset/css/dashboardAkuntan.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    
-    
+
 </head>
+
 <body>
     <?php include __DIR__ . '/../layout/navbar.php'; ?>
+    <!-- SIDEBAR -->
+    <!-- SIDEBAR AKUNTAN -->
+    <aside class="akuntan-sidebar" id="akuntanSidebar">
 
+        <div class="akuntan-sidebar-header">
+            <div class="akuntan-store">
+                <i class="ph ph-storefront"></i>
+                <span>Nama Toko</span>
+            </div>
+
+            <button type="button" id="akuntanSidebarClose">
+                <i class="ph ph-x"></i>
+            </button>
+        </div>
+
+        <nav class="akuntan-sidebar-menu">
+
+            <a href="../dashboardAkuntan.php">
+                <i class="ph ph-squares-four"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="pemasukan.php">
+                <i class="ph ph-trend-up"></i>
+                <span>Pemasukan</span>
+            </a>
+
+            <a href="laporanKeuangan.php" class="active">
+                <i class="ph ph-chart-line"></i>
+                <span>Laporan Keuangan</span>
+            </a>
+
+        </nav>
+
+        <div class="akuntan-sidebar-footer">
+            <h4>About Us</h4>
+            <p>Alamat Utama Kita</p>
+            <p>Nomor Telepon</p>
+            <p>Alamat Email Kita</p>
+        </div>
+
+    </aside>
+
+    <div class="akuntan-overlay" id="akuntanOverlay"></div>
     <main class="report-container">
         <div class="report-heading">
             <div>
@@ -121,36 +166,22 @@ $navbarRole = 'akuntan';
             <form method="GET" class="filter-form" id="filterLaporan">
                 <div class="filter-field">
                     <label for="tanggal_awal">Dari tanggal</label>
-                    <input
-                        type="date"
-                        id="tanggal_awal"
-                        name="tanggal_awal"
-                        value="<?= htmlspecialchars($tanggalAwal) ?>"
-                        required
-                    >
+                    <input type="date" id="tanggal_awal" name="tanggal_awal"
+                        value="<?= htmlspecialchars($tanggalAwal) ?>" required>
                 </div>
 
                 <div class="filter-field">
                     <label for="tanggal_akhir">Sampai tanggal</label>
-                    <input
-                        type="date"
-                        id="tanggal_akhir"
-                        name="tanggal_akhir"
-                        value="<?= htmlspecialchars($tanggalAkhir) ?>"
-                        required
-                    >
+                    <input type="date" id="tanggal_akhir" name="tanggal_akhir"
+                        value="<?= htmlspecialchars($tanggalAkhir) ?>" required>
                 </div>
 
                 <button type="submit" class="show-button">
                     Tampilkan
                 </button>
 
-                <button
-                    type="button"
-                    class="export-button"
-                    id="btnExportExcel"
-                    data-export-url="exportLaporanKeuangan.php"
-                >
+                <button type="button" class="export-button" id="btnExportExcel"
+                    data-export-url="exportLaporanKeuangan.php">
                     <i class="ph ph-file-xls"></i>
                     Export Excel
                 </button>
@@ -213,7 +244,7 @@ $navbarRole = 'akuntan';
                                         <td><?= htmlspecialchars($row['keterangan'] ?? '-') ?></td>
                                         <td><?= $row['id_pesanan'] === null ? '-' : (int) $row['id_pesanan'] ?></td>
                                         <td class="amount <?= $isIncome ? 'income' : 'expense' ?>">
-                                            <?= $isIncome ? '+' : '-' ?> <?= rupiahLaporan($row['jumlah']) ?>
+                                            <?= $isIncome ? '+' : '-' ?>             <?= rupiahLaporan($row['jumlah']) ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -234,5 +265,7 @@ $navbarRole = 'akuntan';
         <?php endif; ?>
     </main>
     <script src="../asset/js/kelolakeuangan.js"></script>
+    <script src="../asset/js/dashboardAkuntan.js"></script>
 </body>
+
 </html>

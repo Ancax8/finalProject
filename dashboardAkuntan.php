@@ -155,16 +155,6 @@ foreach ($grafikTahun as $row) {
                     <span>Pemasukan</span>
                 </a>
 
-                <a href="pages/pengeluaran.php">
-                    <i class="ph ph-trend-down"></i>
-                    <span>Pengeluaran</span>
-                </a>
-
-                <a href="pages/transaksiKeuangan.php">
-                    <i class="ph ph-receipt"></i>
-                    <span>Transaksi Keuangan</span>
-                </a>
-
                 <a href="pages/laporanKeuangan.php">
                     <i class="ph ph-chart-line"></i>
                     <span>Laporan Keuangan</span>
