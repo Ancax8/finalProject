@@ -82,9 +82,15 @@ if (!hash_equals($expectedSignature, $signatureKey)) {
 
 // 6. Tentukan status pembayaran
 $isPaid =
-    in_array($transactionStatus, ['settlement', 'capture'], true) &&
-    $statusCode === '200' &&
-    ($fraudStatus === '' || $fraudStatus === 'accept');
+    (
+        $transactionStatus === 'settlement' &&
+        $statusCode === '200'
+    ) ||
+    (
+        $transactionStatus === 'capture' &&
+        $statusCode === '200' &&
+        $fraudStatus === 'accept'
+    );
 
 $statusBaru = null;
 
