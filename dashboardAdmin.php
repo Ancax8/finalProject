@@ -344,7 +344,7 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
 
     <div class="admin-layout">
 
-        <!-- SIDEBAR -->
+        <!-- SIDEBAR ADMIN -->
         <aside class="admin-sidebar" id="adminSidebar">
 
             <div class="sidebar-header">
@@ -360,38 +360,45 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
 
             <nav class="sidebar-menu">
 
+                <!-- DASHBOARD -->
                 <a href="dashboardAdmin.php" class="sidebar-link active">
                     <i class="ph ph-squares-four"></i>
                     <span>Dashboard</span>
                 </a>
 
+                <!-- PROFIL -->
                 <a href="pages/profile.php" class="sidebar-link">
-                    <i class="ph ph-package-minus"></i>
-                    <span>Profile</span>
+                    <i class="ph ph-user-circle"></i>
+                    <span>Profil</span>
                 </a>
+
                 <!-- KELOLA BANNER -->
                 <a href="pages/kelolaBanner.php" class="sidebar-link">
                     <i class="ph ph-images"></i>
                     <span>Kelola Banner</span>
                 </a>
+
+                <!-- KELOLA PESANAN -->
                 <a href="kelolaTransaksi.php" class="sidebar-link">
                     <i class="ph ph-receipt"></i>
                     <span>Kelola Pesanan</span>
                 </a>
 
-                <?php if ($isSuperAdmin): ?>
-                    <div class="sidebar-divider"></div>
+            </nav>
 
-                    <a href="#" class="sidebar-link">
-                        <i class="ph ph-users"></i>
-                        <span>Kelola Akun Admin</span>
-                    </a>
+            <?php if ($isSuperAdmin): ?>
+                <div class="sidebar-divider"></div>
 
-                    <a href="#" class="sidebar-link">
-                        <i class="ph ph-chart-line-up"></i>
-                        <span>Performa Penjualan</span>
-                    </a>
-                <?php endif; ?>
+                <a href="#" class="sidebar-link">
+                    <i class="ph ph-users"></i>
+                    <span>Kelola Akun Admin</span>
+                </a>
+
+                <a href="#" class="sidebar-link">
+                    <i class="ph ph-chart-line-up"></i>
+                    <span>Performa Penjualan</span>
+                </a>
+            <?php endif; ?>
 
             </nav>
 
@@ -401,7 +408,6 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                 <p>Nomor Telepon</p>
                 <p>Alamat Email Kita</p>
             </div>
-
         </aside>
 
         <div class="sidebar-overlay" id="sidebarOverlay"></div>

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../auth.php';
 wajibLogin([4]);
 
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../config/midtrans.php';
 
 $userId = (int) ($_SESSION['user_id'] ?? 0);
 $dashboardUrl = 'dashboardUser.php';
@@ -27,7 +28,13 @@ function rupiah($value): string
 $error = '';
 $success = '';
 $checkoutItems = $_SESSION['checkout_items'] ?? [];
-$paymentMethod = $_SESSION['checkout_payment_method'] ?? 'transfer_bank';
+$paymentMethod = $_SESSION['checkout_payment_method'] ?? 'bank_transfer';
+
+// Ambil informasi pesanan berhasil setelah redirect
+$successData = (
+    ($_GET['berhasil'] ?? '') === '1'
+    && isset($_SESSION['order_success'])
+) ? $_SESSION['order_success'] : null;
 
 // Ambil data profil pengguna dari database
 $userStmt = $db->prepare("
@@ -124,6 +131,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'prepa
         }
 
         if ($error === '' && count($validatedItems) > 0) {
+
+            unset($_SESSION['order_success']);
+
             $_SESSION['checkout_items'] = $validatedItems;
             $_SESSION['checkout_total'] = $total;
             $_SESSION['checkout_receiver_name'] = $receiverName;
@@ -190,11 +200,9 @@ if (
 
 /* Simpan metode pembayaran yang dipilih. */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_method') {
-    $method = $_POST['metode_pembayaran'] ?? 'transfer_bank';
+    $method = $_POST['metode_pembayaran'] ?? 'bank_transfer';
 
-    if (!in_array($method, ['transfer_bank', 'qris'], true)) {
-        $error = 'Metode pembayaran tidak valid.';
-    } else {
+    if (!in_array($method, ['bank_transfer', 'qris'], true)) {
         $paymentMethod = $method;
         $_SESSION['checkout_payment_method'] = $paymentMethod;
         $success = 'Metode pembayaran berhasil dipilih.';
@@ -204,23 +212,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 }
 
 /* KONFIRMASI PESANAN DAN PEMBAYARAN */
+/* KONFIRMASI PESANAN DAN PEMBAYARAN */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place_order') {
+
     $checkoutItems = $_SESSION['checkout_items'] ?? [];
     $receiverName = trim($_SESSION['checkout_receiver_name'] ?? '');
     $receiverAddress = trim($_SESSION['checkout_receiver_address'] ?? '');
-    $paymentMethod = $_POST['metode_pembayaran'] ?? ($_SESSION['checkout_payment_method'] ?? 'transfer_bank');
+
+    $paymentMethod = $_POST['metode_pembayaran']
+        ?? ($_SESSION['checkout_payment_method'] ?? 'bank_transfer');
 
     if (!$checkoutItems) {
         $error = 'Keranjang checkout kosong. Silakan ulangi dari halaman produk.';
+
     } elseif ($receiverName === '' || $receiverAddress === '') {
         $error = 'Simpan nama penerima dan alamat terlebih dahulu.';
-    } elseif (!in_array($paymentMethod, ['transfer_bank', 'qris'], true)) {
+
+    } elseif (!in_array($paymentMethod, ['bank_transfer', 'qris'], true)) {
         $error = 'Metode pembayaran tidak valid.';
+
     } else {
+
         $db->begin_transaction();
 
         try {
-            // Validasi stok dan harga sekali lagi saat pesanan dibuat.
+
+            // 1. Validasi ulang stok dan harga produk
             $totalHarga = 0;
             $validatedItems = [];
 
@@ -230,28 +247,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
                 WHERE id_barang = ? AND status = 'aktif'
                 FOR UPDATE
             ");
+
             if (!$check) {
                 throw new Exception('Gagal memeriksa produk: ' . $db->error);
             }
 
             foreach ($checkoutItems as $item) {
+
                 $productId = (int) $item['id_barang'];
                 $quantity = (int) $item['jumlah'];
 
                 $check->bind_param('i', $productId);
                 $check->execute();
+
                 $productResult = $check->get_result();
-                $product = $productResult ? $productResult->fetch_assoc() : null;
+                $product = $productResult->fetch_assoc();
 
                 if (!$product) {
-                    throw new Exception('Produk ' . $item['nama_barang'] . ' sudah tidak tersedia.');
+                    throw new Exception(
+                        'Produk ' . $item['nama_barang'] . ' sudah tidak tersedia.'
+                    );
                 }
+
                 if ($quantity <= 0 || $quantity > (int) $product['jumlah']) {
-                    throw new Exception('Stok ' . $product['barang'] . ' tidak mencukupi.');
+                    throw new Exception(
+                        'Stok ' . $product['barang'] . ' tidak mencukupi.'
+                    );
                 }
 
                 $price = (float) $product['harga'];
                 $subtotal = $price * $quantity;
+
                 $totalHarga += $subtotal;
 
                 $validatedItems[] = [
@@ -262,37 +288,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
                     'subtotal' => $subtotal
                 ];
             }
+
             $check->close();
 
+            // 2. Buat kode pesanan
             $kodePesanan = 'ATK-' . date('YmdHis') . '-' . random_int(100, 999);
-            $catatan = 'Nama penerima: ' . $receiverName . "\nAlamat: " . $receiverAddress;
 
+            $catatan = 'Nama penerima: ' . $receiverName
+                . "\nAlamat: " . $receiverAddress;
+
+            // 3. Simpan pesanan
             $orderStmt = $db->prepare("
                 INSERT INTO pesanan
                     (id_pengguna, kode_pesanan, total_harga, status_pesanan, catatan)
                 VALUES (?, ?, ?, 'menunggu_pembayaran', ?)
             ");
+
             if (!$orderStmt) {
                 throw new Exception('Gagal menyiapkan pesanan: ' . $db->error);
             }
 
-            $orderStmt->bind_param('isds', $userId, $kodePesanan, $totalHarga, $catatan);
+            $orderStmt->bind_param(
+                'isds',
+                $userId,
+                $kodePesanan,
+                $totalHarga,
+                $catatan
+            );
+
             if (!$orderStmt->execute()) {
                 throw new Exception('Gagal menyimpan pesanan: ' . $orderStmt->error);
             }
+
             $orderId = (int) $db->insert_id;
             $orderStmt->close();
 
+            // 4. Simpan detail pesanan
             $detailStmt = $db->prepare("
                 INSERT INTO detail_pesanan
                     (id_pesanan, id_barang, nama_barang, harga, jumlah, subtotal)
                 VALUES (?, ?, ?, ?, ?, ?)
             ");
+
             if (!$detailStmt) {
                 throw new Exception('Gagal menyiapkan detail pesanan: ' . $db->error);
             }
 
             foreach ($validatedItems as $item) {
+
                 $detailStmt->bind_param(
                     'iisdid',
                     $orderId,
@@ -302,28 +345,129 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
                     $item['jumlah'],
                     $item['subtotal']
                 );
+
                 if (!$detailStmt->execute()) {
-                    throw new Exception('Gagal menyimpan detail pesanan: ' . $detailStmt->error);
+                    throw new Exception(
+                        'Gagal menyimpan detail pesanan: ' . $detailStmt->error
+                    );
                 }
             }
+
             $detailStmt->close();
 
-            $paymentStmt = $db->prepare("
-                INSERT INTO pembayaran
-                    (id_pesanan, metode_pembayaran, jumlah_bayar, status_pembayaran)
-                VALUES (?, ?, ?, 'menunggu_pembayaran')
+            // 5. Kurangi stok saat checkout
+            $stockStmt = $db->prepare("
+                UPDATE barang
+                SET jumlah = jumlah - ?
+                WHERE id_barang = ? AND jumlah >= ?
             ");
+
+            if (!$stockStmt) {
+                throw new Exception('Gagal menyiapkan pengurangan stok: ' . $db->error);
+            }
+
+            foreach ($validatedItems as $item) {
+
+                $quantity = (int) $item['jumlah'];
+                $productId = (int) $item['id_barang'];
+
+                $stockStmt->bind_param(
+                    'iii',
+                    $quantity,
+                    $productId,
+                    $quantity
+                );
+
+                if (!$stockStmt->execute() || $stockStmt->affected_rows !== 1) {
+                    throw new Exception(
+                        'Gagal mengurangi stok produk ' . $item['nama_barang']
+                    );
+                }
+            }
+
+            $stockStmt->close();
+
+            // 6. Buat transaksi Midtrans Snap
+            $orderIdMidtrans = $kodePesanan;
+
+            $timezone = new DateTimeZone('Asia/Jakarta');
+            $now = new DateTime('now', $timezone);
+
+            // Masa berlaku pembayaran: 12 jam sejak pesanan dibuat
+            $expiredDate = clone $now;
+            $expiredDate->modify('+12 hours');
+
+            $params = [
+                'transaction_details' => [
+                    'order_id' => $orderIdMidtrans,
+                    'gross_amount' => (int) $totalHarga
+                ],
+
+                'enabled_payments' => [
+                    'other_qris',
+                    'bank_transfer'
+                ],
+
+                'expiry' => [
+                    'start_time' => $now->format('Y-m-d H:i:s O'),
+                    'unit' => 'hour',
+                    'duration' => 12
+                ]
+            ];
+
+            $snapResponse = \Midtrans\Snap::createTransaction($params);
+
+            $snapToken = $snapResponse->token;
+            $redirectUrl = $snapResponse->redirect_url;
+
+            if (!$snapToken || !$redirectUrl) {
+                throw new Exception('Gagal mendapatkan token pembayaran Midtrans.');
+            }
+
+            // 7. Simpan informasi pembayaran Midtrans
+            $paymentStmt = $db->prepare("
+                INSERT INTO pembayaran (
+                    id_pesanan,
+                    metode_pembayaran,
+                    jumlah_bayar,
+                    status_pembayaran,
+                    order_id_midtrans,
+                    snap_token,
+                    redirect_url,
+                    expired_at
+                )
+                VALUES (?, ?, ?, 'pending', ?, ?, ?, ?)
+            ");
+
             if (!$paymentStmt) {
                 throw new Exception('Gagal menyiapkan pembayaran: ' . $db->error);
             }
-            $paymentStmt->bind_param('isd', $orderId, $paymentMethod, $totalHarga);
+
+            $expiredAt = $expiredDate->format('Y-m-d H:i:s');
+
+            $paymentStmt->bind_param(
+                'isdssss',
+                $orderId,
+                $paymentMethod,
+                $totalHarga,
+                $orderIdMidtrans,
+                $snapToken,
+                $redirectUrl,
+                $expiredAt
+            );
+
             if (!$paymentStmt->execute()) {
-                throw new Exception('Gagal menyimpan pembayaran: ' . $paymentStmt->error);
+                throw new Exception(
+                    'Gagal menyimpan pembayaran: ' . $paymentStmt->error
+                );
             }
+
             $paymentStmt->close();
 
+            // 8. Simpan semua perubahan database
             $db->commit();
 
+            // 9. Simpan informasi untuk halaman pembayaran
             unset(
                 $_SESSION['checkout_items'],
                 $_SESSION['checkout_total'],
@@ -333,24 +477,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
             );
 
             $_SESSION['order_success'] = [
+                'id_pesanan' => $orderId,
                 'kode_pesanan' => $kodePesanan,
                 'total_harga' => $totalHarga,
-                'metode_pembayaran' => $paymentMethod
+                'metode_pembayaran' => $paymentMethod,
+                'snap_token' => $snapToken,
+                'redirect_url' => $redirectUrl,
+                'expired_at' => $expiredAt
             ];
 
             header('Location: pembayaran.php?berhasil=1');
             exit;
+
         } catch (Throwable $exception) {
+
             $db->rollback();
+
             $error = $exception->getMessage();
         }
     }
-}
-
-if (isset($_GET['berhasil']) && !empty($_SESSION['order_success'])) {
-    $successData = $_SESSION['order_success'];
-} else {
-    $successData = null;
 }
 
 $checkoutItems = $_SESSION['checkout_items'] ?? [];
@@ -401,48 +546,115 @@ if (!$checkoutItems && !$successData && $error === '') {
 
         
         <?php if ($successData): ?>
-            <section class="success-card">
-                <div class="success-icon">✓</div>
 
-                <h2>Pesanan berhasil dibuat</h2>
+    <section class="success-card">
 
-                <p>
-                    Kode pesanan:
-                    <strong><?= e($successData['kode_pesanan']) ?></strong>
-                </p>
+        <div class="success-icon">✓</div>
 
-                <p>
-                    Total pembayaran:
-                    <strong><?= rupiah($successData['total_harga']) ?></strong>
-                </p>
+        <h2>Pesanan berhasil dibuat</h2>
 
-                <p>Status: Menunggu pembayaran</p>
+        <p>
+            Kode pesanan:
+            <strong><?= e($successData['kode_pesanan']) ?></strong>
+        </p>
 
-                <p class="muted">
-                    Pesanan sudah tercatat. Tahap unggah bukti pembayaran
-                    dapat dihubungkan pada proses berikutnya.
-                </p>
+        <p>
+            Total pembayaran:
+            <strong><?= rupiah($successData['total_harga']) ?></strong>
+        </p>
 
-                <a href="javascript:void(0)"
-                    class="primary-button"
-                    onclick="
-                        window.parent.postMessage(
-                            { type: 'closeCheckoutModal' },
-                            window.location.origin
-                        );
-                        return false;
-                    ">
-                    Kembali ke katalog
-                </a>
-            </section>
+        <p>Status: Menunggu pembayaran</p>
 
-            <script>
-                // Beritahu dashboard bahwa pesanan berhasil dibuat
+        <p class="muted">
+            Silakan lanjutkan pembayaran melalui Midtrans.
+            Pesanan akan diproses setelah pembayaran terkonfirmasi.
+        </p>
+
+        <button
+            type="button"
+            class="primary-button"
+            id="startPaymentButton">
+            Bayar Sekarang
+        </button>
+
+        <a href="javascript:void(0)"
+            class="secondary-button"
+            onclick="
                 window.parent.postMessage(
-                    { type: 'orderCreated' },
+                    { type: 'closeCheckoutModal' },
                     window.location.origin
                 );
-            </script>
+                return false;
+            ">
+            Kembali ke katalog
+        </a>
+
+        <p id="paymentFeedback" class="muted"></p>
+
+    </section>
+
+    <script
+        src="https://app.sandbox.midtrans.com/snap/snap.js"
+        data-client-key="<?= e($midtransClientKey) ?>">
+    </script>
+
+    <script>
+        const paymentButton = document.getElementById('startPaymentButton');
+        const paymentFeedback = document.getElementById('paymentFeedback');
+
+        paymentButton.addEventListener('click', function () {
+
+            paymentButton.disabled = true;
+            paymentButton.textContent = 'Membuka pembayaran...';
+
+            window.snap.pay(
+                <?= json_encode($successData['snap_token']) ?>,
+                {
+                    onSuccess: function (result) {
+                        paymentFeedback.textContent =
+                            'Pembayaran selesai. Menunggu konfirmasi dari server.';
+
+                        window.parent.postMessage(
+                            { type: 'orderCreated' },
+                            window.location.origin
+                        );
+
+                        paymentButton.disabled = false;
+                        paymentButton.textContent = 'Buka pembayaran kembali';
+                    },
+
+                    onPending: function (result) {
+                        paymentFeedback.textContent =
+                            'Pembayaran belum selesai. Silakan ikuti instruksi Midtrans.';
+
+                        paymentButton.disabled = false;
+                        paymentButton.textContent = 'Lanjutkan pembayaran';
+                    },
+
+                    onError: function (result) {
+                        paymentFeedback.textContent =
+                            'Terjadi kendala pembayaran. Silakan coba kembali.';
+
+                        paymentButton.disabled = false;
+                        paymentButton.textContent = 'Coba bayar kembali';
+                    },
+
+                    onClose: function () {
+                        paymentFeedback.textContent =
+                            'Halaman pembayaran ditutup. Pesanan masih menunggu pembayaran.';
+
+                        paymentButton.disabled = false;
+                        paymentButton.textContent = 'Lanjutkan pembayaran';
+                    }
+                }
+            );
+        });
+
+        window.parent.postMessage(
+            { type: 'orderCreated' },
+            window.location.origin
+        );
+    </script>
 
 
         <?php elseif ($checkoutItems): ?>
@@ -467,8 +679,11 @@ if (!$checkoutItems && !$successData && $error === '') {
                                     : '../asset/gambar/bahan/profile.png';
                                 ?>
                                 <article class="ordered-item">
-                                    <img src="<?= e($imagePath) ?>" alt="<?= e($item['nama_barang']) ?>"
+                                    <img
+                                        src="<?= e($imagePath) ?>"
+                                        alt="<?= e($item['nama_barang']) ?>"
                                         onerror="this.src='../asset/gambar/bahan/profile.png'"
+                                    >
                                     <div class="ordered-item-info">
                                         <h3><?= e($item['nama_barang']) ?></h3>
                                         <p><?= rupiah($item['harga']) ?> / produk</p>
@@ -542,12 +757,12 @@ if (!$checkoutItems && !$successData && $error === '') {
                         </div>
 
                         <label class="method-option">
-                            <input type="radio" name="metode_pembayaran" value="transfer_bank"
-                                <?= $paymentMethod === 'transfer_bank' ? 'checked' : '' ?>>
+                            <input type="radio" name="metode_pembayaran" value="bank_transfer"
+                                <?= $paymentMethod === 'bank_transfer' ? 'checked' : '' ?>>
                             <span class="method-icon">🏦</span>
                             <span>
                                 <strong>Transfer Bank</strong>
-                                <small>Pembayaran melalui transfer bank manual.</small>
+                                <small>Pembayaran melalui Virtual Account bank.</small>
                             </span>
                         </label>
                         <label class="method-option">

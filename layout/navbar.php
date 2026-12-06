@@ -24,34 +24,39 @@ if (
         $stmtNotifNavbar->close();
     }
 }
+$fotoProfil = !empty($_SESSION['gambar'])
+    ? ltrim($_SESSION['gambar'], '/')
+    : 'asset/gambar/bahan/profile.png';
+
+// Sesuaikan path berdasarkan halaman yang memanggil navbar
+$prefixPath = (
+    basename(dirname($_SERVER['SCRIPT_NAME'])) === 'pages'
+) ? '../' : '';
+
+$fotoProfil = $prefixPath . $fotoProfil;
 ?>
 
 
 <?php if (in_array($navbarRole, ['admin', 'akuntan'])): ?>
 
     <!-- NAVBAR ADMIN DAN AKUNTAN -->
-    <div class="navbar admin-navbar"
-         data-navbar-role="<?= htmlspecialchars($navbarRole) ?>">
+    <div class="navbar admin-navbar" data-navbar-role="<?= htmlspecialchars($navbarRole) ?>">
 
         <!-- PROFIL DAN SAPAAN -->
         <div class="admin-profile" id="adminProfileDropdown">
 
             <details class="admin-profile-details">
                 <summary class="admin-profile-trigger">
-                    <img
-                        src="<?= !empty($_SESSION['gambar'])
-                            ? htmlspecialchars(ltrim($_SESSION['gambar'], '/'))
-                            : 'asset/gambar/bahan/profile.png' ?>"
-                        alt="Foto Profil <?= htmlspecialchars($navbarRole) ?>">
+                    <img src="<?= htmlspecialchars($fotoProfil) ?>" alt="Foto Profil <?= htmlspecialchars($navbarRole) ?>">
                 </summary>
 
                 <div class="admin-profile-menu">
-                    <a href="pages/profile.php">
+                    <a href="<?= $prefixPath ?>pages/profile.php">
                         <i class="ph ph-user-circle"></i>
                         <span>Profil Saya</span>
                     </a>
 
-                    <a href="logout.php" class="logout-link">
+                    <a href="<?= $prefixPath ?>logout.php" class="logout-link">
                         <i class="ph ph-sign-out"></i>
                         <span>Logout</span>
                     </a>
@@ -69,12 +74,8 @@ if (
         </div>
 
         <!-- TOMBOL HAMBURGER -->
-        <button
-            type="button"
-            class="admin-menu-toggle"
-            id="<?= $navbarRole === 'akuntan' ? 'akuntanMenu' : 'adminMenu'; ?>"
-            aria-label="Buka menu"
-            aria-expanded="false">
+        <button type="button" class="admin-menu-toggle" id="<?= $navbarRole === 'akuntan' ? 'akuntanMenu' : 'adminMenu'; ?>"
+            aria-label="Buka menu" aria-expanded="false">
 
             <i class="ph ph-list"></i>
 
@@ -146,7 +147,8 @@ if (
                         <i class="ph ph-receipt"></i>
                         <span data-id="Riwayat Pesanan" data-en="Order History">Riwayat Pesanan</span>
                         <?php if ($jumlahBelumDibayar > 0): ?>
-                            <span class="order-notification-count" aria-label="<?= $jumlahBelumDibayar ?> pesanan belum dibayar">
+                            <span class="order-notification-count"
+                                aria-label="<?= $jumlahBelumDibayar ?> pesanan belum dibayar">
                                 <?= $jumlahBelumDibayar > 99 ? '99+' : $jumlahBelumDibayar ?>
                             </span>
                         <?php endif; ?>

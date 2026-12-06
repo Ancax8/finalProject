@@ -11,19 +11,25 @@ document.addEventListener("DOMContentLoaded", function () {
     const overlay = document.getElementById("akuntanOverlay");
 
     function bukaSidebar() {
-        sidebar?.classList.add("show");
+        if (!sidebar) return;
+
+        sidebar.classList.add("show");
         overlay?.classList.add("show");
+
         menu?.setAttribute("aria-expanded", "true");
     }
 
     function tutupSidebar() {
-        sidebar?.classList.remove("show");
+        if (!sidebar) return;
+
+        sidebar.classList.remove("show");
         overlay?.classList.remove("show");
+
         menu?.setAttribute("aria-expanded", "false");
     }
 
     menu?.addEventListener("click", function () {
-        if (sidebar.classList.contains("show")) {
+        if (sidebar?.classList.contains("show")) {
             tutupSidebar();
         } else {
             bukaSidebar();
