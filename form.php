@@ -96,7 +96,7 @@ unset($_SESSION['old_register'], $_SESSION['register_errors']);
                         </label>
 
                         <div class="forgot-password">
-                            <a href="newPassword.php">Lupa password?</a>
+                            <a href="lupaPassword.php">Lupa password?</a>
                         </div>
                     </div>
                     <button type="submit" name="action" value="login">
