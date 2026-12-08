@@ -129,7 +129,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 // =================================
-// TOMBOL EDIT DAN NONAKTIFKAN
+// TOMBOL EDIT, STATUS, DAN HAPUS
 // =================================
 
 document.querySelectorAll(".edit-product-btn").forEach(button => {
@@ -138,8 +138,79 @@ document.querySelectorAll(".edit-product-btn").forEach(button => {
     });
 });
 
-document.querySelectorAll(".delete-product-btn").forEach(button => {
-    button.addEventListener("click", function () {
-        alert("Fitur nonaktifkan produk akan kita integrasikan dengan database.");
+document.querySelectorAll(".product-status-form").forEach(form => {
+    form.addEventListener("submit", function (event) {
+        if (form.dataset.confirmed === "true") {
+            return;
+        }
+
+        event.preventDefault();
+
+        const productName = form.dataset.productName || "produk ini";
+        const nextStatus = form.dataset.nextStatus === "aktif" ? "aktifkan" : "nonaktifkan";
+        const pesan = `Yakin ingin me-${nextStatus} "${productName}"?`;
+
+        if (typeof Swal === "undefined") {
+            if (window.confirm(pesan)) {
+                form.dataset.confirmed = "true";
+                form.submit();
+            }
+            return;
+        }
+
+        Swal.fire({
+            icon: "question",
+            title: nextStatus === "aktifkan" ? "Aktifkan Produk?" : "Nonaktifkan Produk?",
+            text: nextStatus === "aktifkan"
+                ? `Produk "${productName}" akan ditampilkan kembali di katalog publik.`
+                : `Produk "${productName}" tidak akan tampil atau bisa dibeli di katalog publik.`,
+            showCancelButton: true,
+            confirmButtonColor: nextStatus === "aktifkan" ? "#16a34a" : "#d97706",
+            cancelButtonColor: "#64748b",
+            confirmButtonText: nextStatus === "aktifkan" ? "Ya, Aktifkan" : "Ya, Nonaktifkan",
+            cancelButtonText: "Batal"
+        }).then(result => {
+            if (result.isConfirmed) {
+                form.dataset.confirmed = "true";
+                form.submit();
+            }
+        });
+    });
+});
+
+document.querySelectorAll(".product-delete-form").forEach(form => {
+    form.addEventListener("submit", function (event) {
+        if (form.dataset.confirmed === "true") {
+            return;
+        }
+
+        event.preventDefault();
+
+        const productName = form.dataset.productName || "produk ini";
+        const pesan = `Yakin ingin menghapus permanen "${productName}"?`;
+
+        if (typeof Swal === "undefined") {
+            if (window.confirm(pesan)) {
+                form.dataset.confirmed = "true";
+                form.submit();
+            }
+            return;
+        }
+
+        Swal.fire({
+            icon: "warning",
+            title: "Hapus Produk Permanen?",
+            text: `Produk "${productName}" akan dihapus permanen dari daftar barang, sedangkan riwayat transaksi yang sudah ada tetap tersimpan.`,
+            showCancelButton: true,
+            confirmButtonColor: "#dc2626",
+            cancelButtonColor: "#64748b",
+            confirmButtonText: "Ya, Hapus",
+            cancelButtonText: "Batal"
+        }).then(result => {
+            if (result.isConfirmed) {
+                form.dataset.confirmed = "true";
+                form.submit();
+            }
+        });
     });
 });

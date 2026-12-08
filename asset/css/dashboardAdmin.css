@@ -351,16 +351,30 @@ body {
 }
 
 .admin-product-card {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     padding: 12px;
     border: 1px solid #e7e7e7;
     border-radius: 10px;
+    background: #fff;
     transition: 0.2s;
 }
 
 .admin-product-card:hover {
     border-color: #bbb;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.admin-product-card.is-inactive {
+    background: #fafafa;
+    border-style: dashed;
+    border-color: #d0d5dd;
+}
+
+.admin-product-card.is-inactive .product-image img {
+    opacity: 0.65;
+    filter: grayscale(35%);
 }
 
 /* GAMBAR PRODUK */
@@ -398,6 +412,7 @@ body {
 /* INFORMASI PRODUK */
 
 .product-info {
+    flex: 1;
     padding: 12px 2px;
 }
 
@@ -432,26 +447,97 @@ body {
     color: #dc4b4b;
 }
 
+.product-status-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.product-status-badge.active {
+    background: #e8f7ed;
+    color: #218449;
+}
+
+.product-status-badge.inactive {
+    background: #fceaea;
+    color: #c43d3d;
+}
+
 /* TOMBOL AKSI PRODUK */
 
 .product-actions {
     display: flex;
-    gap: 7px;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.product-action-form {
+    flex: 1;
+    display: flex;
+    min-width: 0;
 }
 
 .product-actions button {
     flex: 1;
-    padding: 8px 5px;
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 6px;
     border-radius: 6px;
     border: 1px solid #ddd;
     background: #fff;
     color: #555;
     font-size: 11px;
+    font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    white-space: nowrap;
 }
 
-.product-actions button:hover {
+.product-actions button:hover:not(:disabled) {
     background: #f5f5f5;
+}
+
+.product-actions button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.product-actions .status-product-btn.deactivate {
+    background: #fff4e5;
+    border-color: #f6c88a;
+    color: #b45309;
+}
+
+.product-actions .status-product-btn.deactivate:hover {
+    background: #fde7c7;
+}
+
+.product-actions .status-product-btn.activate {
+    background: #e8f7ed;
+    border-color: #a7e0ba;
+    color: #15803d;
+}
+
+.product-actions .status-product-btn.activate:hover {
+    background: #d4f0dd;
+}
+
+.product-actions .remove-product-btn {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    color: #dc2626;
+}
+
+.product-actions .remove-product-btn:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
 }
 
 /* PRODUK TIDAK DITEMUKAN */
@@ -521,6 +607,15 @@ body {
 
     .product-image {
         height: 115px;
+    }
+
+    .product-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .product-actions .product-delete-form {
+        grid-column: 1 / -1;
     }
 }
 
