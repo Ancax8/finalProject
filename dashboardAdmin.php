@@ -6,6 +6,11 @@ wajibLogin([2]);
 // Koneksi database yang sama dengan Dashboard Super Admin.
 require_once __DIR__ . '/connect.php';
 
+if (empty($_SESSION['csrf_admin_produk'])) {
+    $_SESSION['csrf_admin_produk'] = bin2hex(random_bytes(32));
+}
+$csrfAdminProduk = $_SESSION['csrf_admin_produk'];
+
 // ==========================================
 // PROSES TAMBAH KATEGORI
 // ==========================================
@@ -246,6 +251,224 @@ if (isset($_POST['tambah'])) {
     exit;
 }
 
+// ==========================================
+// PROSES NONAKTIFKAN / AKTIFKAN PRODUK - ADMIN
+// ==========================================
+
+if (isset($_POST['ubah_status_barang'])) {
+    $idRoleSaatIni = (int) ($_SESSION['id_role'] ?? 0);
+    $token = (string) ($_POST['csrf_token'] ?? '');
+    $idBarang = (int) ($_POST['id_barang'] ?? 0);
+    $statusBaru = trim((string) ($_POST['status_baru'] ?? ''));
+
+    if (!in_array($idRoleSaatIni, [1, 2], true)) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Akses ditolak!",
+            "text" => "Anda tidak memiliki izin untuk mengubah status produk."
+        ];
+    } elseif (!hash_equals($_SESSION['csrf_admin_produk'], $token)) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Token keamanan tidak valid!",
+            "text" => "Silakan muat ulang halaman dan coba lagi."
+        ];
+    } elseif ($idBarang <= 0 || !in_array($statusBaru, ['aktif', 'nonaktif'], true)) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Data status produk tidak valid!"
+        ];
+    } else {
+        $cekProduk = $db->prepare("
+            SELECT id_barang
+            FROM barang
+            WHERE id_barang = ?
+            LIMIT 1
+        ");
+
+        if ($cekProduk) {
+            $cekProduk->bind_param("i", $idBarang);
+            $cekProduk->execute();
+            $produkAda = $cekProduk->get_result()->num_rows > 0;
+            $cekProduk->close();
+
+            if (!$produkAda) {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Produk tidak ditemukan!"
+                ];
+            } else {
+                $stmtStatus = $db->prepare("
+                    UPDATE barang
+                    SET status = ?
+                    WHERE id_barang = ?
+                ");
+
+                if ($stmtStatus) {
+                    $stmtStatus->bind_param("si", $statusBaru, $idBarang);
+
+                    if ($stmtStatus->execute()) {
+                        $_SESSION['toast'] = [
+                            "icon" => "success",
+                            "title" => $statusBaru === 'aktif'
+                                ? "Produk berhasil diaktifkan!"
+                                : "Produk berhasil dinonaktifkan!"
+                        ];
+                    } else {
+                        $_SESSION['toast'] = [
+                            "icon" => "error",
+                            "title" => "Status produk gagal diperbarui!"
+                        ];
+                    }
+
+                    $stmtStatus->close();
+                } else {
+                    $_SESSION['toast'] = [
+                        "icon" => "error",
+                        "title" => "Query perubahan status gagal diproses!"
+                    ];
+                }
+            }
+        } else {
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => "Gagal memeriksa data produk!"
+            ];
+        }
+    }
+
+    session_write_close();
+    header("Location: dashboardAdmin.php");
+    exit;
+}
+
+// ==========================================
+// PROSES HAPUS PRODUK PERMANEN - ADMIN
+// ==========================================
+
+if (isset($_POST['hapus_barang'])) {
+    $idRoleSaatIni = (int) ($_SESSION['id_role'] ?? 0);
+    $token = (string) ($_POST['csrf_token'] ?? '');
+    $idBarang = (int) ($_POST['id_barang'] ?? 0);
+
+    if (!in_array($idRoleSaatIni, [1, 2], true)) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Akses ditolak!",
+            "text" => "Anda tidak memiliki izin untuk menghapus produk."
+        ];
+    } elseif (!hash_equals($_SESSION['csrf_admin_produk'], $token)) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Token keamanan tidak valid!",
+            "text" => "Silakan muat ulang halaman dan coba lagi."
+        ];
+    } elseif ($idBarang <= 0) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "ID produk tidak valid!"
+        ];
+    } else {
+        $cekProduk = $db->prepare("
+            SELECT id_barang, gambar
+            FROM barang
+            WHERE id_barang = ?
+            LIMIT 1
+        ");
+
+        if ($cekProduk) {
+            $cekProduk->bind_param("i", $idBarang);
+            $cekProduk->execute();
+            $produkData = $cekProduk->get_result()->fetch_assoc();
+            $cekProduk->close();
+
+            if (!$produkData) {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Produk tidak ditemukan!"
+                ];
+            } else {
+                // Hapus produk dari tabel barang; riwayat transaksi tetap tersimpan
+                // melalui snapshot di detail_pesanan (id_barang menjadi NULL via ON DELETE SET NULL).
+                try {
+                    $hapusProduk = $db->prepare("
+                        DELETE FROM barang
+                        WHERE id_barang = ?
+                    ");
+
+                    if ($hapusProduk) {
+                        $hapusProduk->bind_param("i", $idBarang);
+
+                        if ($hapusProduk->execute() && $hapusProduk->affected_rows > 0) {
+                            // Hapus file gambar hanya setelah DELETE database berhasil
+                            // dan dipastikan tidak digunakan oleh produk lain.
+                            $namaGambar = basename(trim((string) ($produkData['gambar'] ?? '')));
+
+                            if ($namaGambar !== '') {
+                                $cekGambarLain = $db->prepare("
+                                    SELECT COUNT(*) AS total
+                                    FROM barang
+                                    WHERE gambar = ?
+                                ");
+
+                                if ($cekGambarLain) {
+                                    $cekGambarLain->bind_param("s", $namaGambar);
+                                    $cekGambarLain->execute();
+                                    $totalPakai = (int) ($cekGambarLain->get_result()->fetch_assoc()['total'] ?? 0);
+                                    $cekGambarLain->close();
+
+                                    if ($totalPakai === 0) {
+                                        $pathGambar = __DIR__ . "/asset/gambar/produk/" . $namaGambar;
+                                        if (is_file($pathGambar)) {
+                                            @unlink($pathGambar);
+                                        }
+                                    }
+                                }
+                            }
+
+                            $_SESSION['toast'] = [
+                                "icon" => "success",
+                                "title" => "Produk berhasil dihapus!",
+                                "text" => "Data produk dihapus permanen, sedangkan riwayat transaksi tetap tersimpan."
+                            ];
+                        } else {
+                            $_SESSION['toast'] = [
+                                "icon" => "error",
+                                "title" => "Produk gagal dihapus!"
+                            ];
+                        }
+
+                        $hapusProduk->close();
+                    } else {
+                        $_SESSION['toast'] = [
+                            "icon" => "error",
+                            "title" => "Query hapus produk gagal diproses!"
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    error_log("Hapus produk error: " . $e->getMessage());
+                    $_SESSION['toast'] = [
+                        "icon" => "error",
+                        "title" => "Produk gagal dihapus!",
+                        "text" => ((int) $e->getCode() === 1451)
+                            ? "Foreign key detail_pesanan masih memblokir penghapusan. Pastikan relasi id_barang sudah diubah menjadi ON DELETE SET NULL."
+                            : "Terjadi kesalahan saat menghapus produk."
+                    ];
+                }
+            }
+        } else {
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => "Gagal memeriksa data produk!"
+            ];
+        }
+    }
+
+    session_write_close();
+    header("Location: dashboardAdmin.php");
+    exit;
+}
+
 // Menghitung pesanan yang menunggu pembayaran atau verifikasi
 $dataTransaksi = $db->query("
     SELECT COUNT(*) AS total
@@ -317,6 +540,9 @@ $statistik = $hasilStatistik->fetch_assoc();
 $totalProduk = (int) ($statistik['total_produk'] ?? 0);
 $stokMenipis = (int) ($statistik['stok_menipis'] ?? 0);
 $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
+
+$toastMessage = $_SESSION['toast'] ?? null;
+unset($_SESSION['toast']);
 ?>
 
 <!DOCTYPE html>
@@ -625,7 +851,7 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                             $statusProduk = $item['status'] ?? 'aktif';
                             ?>
 
-                            <article class="admin-product-card"
+                            <article class="admin-product-card <?= $statusProduk === 'nonaktif' ? 'is-inactive' : '' ?>"
                                 data-name="<?= htmlspecialchars(function_exists('mb_strtolower') ? mb_strtolower($namaProduk, 'UTF-8') : strtolower($namaProduk), ENT_QUOTES, 'UTF-8') ?>"
                                 data-category="<?= htmlspecialchars($namaKategori, ENT_QUOTES, 'UTF-8') ?>"
                                 data-status="<?= htmlspecialchars($statusProduk, ENT_QUOTES, 'UTF-8') ?>">
@@ -660,7 +886,11 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                                         class="product-stock <?= $stokProduk === 0 ? 'stock-empty' : ($stokProduk <= 10 ? 'stock-low' : '') ?>">
                                         Stok: <?= number_format($stokProduk, 0, ',', '.') ?>
                                     </p>
-                                    <small>Status: <?= htmlspecialchars($statusProduk, ENT_QUOTES, 'UTF-8') ?></small>
+
+                                    <span
+                                        class="product-status-badge <?= $statusProduk === 'aktif' ? 'active' : 'inactive' ?>">
+                                        <?= $statusProduk === 'aktif' ? 'Aktif' : 'Nonaktif' ?>
+                                    </span>
                                 </div>
 
                                 <div class="product-actions">
@@ -670,11 +900,38 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
                                         Edit
                                     </button>
 
-                                    <button type="button" class="delete-product-btn" disabled
-                                        title="Fitur status produk akan diintegrasikan pada tahap berikutnya">
-                                        <i class="ph ph-eye-slash"></i>
-                                        <?= $statusProduk === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>
-                                    </button>
+                                    <form method="POST" action="dashboardAdmin.php"
+                                        class="product-action-form product-status-form"
+                                        data-product-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                        data-next-status="<?= $statusProduk === 'aktif' ? 'nonaktif' : 'aktif' ?>">
+                                        <input type="hidden" name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfAdminProduk, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="id_barang" value="<?= (int) $item['id_barang'] ?>">
+                                        <input type="hidden" name="status_baru"
+                                            value="<?= $statusProduk === 'aktif' ? 'nonaktif' : 'aktif' ?>">
+                                        <input type="hidden" name="ubah_status_barang" value="1">
+
+                                        <button type="submit"
+                                            class="status-product-btn <?= $statusProduk === 'aktif' ? 'deactivate' : 'activate' ?>">
+                                            <i
+                                                class="ph <?= $statusProduk === 'aktif' ? 'ph-eye-slash' : 'ph-eye' ?>"></i>
+                                            <?= $statusProduk === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="dashboardAdmin.php"
+                                        class="product-action-form product-delete-form"
+                                        data-product-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfAdminProduk, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="id_barang" value="<?= (int) $item['id_barang'] ?>">
+                                        <input type="hidden" name="hapus_barang" value="1">
+
+                                        <button type="submit" class="remove-product-btn">
+                                            <i class="ph ph-trash"></i>
+                                            Hapus
+                                        </button>
+                                    </form>
                                 </div>
 
                             </article>
@@ -770,8 +1027,26 @@ $stokHabis = (int) ($statistik['stok_habis'] ?? 0);
         </div>
     </div>
 
+    <script src="node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script src="asset/js/navbar.js"></script>
     <script src="asset/js/dashboardAdmin.js"></script>
+
+    <?php if ($toastMessage !== null): ?>
+        <script>
+            Swal.fire({
+                toast: true,
+                position: 'top',
+                icon: <?= json_encode($toastMessage['icon'] ?? 'info') ?>,
+                title: <?= json_encode($toastMessage['title'] ?? '') ?>,
+                <?php if (!empty($toastMessage['text'])): ?>
+                text: <?= json_encode($toastMessage['text']) ?>,
+                <?php endif; ?>
+                showConfirmButton: false,
+                timer: 3500,
+                timerProgressBar: true
+            });
+        </script>
+    <?php endif; ?>
 
 </body>
 
