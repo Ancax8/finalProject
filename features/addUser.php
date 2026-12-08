@@ -1,5 +1,5 @@
 <?php
-$dataRole = $db->query("SELECT * FROM Roles ORDER BY id_role ASC");
+$dataRole = $db->query("SELECT * FROM roles ORDER BY id_role ASC");
 ?>
 
 <div class="form-user">

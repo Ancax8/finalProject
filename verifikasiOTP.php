@@ -260,7 +260,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Simpan user setelah OTP valid
                 $insertUser = $db->prepare(
-                    "INSERT INTO Users
+                    "INSERT INTO users
                     (
                         id_role,
                         fullname,

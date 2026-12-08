@@ -57,8 +57,8 @@ if ($type === 'username') {
         exit;
     }
 
-    // Cek di tabel Users
-    $cekUser = $db->prepare("SELECT id_user FROM Users WHERE username = ? LIMIT 1");
+    // Cek di tabel users
+    $cekUser = $db->prepare("SELECT id_user FROM users WHERE username = ? LIMIT 1");
     if (!$cekUser) {
         http_response_code(500);
         echo json_encode([
@@ -144,8 +144,8 @@ if ($type === 'email') {
         exit;
     }
 
-    // Cek di tabel Users
-    $cekUser = $db->prepare("SELECT id_user FROM Users WHERE email = ? LIMIT 1");
+    // Cek di tabel users
+    $cekUser = $db->prepare("SELECT id_user FROM users WHERE email = ? LIMIT 1");
     if (!$cekUser) {
         http_response_code(500);
         echo json_encode([

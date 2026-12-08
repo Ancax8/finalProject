@@ -87,7 +87,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'create') {
         // ==========================================
 
         $cekUser = $db->prepare(
-            "SELECT username, email FROM Users
+            "SELECT username, email FROM users
              WHERE username = ? OR email = ?
              LIMIT 2"
         );
@@ -414,8 +414,8 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
         u.status,
         u.gambar,
         r.role_name
-     FROM Users u
-     INNER JOIN Roles r ON u.id_role = r.id_role
+     FROM users u
+     INNER JOIN roles r ON u.id_role = r.id_role
      WHERE u.username = ? OR u.email = ?
      LIMIT 1"
     );

@@ -39,7 +39,7 @@ $successData = (
 // Ambil data profil pengguna dari database
 $userStmt = $db->prepare("
     SELECT fullname, alamat
-    FROM Users
+    FROM users
     WHERE id_user = ?
     LIMIT 1
 ");
@@ -165,7 +165,7 @@ if (
 
         // Simpan alamat ke tabel users
         $saveStmt = $db->prepare("
-            UPDATE Users
+            UPDATE users
             SET alamat = ?
             WHERE id_user = ?
         ");
