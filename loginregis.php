@@ -1,178 +1,393 @@
 <?php
 
-// Pastikan session aktif
+require_once __DIR__ . '/connect.php';
+require_once __DIR__ . '/vendor/autoload.php';
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+
 // ==========================================
-// PROSES REGISTER
+// PROSES REGISTER DENGAN OTP EMAIL
 // ==========================================
 
 if (isset($_POST['action']) && $_POST['action'] === 'create') {
 
-    // Ambil dan bersihkan data
+    $mailBerhasil = false;
     $nama = trim($_POST['nma'] ?? '');
     $username = trim($_POST['nma3'] ?? '');
     $telephone = trim($_POST['tlp'] ?? '');
     $email = strtolower(trim($_POST['mail'] ?? ''));
     $password = $_POST['pw'] ?? '';
+    $confirmPassword = $_POST['pwd2'] ?? '';
 
-    // Validasi data kosong
-    if (
-        $nama === '' ||
-        $username === '' ||
-        $telephone === '' ||
-        $email === '' ||
-        $password === ''
-    ) {
-        $_SESSION['toast'] = [
-            "icon" => "error",
-            "title" => "Data Belum Lengkap!",
-            "text" => "Silakan lengkapi seluruh formulir pendaftaran."
-        ];
+    $registerErrors = [];
+    $panjangNama = function_exists('mb_strlen') ? mb_strlen($nama, 'UTF-8') : strlen($nama);
 
-        // Validasi email
+    // ==========================================
+    // VALIDASI DATA PER KOLOM
+    // ==========================================
+    if ($nama === '') {
+        $registerErrors['nma'] = 'Nama lengkap tidak boleh kosong.';
+    } elseif ($panjangNama < 3) {
+        $registerErrors['nma'] = 'Nama lengkap minimal 3 karakter.';
+    } elseif ($panjangNama > 100) {
+        $registerErrors['nma'] = 'Nama lengkap maksimal 100 karakter.';
+    }
+
+    if ($username === '') {
+        $registerErrors['nma3'] = 'Username tidak boleh kosong.';
+    } elseif (strlen($username) < 3) {
+        $registerErrors['nma3'] = 'Username minimal 3 karakter.';
+    } elseif (strlen($username) > 50) {
+        $registerErrors['nma3'] = 'Username maksimal 50 karakter.';
+    } elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $username)) {
+        $registerErrors['nma3'] = 'Username hanya boleh berisi huruf, angka, dan underscore (_).';
+    }
+
+    if ($telephone === '') {
+        $registerErrors['tlp'] = 'Nomor telepon tidak boleh kosong.';
+    } elseif (!preg_match('/^[0-9]+$/', $telephone)) {
+        $registerErrors['tlp'] = 'Nomor telepon hanya boleh berisi angka.';
+    } elseif (strlen($telephone) < 10 || strlen($telephone) > 15) {
+        $registerErrors['tlp'] = 'Nomor telepon harus terdiri dari 10 sampai 15 digit.';
+    }
+
+    if ($email === '') {
+        $registerErrors['mail'] = 'Email tidak boleh kosong.';
+    } elseif (strlen($email) > 100) {
+        $registerErrors['mail'] = 'Email maksimal 100 karakter.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $_SESSION['toast'] = [
-            "icon" => "error",
-            "title" => "Email Tidak Valid!",
-            "text" => "Silakan masukkan alamat email yang benar."
-        ];
+        $registerErrors['mail'] = 'Format email tidak valid.';
+    }
 
-        // Validasi nomor telepon
-    } elseif (!preg_match('/^[0-9]{10,15}$/', $telephone)) {
-        $_SESSION['toast'] = [
-            "icon" => "error",
-            "title" => "Nomor Telepon Tidak Valid!",
-            "text" => "Nomor telepon harus terdiri dari 10 sampai 15 digit."
-        ];
-
-        // Validasi password
+    if ($password === '') {
+        $registerErrors['pw'] = 'Password tidak boleh kosong.';
     } elseif (strlen($password) < 8) {
+        $registerErrors['pw'] = 'Password minimal 8 karakter.';
+    }
+
+    if ($confirmPassword === '') {
+        $registerErrors['pwd2'] = 'Konfirmasi password tidak boleh kosong.';
+    } elseif ($password !== $confirmPassword) {
+        $registerErrors['pwd2'] = 'Konfirmasi password tidak sesuai.';
+    }
+
+    if (!empty($registerErrors)) {
         $_SESSION['toast'] = [
             "icon" => "error",
-            "title" => "Password Terlalu Pendek!",
-            "text" => "Password harus memiliki minimal 8 karakter."
+            "title" => "Data Pendaftaran Tidak Valid!",
+            "text" => reset($registerErrors)
         ];
-
     } else {
 
         // ==========================================
-        // CEK USERNAME
+        // CEK USERNAME DAN EMAIL DI USERS
         // ==========================================
 
-        $cekUsername = $db->prepare(
-            "SELECT id_user FROM Users WHERE username = ? LIMIT 1"
+        $cekUser = $db->prepare(
+            "SELECT username, email FROM users
+             WHERE username = ? OR email = ?
+             LIMIT 2"
         );
 
-        $cekUsername->bind_param("s", $username);
-        $cekUsername->execute();
-        $hasilUsername = $cekUsername->get_result();
+        $cekUser->bind_param("ss", $username, $email);
+        $cekUser->execute();
 
-        // ==========================================
-        // CEK EMAIL
-        // ==========================================
+        $hasilUser = $cekUser->get_result();
+        while ($rowUser = $hasilUser->fetch_assoc()) {
+            if (strcasecmp((string) $rowUser['username'], $username) === 0) {
+                $registerErrors['nma3'] = 'Username sudah digunakan.';
+            }
+            if (strcasecmp((string) $rowUser['email'], $email) === 0) {
+                $registerErrors['mail'] = 'Email sudah digunakan.';
+            }
+        }
 
-        $cekEmail = $db->prepare(
-            "SELECT id_user FROM Users WHERE email = ? LIMIT 1"
-        );
-
-        $cekEmail->bind_param("s", $email);
-        $cekEmail->execute();
-        $hasilEmail = $cekEmail->get_result();
-
-        // ==========================================
-        // VALIDASI DUPLIKASI
-        // ==========================================
-
-        if ($hasilUsername->num_rows > 0 && $hasilEmail->num_rows > 0) {
+        if (!empty($registerErrors)) {
 
             $_SESSION['toast'] = [
                 "icon" => "error",
-                "title" => "Pendaftaran Gagal!",
-                "text" => "Username dan email sudah digunakan."
-            ];
-
-        } elseif ($hasilUsername->num_rows > 0) {
-
-            $_SESSION['toast'] = [
-                "icon" => "error",
-                "title" => "Username Sudah Digunakan!",
-                "text" => "Silakan gunakan username yang berbeda."
-            ];
-
-        } elseif ($hasilEmail->num_rows > 0) {
-
-            $_SESSION['toast'] = [
-                "icon" => "error",
-                "title" => "Email Sudah Terdaftar!",
-                "text" => "Silakan gunakan alamat email yang berbeda."
+                "title" => "Data Sudah Digunakan!",
+                "text" => reset($registerErrors)
             ];
 
         } else {
 
             // ==========================================
-            // HASH PASSWORD
+            // BERSIHKAN PENDING KEDALUWARSA & CEK REGISTRASI_PENDING
             // ==========================================
 
-            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            $waktuSekarang = date('Y-m-d H:i:s');
+            $hapusExpired = $db->prepare(
+                "DELETE FROM registrasi_pending
+                 WHERE otp_expires_at < ?"
+            );
+            if ($hapusExpired) {
+                $hapusExpired->bind_param("s", $waktuSekarang);
+                $hapusExpired->execute();
+                $hapusExpired->close();
+            }
 
-            // ==========================================
-            // SIMPAN DATA USER
-            // ==========================================
-
-            $insert = $db->prepare(
-                "INSERT INTO Users
-                (id_role, fullname, telephone, email, username, password)
-                VALUES (4, ?, ?, ?, ?, ?)"
+            $cekPending = $db->prepare(
+                "SELECT username, email FROM registrasi_pending
+                 WHERE username = ? OR email = ?
+                 LIMIT 2"
             );
 
-            $insert->bind_param(
-                "sssss",
-                $nama,
-                $telephone,
-                $email,
-                $username,
-                $passwordHash
-            );
+            $cekPending->bind_param("ss", $username, $email);
+            $cekPending->execute();
 
-            if ($insert->execute()) {
+            $hasilPending = $cekPending->get_result();
+            while ($rowPendingCek = $hasilPending->fetch_assoc()) {
+                if (strcasecmp((string) $rowPendingCek['username'], $username) === 0) {
+                    $registerErrors['nma3'] = 'Username sudah digunakan.';
+                }
+                if (strcasecmp((string) $rowPendingCek['email'], $email) === 0) {
+                    $registerErrors['mail'] = 'Email sudah digunakan.';
+                }
+            }
+
+            if (!empty($registerErrors)) {
 
                 $_SESSION['toast'] = [
-                    "icon" => "success",
-                    "title" => "Akun Berhasil Dibuat!",
-                    "text" => "Pendaftaran berhasil. Silakan login menggunakan akun kamu."
+                    "icon" => "error",
+                    "title" => "Pendaftaran Sedang Diproses!",
+                    "text" => "Username atau email sudah digunakan pada pendaftaran yang belum diverifikasi."
                 ];
 
             } else {
 
-                if ($insert->errno === 1062) {
-                    $_SESSION['toast'] = [
-                        "icon" => "error",
-                        "title" => "Data Sudah Digunakan!",
-                        "text" => "Username atau email sudah terdaftar."
-                    ];
-                } else {
-                    error_log("Register error: " . $insert->error);
+                // ==========================================
+                // BUAT OTP 6 DIGIT
+                // ==========================================
 
-                    $_SESSION['toast'] = [
-                        "icon" => "error",
-                        "title" => "Pendaftaran Gagal!",
-                        "text" => "Terjadi kesalahan saat menyimpan data."
-                    ];
+                $otp = (string) random_int(100000, 999999);
+
+                // Hash password dan OTP
+                $passwordHash = password_hash(
+                    $password,
+                    PASSWORD_DEFAULT
+                );
+
+                $otpHash = password_hash(
+                    $otp,
+                    PASSWORD_DEFAULT
+                );
+
+                // OTP berlaku 5 menit
+                $otpExpires = date(
+                    'Y-m-d H:i:s',
+                    time() + 300
+                );
+
+                $otpLastSent = date('Y-m-d H:i:s');
+
+                // ==========================================
+                // SIMPAN DATA SEMENTARA
+                // ==========================================
+
+                $insert = $db->prepare(
+                    "INSERT INTO registrasi_pending
+                    (
+                        fullname,
+                        telephone,
+                        email,
+                        username,
+                        password,
+                        otp_hash,
+                        otp_expires_at,
+                        otp_last_sent_at,
+                        otp_attempts
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)"
+                );
+
+                $insert->bind_param(
+                    "ssssssss",
+                    $nama,
+                    $telephone,
+                    $email,
+                    $username,
+                    $passwordHash,
+                    $otpHash,
+                    $otpExpires,
+                    $otpLastSent
+                );
+
+                if ($insert->execute()) {
+
+                    $idPending = (int) $db->insert_id;
+
+                    if ($idPending <= 0) {
+                        $cariPending = $db->prepare(
+                            "SELECT id_pending FROM registrasi_pending
+                             WHERE email = ?
+                             ORDER BY id_pending DESC
+                             LIMIT 1"
+                        );
+                        if ($cariPending) {
+                            $cariPending->bind_param("s", $email);
+                            $cariPending->execute();
+                            $rowPending = $cariPending->get_result()->fetch_assoc();
+                            $idPending = (int) ($rowPending['id_pending'] ?? 0);
+                            $cariPending->close();
+                        }
+                    }
+
+                    // ==========================================
+                    // KIRIM EMAIL OTP
+                    // ==========================================
+
+                    try {
+
+                        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+
+                        $mail->isSMTP();
+                        $mail->Host = 'smtp.gmail.com';
+                        $mail->SMTPAuth = true;
+                        $mail->Username = getenv('MAIL_USERNAME');
+                        $mail->Password = getenv('MAIL_APP_PASSWORD');
+                        $mail->SMTPSecure =
+                            \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+                        $mail->Port = 587;
+                        $mail->CharSet = 'UTF-8';
+
+                        if (!$mail->Username || !$mail->Password) {
+                            throw new Exception(
+                                'Konfigurasi email belum tersedia.'
+                            );
+                        }
+
+                        $mail->setFrom(
+                            $mail->Username,
+                            'Buana Supply'
+                        );
+
+                        $mail->addAddress($email, $nama);
+
+                        $mail->isHTML(true);
+                        $mail->Subject = 'Kode Verifikasi E-commerce ATK';
+
+                        $mail->Body = '
+                            <div style="font-family:Arial,sans-serif;">
+                                <h2>Verifikasi Email</h2>
+                                <p>Halo ' .
+                                htmlspecialchars($nama, ENT_QUOTES, 'UTF-8') .
+                                ',</p>
+                                <p>Gunakan kode OTP berikut untuk
+                                menyelesaikan pendaftaran akun kamu:</p>
+
+                                <h1 style="letter-spacing:8px;color:#102B5C;">'
+                                . $otp .
+                                '</h1>
+
+                                <p>Kode berlaku selama 5 menit.</p>
+                                <p>Jangan berikan kode ini kepada siapa pun.</p>
+                                <p>Salam,<br>Buana Supply</p>
+                            </div>
+                        ';
+
+                        $mail->AltBody =
+                            "Kode OTP kamu: $otp. Berlaku selama 5 menit.";
+
+                        $mail->send();
+
+                        $_SESSION['pending_id'] = $idPending;
+
+                        $_SESSION['toast'] = [
+                            "icon" => "success",
+                            "title" => "Kode OTP Terkirim!",
+                            "text" => "Silakan periksa email kamu untuk melakukan verifikasi."
+                        ];
+
+                        $mailBerhasil = true;
+
+                    } catch (\Throwable $e) {
+
+                        error_log("Gagal mengirim OTP: " . $e->getMessage());
+
+                        // Simpan pesan error sementara untuk debugging
+                        $pesanErrorEmail = $e->getMessage();
+
+                        $mailBerhasil = false;
+                    }
+
+                    // ==========================================
+                    // HAPUS DATA JIKA EMAIL GAGAL DIKIRIM
+                    // ==========================================
+
+                    if (!$mailBerhasil) {
+
+                        $hapus = $db->prepare(
+                            "DELETE FROM registrasi_pending
+                             WHERE id_pending = ?"
+                        );
+
+                        $hapus->bind_param("i", $idPending);
+                        $hapus->execute();
+                        $hapus->close();
+
+                        $_SESSION['toast'] = [
+                            "icon" => "error",
+                            "title" => "Email Gagal Dikirim!",
+                            "text" => "Penyebab: " . ($pesanErrorEmail ?? "Kesalahan tidak diketahui.")
+                        ];
+
+                    }
+
+                } else {
+
+                    if ($insert->errno === 1062) {
+                        $_SESSION['toast'] = [
+                            "icon" => "error",
+                            "title" => "Data Sudah Digunakan!",
+                            "text" => "Username atau email sedang diproses atau sudah terdaftar."
+                        ];
+                    } else {
+                        error_log(
+                            "Register pending error: " . $insert->error
+                        );
+
+                        $_SESSION['toast'] = [
+                            "icon" => "error",
+                            "title" => "Pendaftaran Gagal!",
+                            "text" => "Terjadi kesalahan saat menyimpan data."
+                        ];
+                    }
                 }
+
+                $insert->close();
             }
 
-            $insert->close();
+            $cekPending->close();
         }
 
-        $cekUsername->close();
-        $cekEmail->close();
+        $cekUser->close();
     }
 
-    $_SESSION['active_form'] = 'register';
+    // ==========================================
+    // REDIRECT
+    // ==========================================
 
+    if ($mailBerhasil === true && !empty($_SESSION['pending_id'])) {
+        unset($_SESSION['old_register'], $_SESSION['register_errors']);
+        session_write_close();
+        header("Location: verifikasiOTP.php");
+        exit;
+    }
+
+    // Simpan hanya input non-sensitif agar pengguna tidak perlu mengisi ulang
+    $_SESSION['old_register'] = [
+        'nma' => $nama,
+        'nma3' => $username,
+        'tlp' => $telephone,
+        'mail' => $email
+    ];
+    $_SESSION['register_errors'] = $registerErrors;
+    $_SESSION['active_form'] = 'register';
+    session_write_close();
     header("Location: form.php");
     exit;
 }
@@ -199,8 +414,8 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
         u.status,
         u.gambar,
         r.role_name
-     FROM Users u
-     INNER JOIN Roles r ON u.id_role = r.id_role
+     FROM users u
+     INNER JOIN roles r ON u.id_role = r.id_role
      WHERE u.username = ? OR u.email = ?
      LIMIT 1"
     );

@@ -1,4 +1,3 @@
-
 <?php
 
 // Memulai session
@@ -19,5 +18,3 @@ $db = new mysqli($servername, $username, $password, $dbname);
 if ($db->connect_error) {
     die("Koneksi gagal: " . $db->connect_error);
 }
-
-?>

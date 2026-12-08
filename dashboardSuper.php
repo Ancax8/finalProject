@@ -172,10 +172,10 @@ if (isset($_POST['ganti_role'])) {
 
         // Periksa akun yang akan diubah
         $cekUser = $db->prepare("
-            SELECT Users.id_user, Roles.role_name
-            FROM Users
-            INNER JOIN Roles ON Users.id_role = Roles.id_role
-            WHERE Users.id_user = ?
+            SELECT users.id_user, roles.role_name
+            FROM users
+            INNER JOIN roles ON users.id_role = roles.id_role
+            WHERE users.id_user = ?
         ");
 
         $cekUser->bind_param("i", $idUser);
@@ -186,7 +186,7 @@ if (isset($_POST['ganti_role'])) {
         // Periksa role tujuan
         $cekRole = $db->prepare("
             SELECT id_role, role_name
-            FROM Roles
+            FROM roles
             WHERE id_role = ?
         ");
 
@@ -219,7 +219,7 @@ if (isset($_POST['ganti_role'])) {
         } else {
 
             $stmt = $db->prepare("
-                UPDATE Users
+                UPDATE users
                 SET id_role = ?
                 WHERE id_user = ?
             ");
@@ -266,10 +266,10 @@ if (isset($_POST['hapus_pengguna'])) {
     } else {
 
         $cekUser = $db->prepare("
-            SELECT Users.id_user, Roles.role_name
-            FROM Users
-            INNER JOIN Roles ON Users.id_role = Roles.id_role
-            WHERE Users.id_user = ?
+            SELECT users.id_user, roles.role_name
+            FROM users
+            INNER JOIN roles ON users.id_role = roles.id_role
+            WHERE users.id_user = ?
         ");
 
         $cekUser->bind_param("i", $idUser);
@@ -298,7 +298,7 @@ if (isset($_POST['hapus_pengguna'])) {
                 $db->begin_transaction();
 
                 $stmt = $db->prepare("
-                    DELETE FROM Users
+                    DELETE FROM users
                     WHERE id_user = ?
                 ");
 
@@ -351,7 +351,7 @@ if (isset($_POST['hapus_role'])) {
     // Cari role User sebagai tujuan pemindahan
     $hasilUser = $db->query("
         SELECT id_role
-        FROM Roles
+        FROM roles
         WHERE LOWER(role_name) = 'user'
         LIMIT 1
     ");
@@ -361,7 +361,7 @@ if (isset($_POST['hapus_role'])) {
     // Cari role yang akan dihapus
     $cekRole = $db->prepare("
         SELECT id_role, role_name
-        FROM Roles
+        FROM roles
         WHERE id_role = ?
     ");
 
@@ -402,7 +402,7 @@ if (isset($_POST['hapus_role'])) {
 
             // Pindahkan semua akun ke role User
             $pindahkan = $db->prepare("
-                UPDATE Users
+                UPDATE users
                 SET id_role = ?
                 WHERE id_role = ?
             ");
@@ -415,7 +415,7 @@ if (isset($_POST['hapus_role'])) {
 
             // Hapus role setelah tidak digunakan
             $hapus = $db->prepare("
-                DELETE FROM Roles
+                DELETE FROM roles
                 WHERE id_role = ?
             ");
 
@@ -500,7 +500,7 @@ if (isset($_POST['tambah_user'])) {
 
     $cekRole = $db->prepare("
         SELECT id_role
-        FROM Roles
+        FROM roles
         WHERE id_role = ?
     ");
 
@@ -527,7 +527,7 @@ if (isset($_POST['tambah_user'])) {
 
     $cekUser = $db->prepare("
         SELECT email, username
-        FROM Users
+        FROM users
         WHERE email = ? OR username = ?
     ");
 
@@ -619,7 +619,7 @@ if (isset($_POST['tambah_user'])) {
     // --------------------------------------
 
     $stmt = $db->prepare("
-        INSERT INTO Users
+        INSERT INTO users
         (id_role, fullname, email, username, password, gambar)
         VALUES (?, ?, ?, ?, ?, ?)
     ");
@@ -1068,16 +1068,16 @@ if (!$dataKategoriKelola) {
 
 $dataPengguna = $db->query("
     SELECT
-        Users.id_user,
-        Users.fullname,
-        Users.email,
-        Users.username,
-        Users.id_role,
-        Roles.role_name
-    FROM Users
-    INNER JOIN Roles
-        ON Users.id_role = Roles.id_role
-    ORDER BY Roles.id_role ASC, Users.fullname ASC
+        users.id_user,
+        users.fullname,
+        users.email,
+        users.username,
+        users.id_role,
+        roles.role_name
+    FROM users
+    INNER JOIN roles
+        ON users.id_role = roles.id_role
+    ORDER BY roles.id_role ASC, users.fullname ASC
 ");
 
 
@@ -1088,16 +1088,16 @@ $dataPengguna = $db->query("
 
 $dataPengguna = $db->query("
     SELECT
-        Users.id_user,
-        Users.fullname,
-        Users.email,
-        Users.username,
-        Users.id_role,
-        Roles.role_name
-    FROM Users
-    INNER JOIN Roles
-        ON Users.id_role = Roles.id_role
-    ORDER BY Users.id_role ASC, Users.fullname ASC
+        users.id_user,
+        users.fullname,
+        users.email,
+        users.username,
+        users.id_role,
+        roles.role_name
+    FROM users
+    INNER JOIN roles
+        ON users.id_role = roles.id_role
+    ORDER BY users.id_role ASC, users.fullname ASC
 ");
 
 if (!$dataPengguna) {
@@ -1112,13 +1112,13 @@ if (!$dataPengguna) {
 
 $dataRoleKelola = $db->query("
     SELECT
-        Roles.id_role,
-        Roles.role_name,
-        COUNT(Users.id_user) AS jumlah_pengguna
-    FROM Roles
-    LEFT JOIN Users ON Users.id_role = Roles.id_role
-    GROUP BY Roles.id_role, Roles.role_name
-    ORDER BY Roles.id_role ASC
+        roles.id_role,
+        roles.role_name,
+        COUNT(users.id_user) AS jumlah_pengguna
+    FROM roles
+    LEFT JOIN users ON users.id_role = roles.id_role
+    GROUP BY roles.id_role, roles.role_name
+    ORDER BY roles.id_role ASC
 ");
 
 $daftarRole = [];
@@ -1133,7 +1133,7 @@ if ($dataRoleKelola) {
 // DATA RINGKAS DASHBOARD SUPER ADMIN
 // ==========================================
 $ringkasBarang = $db->query("SELECT COUNT(*) AS total FROM barang")->fetch_assoc()['total'] ?? 0;
-$ringkasPengguna = $db->query("SELECT COUNT(*) AS total FROM Users")->fetch_assoc()['total'] ?? 0;
+$ringkasPengguna = $db->query("SELECT COUNT(*) AS total FROM users")->fetch_assoc()['total'] ?? 0;
 $ringkasPesanan = 0;
 $cekTabelPesanan = $db->query("SHOW TABLES LIKE 'pesanan'");
 if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
