@@ -18,6 +18,15 @@ function kirimRespons($kode, $pesan)
     exit;
 }
 
+function catatWebhookMidtrans(string $event, array $context = []): void
+{
+    // Catat metadata diagnostik saja. Payload, signature, dan secret key tidak dicatat.
+    error_log('MIDTRANS_WEBHOOK ' . json_encode(
+        ['event' => $event] + $context,
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+    ));
+}
+
 // 1. Hanya menerima POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     kirimRespons(405, 'Method tidak diizinkan.');
@@ -56,11 +65,18 @@ $fraudStatus = strtolower(
 $transactionId = $notification['transaction_id'] ?? null;
 $paymentType = $notification['payment_type'] ?? null;
 
+catatWebhookMidtrans('received', [
+    'order_id' => substr($orderId, 0, 100),
+    'transaction_status' => substr($transactionStatus, 0, 40),
+    'status_code' => substr($statusCode, 0, 10),
+]);
+
 // 4. Validasi data wajib
 if (
     $orderId === '' ||
     $statusCode === '' ||
     $grossAmount === '' ||
+    $transactionStatus === '' ||
     $signatureKey === '' ||
     !is_numeric($grossAmount)
 ) {
@@ -77,6 +93,7 @@ $expectedSignature = hash(
 );
 
 if (!hash_equals($expectedSignature, $signatureKey)) {
+    catatWebhookMidtrans('rejected_signature', ['order_id' => substr($orderId, 0, 100)]);
     kirimRespons(403, 'Signature tidak valid.');
 }
 
@@ -110,14 +127,24 @@ if ($isPaid) {
 
     $statusBaru = 'gagal';
 
+} elseif ($transactionStatus === 'failure') {
+
+    $statusBaru = 'gagal';
+
 } elseif ($transactionStatus === 'cancel') {
 
     $statusBaru = 'dibatalkan';
 
 } else {
-
-    kirimRespons(200, 'Status transaksi belum perlu diproses.');
+    // Refund dan status lain dicatat untuk rekonsiliasi, tanpa dianggap pembayaran baru.
+    $statusBaru = null;
 }
+
+catatWebhookMidtrans('signature_valid', [
+    'order_id' => substr($orderId, 0, 100),
+    'transaction_status' => $transactionStatus,
+    'mapped_payment_status' => $statusBaru,
+]);
 
 try {
 
@@ -130,6 +157,7 @@ try {
             p.id_pesanan,
             p.jumlah_bayar,
             p.status_pembayaran,
+            p.status_transaksi_midtrans,
             p.order_id_midtrans,
             p.transaction_id,
             ps.total_harga,
@@ -155,8 +183,16 @@ try {
     $stmt->close();
 
     if (!$data) {
+        catatWebhookMidtrans('order_not_found', ['order_id' => substr($orderId, 0, 100)]);
         throw new Exception('Pesanan tidak ditemukan: ' . $orderId);
     }
+
+    catatWebhookMidtrans('order_matched', [
+        'order_id' => substr($orderId, 0, 100),
+        'id_pesanan' => (int) $data['id_pesanan'],
+        'payment_status_before' => $data['status_pembayaran'],
+        'order_status_before' => $data['status_pesanan'],
+    ]);
 
     // 9. Validasi nominal pembayaran
     $jumlahBayar = number_format(
@@ -184,6 +220,10 @@ try {
         $jumlahBayar !== $jumlahNotifikasi ||
         $totalPesanan !== $jumlahNotifikasi
     ) {
+        catatWebhookMidtrans('amount_mismatch', [
+            'order_id' => substr($orderId, 0, 100),
+            'id_pesanan' => (int) $data['id_pesanan'],
+        ]);
         throw new Exception('Nominal pembayaran tidak sesuai.');
     }
 
@@ -201,15 +241,17 @@ try {
                 UPDATE pembayaran
                 SET
                     transaction_id = COALESCE(?, transaction_id),
-                    payment_type = COALESCE(?, payment_type)
+                    payment_type = COALESCE(?, payment_type),
+                    status_transaksi_midtrans = ?
                 WHERE id_pesanan = ?
                   AND status_pembayaran = 'pending'
             ");
 
             $stmt->bind_param(
-                'ssi',
+                'sssi',
                 $transactionId,
                 $paymentType,
+                $transactionStatus,
                 $idPesanan
             );
 
@@ -217,10 +259,22 @@ try {
                 throw new Exception($stmt->error);
             }
 
+            $affectedRows = $stmt->affected_rows;
+
             $stmt->close();
+            catatWebhookMidtrans('pending_saved', [
+                'order_id' => substr($orderId, 0, 100),
+                'id_pesanan' => $idPesanan,
+                'affected_rows' => $affectedRows,
+            ]);
         }
 
         $db->commit();
+        catatWebhookMidtrans('committed', [
+            'order_id' => substr($orderId, 0, 100),
+            'payment_status' => $statusLama,
+            'order_status' => $data['status_pesanan'],
+        ]);
 
         kirimRespons(200, 'Notifikasi pending diterima.');
     }
@@ -236,21 +290,25 @@ try {
                 status_pembayaran = 'berhasil',
                 transaction_id = COALESCE(?, transaction_id),
                 payment_type = COALESCE(?, payment_type),
+                status_transaksi_midtrans = ?,
                 paid_at = COALESCE(paid_at, NOW()),
                 tanggal_pembayaran = COALESCE(tanggal_pembayaran, NOW())
             WHERE id_pesanan = ?
         ");
 
         $stmt->bind_param(
-            'ssi',
+            'sssi',
             $transactionId,
             $paymentType,
+            $transactionStatus,
             $idPesanan
         );
 
         if (!$stmt->execute()) {
             throw new Exception($stmt->error);
         }
+
+        $paymentAffectedRows = $stmt->affected_rows;
 
         $stmt->close();
 
@@ -271,7 +329,16 @@ try {
                 throw new Exception($stmt->error);
             }
 
+            $orderAffectedRows = $stmt->affected_rows;
+
             $stmt->close();
+
+            catatWebhookMidtrans('order_status_update', [
+                'order_id' => substr($orderId, 0, 100),
+                'id_pesanan' => $idPesanan,
+                'new_status' => $orderAffectedRows === 1 ? 'diproses' : $data['status_pesanan'],
+                'affected_rows' => $orderAffectedRows,
+            ]);
 
         } else {
 
@@ -283,6 +350,13 @@ try {
                 ' sudah dikembalikan stoknya. Perlu pemeriksaan manual.'
             );
         }
+
+        catatWebhookMidtrans('payment_status_update', [
+            'order_id' => substr($orderId, 0, 100),
+            'id_pesanan' => $idPesanan,
+            'new_status' => 'berhasil',
+            'affected_rows' => $paymentAffectedRows,
+        ]);
 
         // Catat pemasukan satu kali.
         // UNIQUE pada id_pesanan mencegah pemasukan ganda.
@@ -325,6 +399,68 @@ try {
 
     } else {
 
+        // Simpan status gateway terbaru (termasuk refund) untuk rekonsiliasi.
+        // Status internal pembayaran/pesanan tidak dinaikkan atau diturunkan di sini.
+        $isRefundStatus = in_array($transactionStatus, ['refund', 'partial_refund'], true);
+
+        if ($statusBaru === null || $statusLama !== 'pending') {
+
+            // Callback gagal/menunggu yang datang setelah pembayaran diproses adalah callback lama.
+            // Jangan timpa status gateway yang lebih baru, kecuali notifikasi refund yang perlu ditinjau.
+            if ($statusLama !== 'pending' && !$isRefundStatus) {
+                catatWebhookMidtrans('stale_notification_ignored', [
+                    'order_id' => substr($orderId, 0, 100),
+                    'id_pesanan' => $idPesanan,
+                    'transaction_status' => $transactionStatus,
+                    'payment_status' => $statusLama,
+                    'order_status' => $data['status_pesanan'],
+                ]);
+
+                $db->commit();
+                kirimRespons(200, 'Notifikasi lama diabaikan karena status sudah diproses.');
+            }
+
+            $stmt = $db->prepare("
+                UPDATE pembayaran
+                SET
+                    status_transaksi_midtrans = ?,
+                    transaction_id = COALESCE(?, transaction_id),
+                    payment_type = COALESCE(?, payment_type)
+                WHERE id_pesanan = ?
+            ");
+
+            $stmt->bind_param(
+                'sssi',
+                $transactionStatus,
+                $transactionId,
+                $paymentType,
+                $idPesanan
+            );
+
+            if (!$stmt->execute()) {
+                throw new Exception($stmt->error);
+            }
+
+            $metadataAffectedRows = $stmt->affected_rows;
+            $stmt->close();
+
+            $event = $isRefundStatus
+                ? 'refund_recorded_manual_review'
+                : 'status_recorded_without_order_transition';
+
+            catatWebhookMidtrans($event, [
+                'order_id' => substr($orderId, 0, 100),
+                'id_pesanan' => $idPesanan,
+                'transaction_status' => $transactionStatus,
+                'payment_status_unchanged' => $statusLama,
+                'order_status_unchanged' => $data['status_pesanan'],
+                'affected_rows' => $metadataAffectedRows,
+            ]);
+
+            $db->commit();
+            kirimRespons(200, 'Status transaksi Midtrans dicatat.');
+        }
+
         // 12. Pembayaran expire, deny, atau cancel
 
         // Hanya proses jika status sebelumnya masih pending.
@@ -341,14 +477,17 @@ try {
 
         $stmt = $db->prepare("
             UPDATE pembayaran
-            SET status_pembayaran = ?
+            SET
+                status_pembayaran = ?,
+                status_transaksi_midtrans = ?
             WHERE id_pesanan = ?
               AND status_pembayaran = 'pending'
         ");
 
         $stmt->bind_param(
-            'si',
+            'ssi',
             $statusBaru,
+            $transactionStatus,
             $idPesanan
         );
 
@@ -431,6 +570,12 @@ try {
     // 14. Simpan seluruh perubahan database
     $db->commit();
 
+    catatWebhookMidtrans('committed', [
+        'order_id' => substr($orderId, 0, 100),
+        'payment_status' => $statusBaru,
+        'id_pesanan' => $idPesanan,
+    ]);
+
     kirimRespons(200, 'Notifikasi berhasil diproses.');
 
 } catch (Throwable $e) {
@@ -445,10 +590,11 @@ try {
         );
     }
 
-    error_log(
-        'Midtrans webhook error: ' .
-        $e->getMessage()
-    );
+    catatWebhookMidtrans('processing_error', [
+        'order_id' => substr($orderId, 0, 100),
+        'error_type' => get_class($e),
+        'error' => $e->getMessage(),
+    ]);
 
     kirimRespons(
         500,

@@ -4,6 +4,165 @@ wajibLogin([4]);
 
 require_once __DIR__ . '/../connect.php';
 
+function kategoriFilterUser(mysqli $db, $rawCategory)
+{
+    if ($rawCategory === null || $rawCategory === '' || $rawCategory === 'all') {
+        return 0;
+    }
+    if (!is_string($rawCategory) || !ctype_digit($rawCategory) || (int) $rawCategory < 1) {
+        return false;
+    }
+
+    $idKategori = (int) $rawCategory;
+    $stmt = $db->prepare("SELECT id_kategori FROM kategori WHERE id_kategori = ? AND status = 'aktif' LIMIT 1");
+    if (!$stmt) {
+        throw new RuntimeException('Category validation failed.');
+    }
+    $stmt->bind_param('i', $idKategori);
+    $stmt->execute();
+    $valid = $stmt->get_result()->num_rows > 0;
+    $stmt->close();
+
+    return $valid ? $idKategori : false;
+}
+
+function ambilProdukFilterUser(mysqli $db, int $idKategori, string $kataKunci, int $limit = 0): array
+{
+    $sql = "SELECT b.id_barang, b.id_kategori, b.barang, b.gambar, b.harga, b.jumlah,
+                   k.nama_kategori
+            FROM barang b
+            LEFT JOIN kategori k ON k.id_kategori = b.id_kategori
+            WHERE b.status = 'aktif'";
+    if ($idKategori > 0) {
+        $sql .= ' AND b.id_kategori = ?';
+    }
+    if ($kataKunci !== '') {
+        $sql .= ' AND b.barang LIKE ?';
+    }
+    $sql .= ' ORDER BY b.id_barang DESC';
+    if ($limit > 0) {
+        $sql .= ' LIMIT ' . (int) $limit;
+    }
+
+    $stmt = $db->prepare($sql);
+    if (!$stmt) {
+        throw new RuntimeException('Product query preparation failed.');
+    }
+
+    if ($idKategori > 0 && $kataKunci !== '') {
+        $pola = '%' . $kataKunci . '%';
+        $stmt->bind_param('is', $idKategori, $pola);
+    } elseif ($idKategori > 0) {
+        $stmt->bind_param('i', $idKategori);
+    } elseif ($kataKunci !== '') {
+        $pola = '%' . $kataKunci . '%';
+        $stmt->bind_param('s', $pola);
+    }
+
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $products = [];
+    while ($row = $result->fetch_assoc()) {
+        $products[] = [
+            'id' => (int) $row['id_barang'],
+            'category_id' => (int) ($row['id_kategori'] ?? 0),
+            'nama' => (string) $row['barang'],
+            'kategori' => (string) ($row['nama_kategori'] ?? 'Tanpa Kategori'),
+            'gambar' => !empty($row['gambar'])
+                ? '../asset/gambar/produk/' . rawurlencode(basename($row['gambar']))
+                : '../asset/gambar/bahan/profile.png',
+            'harga' => (float) $row['harga'],
+            'stok' => (int) $row['jumlah'],
+        ];
+    }
+    $stmt->close();
+    return $products;
+}
+
+// Dropdown pencarian navbar mengikuti kategori aktif yang sama dengan katalog.
+if (isset($_GET['search_products'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    $rawKeyword = is_string($_GET['search_products']) ? trim($_GET['search_products']) : '';
+    $keyword = function_exists('mb_substr') ? mb_substr($rawKeyword, 0, 100, 'UTF-8') : substr($rawKeyword, 0, 100);
+    try {
+        $categoryId = kategoriFilterUser($db, $_GET['category_id'] ?? 'all');
+        if ($categoryId === false) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Kategori tidak valid.']);
+            exit;
+        }
+        $products = $keyword === '' ? [] : ambilProdukFilterUser($db, $categoryId, $keyword, 15);
+        echo json_encode($products, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $error) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Pencarian produk gagal diproses.']);
+    }
+    exit;
+}
+
+// Katalog produk untuk filter kategori dan pencarian yang berjalan bersamaan.
+if (isset($_GET['filter_products'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    $rawKeyword = is_string($_GET['keyword'] ?? null) ? trim($_GET['keyword']) : '';
+    $keyword = function_exists('mb_substr') ? mb_substr($rawKeyword, 0, 100, 'UTF-8') : substr($rawKeyword, 0, 100);
+    try {
+        $categoryId = kategoriFilterUser($db, $_GET['category_id'] ?? 'all');
+        if ($categoryId === false) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Kategori tidak valid.']);
+            exit;
+        }
+        $products = ambilProdukFilterUser($db, $categoryId, $keyword);
+        echo json_encode($products, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $error) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Daftar produk gagal dimuat.']);
+    }
+    exit;
+}
+
+// Detail produk diminta ulang berdasarkan ID agar modal selalu memakai data produk yang dipilih.
+if (isset($_GET['detail_produk'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    $idProduk = filter_input(INPUT_GET, 'detail_produk', FILTER_VALIDATE_INT);
+
+    if (!$idProduk || $idProduk < 1) {
+        http_response_code(400);
+        echo json_encode(['error' => 'ID produk tidak valid.']);
+        exit;
+    }
+
+    $stmtDetail = $db->prepare("SELECT id_barang, barang, gambar, harga, deskripsi, jumlah FROM barang WHERE id_barang = ? AND status = 'aktif' LIMIT 1");
+    if (!$stmtDetail) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Detail produk gagal dimuat.']);
+        exit;
+    }
+
+    $stmtDetail->bind_param('i', $idProduk);
+    $stmtDetail->execute();
+    $hasilDetail = $stmtDetail->get_result()->fetch_assoc();
+    $stmtDetail->close();
+
+    if (!$hasilDetail) {
+        http_response_code(404);
+        echo json_encode(['error' => 'Produk tidak ditemukan.']);
+        exit;
+    }
+
+    echo json_encode([
+        'id' => (int) $hasilDetail['id_barang'],
+        'nama' => (string) $hasilDetail['barang'],
+        'gambar' => !empty($hasilDetail['gambar'])
+            ? '../asset/gambar/produk/' . rawurlencode(basename($hasilDetail['gambar']))
+            : '../asset/gambar/bahan/profile.png',
+        'harga' => (float) $hasilDetail['harga'],
+        'deskripsi' => (string) ($hasilDetail['deskripsi'] ?? ''),
+        'stok' => (int) $hasilDetail['jumlah'],
+    ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 // Ambil produk yang masih aktif
 $dataProduk = $db->query("
     SELECT
@@ -76,8 +235,8 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
     <title>Dashboard User | E-commerce ATK</title>
 
     <!-- CSS Dashboard User -->
-    <link rel="stylesheet" href="../asset/css/navbar.css?v=4">
-    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=4">
+    <link rel="stylesheet" href="../asset/css/navbar.css?v=5">
+    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=5">
 
     <style>
         /* Banner carousel: reset gaya .banner lama agar tidak ikut membesarkan area */
@@ -352,7 +511,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
                 <div class="category-list">
 
-                    <button class="category-btn active" data-category="Semua" data-id="Semua" data-en="All">
+                    <button class="category-btn active" data-category="Semua" data-category-id="all" data-id="Semua" data-en="All">
                         Semua
                     </button>
 
@@ -360,6 +519,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
                         <button class="category-btn"
                             data-category="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-category-id="<?= (int) $kategori['id_kategori'] ?>"
                             data-id="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>"
                             data-en="<?= htmlspecialchars($kategori['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>">
 
@@ -373,6 +533,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
             </section>
 
             <!-- DAFTAR PRODUK -->
+            <div class="product-filter-status" id="productFilterStatus" role="status" hidden></div>
             <div class="product-list">
 
                 <?php if ($dataProduk->num_rows > 0): ?>
@@ -392,7 +553,11 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
                         <div class="product-card" data-id="<?= (int) $item['id_barang'] ?>"
                             data-name="<?= htmlspecialchars(mb_strtolower($namaProduk), ENT_QUOTES, 'UTF-8') ?>"
-                            data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>">
+                            data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
+                            data-category-id="<?= (int) ($item['id_kategori'] ?? 0) ?>"
+                            data-product-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
+                            data-price="<?= $hargaProduk ?>" data-stock="<?= $stokProduk ?>"
+                            data-image="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>">
 
                             <!-- FAVORIT -->
                             <button class="favorite-btn" type="button" data-id="<?= (int) $item['id_barang'] ?>"
@@ -478,6 +643,23 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
             </div>
 
+        </div>
+
+        <!-- MODAL DETAIL PRODUK -->
+        <div class="product-detail-overlay" id="productDetailModal" aria-hidden="true">
+            <section class="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="productDetailName">
+                <button class="product-detail-close" id="closeProductDetail" type="button" aria-label="Tutup detail produk">&times;</button>
+                <div class="product-detail-image-wrap">
+                    <img id="productDetailImage" src="" alt="">
+                </div>
+                <div class="product-detail-content">
+                    <p class="product-detail-label">Detail Produk</p>
+                    <h2 id="productDetailName"></h2>
+                    <strong class="product-detail-price" id="productDetailPrice"></strong>
+                    <p class="product-detail-stock" id="productDetailStock"></p>
+                    <div class="product-detail-description" id="productDetailDescription"></div>
+                </div>
+            </section>
         </div>
 
     </main>
@@ -595,8 +777,8 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
         })();
     </script>
 
-    <script src="../asset/js/dashboardUser.js"></script>
-    <script src="../asset/js/navbar.js"></script>
+    <script src="../asset/js/dashboardUser.js?v=5"></script>
+    <script src="../asset/js/navbar.js?v=5"></script>
 
 </body>
 

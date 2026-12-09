@@ -156,9 +156,6 @@ $navbarRole = 'akuntan';
                 <a class="back-link" href="../dashboardAkuntan.php">
                     <i class="ph ph-arrow-left"></i> Dashboard
                 </a>
-                <button class="print-button" type="button" id="btnCetakLaporan">
-                    <i class="ph ph-printer"></i> Cetak Laporan
-                </button>
             </div>
         </div>
 

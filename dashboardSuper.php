@@ -118,33 +118,43 @@ if (isset($_POST['ubah_status_kategori'])) {
 // ==========================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ubah_status'])) {
     $idPesanan = (int) ($_POST['id_pesanan'] ?? 0);
-    $statusBaru = $_POST['status_pesanan'] ?? '';
+    $statusBaru = is_string($_POST['status_pesanan'] ?? null) ? $_POST['status_pesanan'] : '';
+    $transisiDiizinkan = ['diproses' => 'dikirim', 'dikirim' => 'selesai'];
+    $berhasil = false;
 
-    $daftarStatusPesanan = [
-        'menunggu_pembayaran',
-        'menunggu_verifikasi',
-        'diproses',
-        'dikirim',
-        'selesai',
-        'dibatalkan'
-    ];
+    try {
+        if ($idPesanan <= 0) throw new RuntimeException('Invalid order ID.');
+        $db->begin_transaction();
+        $stmtStatus = $db->prepare('SELECT p.status_pesanan, pb.status_pembayaran FROM pesanan p INNER JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan WHERE p.id_pesanan = ? FOR UPDATE');
+        $stmtStatus->bind_param('i', $idPesanan);
+        $stmtStatus->execute();
+        $pesananSaatIni = $stmtStatus->get_result()->fetch_assoc();
+        $stmtStatus->close();
 
-    if ($idPesanan > 0 && in_array($statusBaru, $daftarStatusPesanan, true)) {
-        $stmtStatus = $db->prepare("UPDATE pesanan SET status_pesanan = ? WHERE id_pesanan = ?");
-        if ($stmtStatus) {
-            $stmtStatus->bind_param("si", $statusBaru, $idPesanan);
-            if ($stmtStatus->execute() && $stmtStatus->affected_rows >= 0) {
-                $_SESSION['toast'] = ["icon" => "success", "title" => "Status pesanan berhasil diperbarui!"];
-            } else {
-                $_SESSION['toast'] = ["icon" => "error", "title" => "Gagal memperbarui status pesanan!"];
-            }
-            $stmtStatus->close();
-        } else {
-            $_SESSION['toast'] = ["icon" => "error", "title" => "Query perubahan status gagal diproses!"];
+        $statusSaatIni = (string) ($pesananSaatIni['status_pesanan'] ?? '');
+        if (
+            !$pesananSaatIni ||
+            $pesananSaatIni['status_pembayaran'] !== 'berhasil' ||
+            ($transisiDiizinkan[$statusSaatIni] ?? null) !== $statusBaru
+        ) {
+            throw new RuntimeException('Invalid order transition.');
         }
-    } else {
-        $_SESSION['toast'] = ["icon" => "error", "title" => "Data status pesanan tidak valid!"];
+
+        $stmtStatus = $db->prepare('UPDATE pesanan SET status_pesanan = ? WHERE id_pesanan = ? AND status_pesanan = ?');
+        $stmtStatus->bind_param('sis', $statusBaru, $idPesanan, $statusSaatIni);
+        $stmtStatus->execute();
+        $updated = $stmtStatus->affected_rows === 1;
+        $stmtStatus->close();
+        if (!$updated) throw new RuntimeException('Order status update failed.');
+        $db->commit();
+        $berhasil = true;
+    } catch (Throwable $e) {
+        try { $db->rollback(); } catch (Throwable $ignored) {}
     }
+
+    $_SESSION['toast'] = $berhasil
+        ? ["icon" => "success", "title" => "Status pesanan berhasil diperbarui!"]
+        : ["icon" => "error", "title" => "Transisi status tidak valid atau gagal disimpan!"];
 
     header("Location: dashboardSuper.php?fitur=transaksi#panel-transaksi");
     exit;
@@ -1172,7 +1182,7 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
         $errorTransaksi = 'Gagal mengambil data transaksi: ' . $db->error;
     }
 
-    $hasilMenunggu = $db->query("SELECT COUNT(*) AS total FROM pesanan WHERE status_pesanan IN ('menunggu_pembayaran', 'menunggu_verifikasi')");
+    $hasilMenunggu = $db->query("SELECT COUNT(*) AS total FROM pesanan WHERE status_pesanan = 'diproses'");
     if ($hasilMenunggu) {
         $jumlahPesananMenunggu = (int) ($hasilMenunggu->fetch_assoc()['total'] ?? 0);
     }
@@ -2004,9 +2014,9 @@ if (!function_exists('labelStatusTransaksi')) {
                 <div class="super-transaction-wrap">
                     <section class="super-transaction-stat">
                         <article class="super-transaction-stat-card">
-                            <span>Pesanan Menunggu</span>
+                            <span>Perlu Dikirim</span>
                             <h3><?= (int) $jumlahPesananMenunggu ?></h3>
-                            <p class="super-transaction-muted">Menunggu pembayaran atau verifikasi</p>
+                            <p class="super-transaction-muted">Pembayaran berhasil dan menunggu pengiriman</p>
                         </article>
                         <article class="super-transaction-stat-card">
                             <span>Total Transaksi</span>
@@ -2092,21 +2102,20 @@ if (!function_exists('labelStatusTransaksi')) {
                                             $stmtDetailSuper->close(); ?>
                                     </details>
 
+                                    <?php
+                                    $statusTransisiSuper = [
+                                        'diproses' => 'dikirim',
+                                        'dikirim' => 'selesai'
+                                    ][$pesananSuper['status_pesanan'] ?? ''] ?? null;
+                                    ?>
+                                    <?php if ($statusTransisiSuper !== null): ?>
                                     <form method="POST" action="dashboardSuper.php?fitur=transaksi#panel-transaksi"
                                         class="super-transaction-form">
                                         <input type="hidden" name="id_pesanan" value="<?= (int) $pesananSuper['id_pesanan'] ?>">
-                                        <label for="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>">Ubah Status
-                                            Pesanan</label>
-                                        <select name="status_pesanan"
-                                            id="status-pesanan-<?= (int) $pesananSuper['id_pesanan'] ?>" required>
-                                            <?php foreach (['menunggu_pembayaran', 'menunggu_verifikasi', 'diproses', 'dikirim', 'selesai', 'dibatalkan'] as $statusSuper): ?>
-                                                <option value="<?= $statusSuper ?>" <?= ($pesananSuper['status_pesanan'] ?? '') === $statusSuper ? 'selected' : '' ?>>
-                                                    <?= htmlspecialchars(labelStatusTransaksi($statusSuper)) ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <button type="submit" name="ubah_status">Simpan Status</button>
+                                        <input type="hidden" name="status_pesanan" value="<?= htmlspecialchars($statusTransisiSuper) ?>">
+                                        <button type="submit" name="ubah_status">Tandai <?= htmlspecialchars(labelStatusTransaksi($statusTransisiSuper)) ?></button>
                                     </form>
+                                    <?php endif; ?>
                                 </article>
                             <?php endwhile; ?>
                         <?php else: ?>

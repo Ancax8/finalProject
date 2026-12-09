@@ -26,7 +26,6 @@ function rupiah($value): string
 // Label status pesanan
 $statusLabels = [
     'menunggu_pembayaran' => 'Menunggu Pembayaran',
-    'menunggu_verifikasi' => 'Menunggu Verifikasi',
     'diproses' => 'Sedang Diproses',
     'dikirim' => 'Sedang Dikirim',
     'selesai' => 'Selesai',
@@ -65,7 +64,7 @@ $result = $stmt->get_result();
 $orders = [];
 
 $totalPesanan = 0;
-$totalMenunggu = 0;
+$totalDalamProses = 0;
 $totalSelesai = 0;
 
 while ($order = $result->fetch_assoc()) {
@@ -107,13 +106,8 @@ while ($order = $result->fetch_assoc()) {
 
     $totalPesanan++;
 
-    if (
-        in_array($order['status_pesanan'], [
-            'menunggu_pembayaran',
-            'menunggu_verifikasi'
-        ], true)
-    ) {
-        $totalMenunggu++;
+    if (in_array($order['status_pesanan'], ['diproses', 'dikirim'], true)) {
+        $totalDalamProses++;
     }
 
     if ($order['status_pesanan'] === 'selesai') {
@@ -176,7 +170,7 @@ $stmt->close();
                 <div class="summary-icon orange">⏳</div>
                 <div>
                     <span>Dalam Proses</span>
-                    <h2><?= $totalMenunggu ?></h2>
+                    <h2><?= $totalDalamProses ?></h2>
                 </div>
             </div>
 
@@ -252,13 +246,14 @@ $stmt->close();
                         );
 
                         $paymentLabels = [
-                            'menunggu_pembayaran' => 'Belum Dibayar',
-                            'menunggu_verifikasi' => 'Menunggu Verifikasi',
-                            'diterima' => 'Pembayaran Diterima',
-                            'ditolak' => 'Pembayaran Ditolak'
+                            'pending' => 'Belum Dibayar',
+                            'berhasil' => 'Pembayaran Berhasil',
+                            'kedaluwarsa' => 'Kedaluwarsa',
+                            'gagal' => 'Gagal',
+                            'dibatalkan' => 'Dibatalkan'
                         ];
 
-                        $paymentStatus = $order['status_pembayaran'] ?? 'menunggu_pembayaran';
+                        $paymentStatus = $order['status_pembayaran'] ?? 'pending';
 
                         $paymentLabel = $paymentLabels[$paymentStatus] ?? $paymentStatus;
                         ?>

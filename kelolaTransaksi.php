@@ -9,78 +9,45 @@ require_once __DIR__ . '/connect.php';
 $success = '';
 $error = '';
 
-// Proses perubahan status pesanan dan pencatatan pemasukan
+// Admin/Super Admin hanya boleh memajukan pesanan sesuai transisi yang diizinkan.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ubah_status'])) {
     $idPesanan = (int) ($_POST['id_pesanan'] ?? 0);
-    $statusBaru = $_POST['status_pesanan'] ?? '';
+    $statusBaru = is_string($_POST['status_pesanan'] ?? null) ? $_POST['status_pesanan'] : '';
+    $transisiDiizinkan = ['diproses' => 'dikirim', 'dikirim' => 'selesai'];
 
-    $daftarStatus = [
-        'menunggu_pembayaran',
-        'menunggu_verifikasi',
-        'diproses',
-        'dikirim',
-        'selesai',
-        'dibatalkan'
-    ];
-
-    if ($idPesanan <= 0 || !in_array($statusBaru, $daftarStatus, true)) {
-        $error = "Data perubahan status tidak valid.";
-    } else {
-        try {
-            $db->begin_transaction();
-
-            $stmt = $db->prepare("
-                UPDATE pesanan
-                SET status_pesanan = ?
-                WHERE id_pesanan = ?
-            ");
-
-            if (!$stmt) {
-                throw new Exception("Gagal menyiapkan perubahan status: " . $db->error);
-            }
-
-            $stmt->bind_param("si", $statusBaru, $idPesanan);
-
-            if (!$stmt->execute()) {
-                throw new Exception("Gagal memperbarui status pesanan: " . $stmt->error);
-            }
-            $stmt->close();
-
-            // Pemasukan hanya dicatat ketika status pesanan menjadi selesai.
-            // INSERT IGNORE + UNIQUE id_pesanan mencegah pemasukan ganda.
-            if ($statusBaru === 'selesai') {
-                $stmtPemasukan = $db->prepare("
-                    INSERT IGNORE INTO transaksi_keuangan
-                        (id_pesanan, jenis_transaksi, kategori, keterangan, jumlah)
-                    SELECT
-                        id_pesanan,
-                        'pemasukan',
-                        'Penjualan',
-                        CONCAT('Pemasukan dari pesanan ', kode_pesanan),
-                        total_harga
-                    FROM pesanan
-                    WHERE id_pesanan = ?
-                      AND status_pesanan = 'selesai'
-                ");
-
-                if (!$stmtPemasukan) {
-                    throw new Exception("Gagal menyiapkan pencatatan pemasukan: " . $db->error);
-                }
-
-                $stmtPemasukan->bind_param("i", $idPesanan);
-
-                if (!$stmtPemasukan->execute()) {
-                    throw new Exception("Gagal mencatat pemasukan: " . $stmtPemasukan->error);
-                }
-                $stmtPemasukan->close();
-            }
-
-            $db->commit();
-            $success = "Status pesanan berhasil diperbarui.";
-        } catch (Throwable $e) {
-            $db->rollback();
-            $error = "Perubahan gagal disimpan. " . $e->getMessage();
+    try {
+        if ($idPesanan <= 0) {
+            throw new RuntimeException('Invalid order ID.');
         }
+        $db->begin_transaction();
+        $stmt = $db->prepare('SELECT p.status_pesanan, pb.status_pembayaran FROM pesanan p INNER JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan WHERE p.id_pesanan = ? FOR UPDATE');
+        $stmt->bind_param('i', $idPesanan);
+        $stmt->execute();
+        $pesananSaatIni = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        $statusSaatIni = (string) ($pesananSaatIni['status_pesanan'] ?? '');
+        if (
+            !$pesananSaatIni ||
+            $pesananSaatIni['status_pembayaran'] !== 'berhasil' ||
+            ($transisiDiizinkan[$statusSaatIni] ?? null) !== $statusBaru
+        ) {
+            throw new RuntimeException('Invalid order transition.');
+        }
+
+        $stmt = $db->prepare('UPDATE pesanan SET status_pesanan = ? WHERE id_pesanan = ? AND status_pesanan = ?');
+        $stmt->bind_param('sis', $statusBaru, $idPesanan, $statusSaatIni);
+        $stmt->execute();
+        if ($stmt->affected_rows !== 1) {
+            $stmt->close();
+            throw new RuntimeException('Order status update failed.');
+        }
+        $stmt->close();
+        $db->commit();
+        $success = 'Status pesanan berhasil diperbarui.';
+    } catch (Throwable $e) {
+        try { $db->rollback(); } catch (Throwable $ignored) {}
+        $error = 'Perubahan status tidak valid atau gagal disimpan.';
     }
 }
 
@@ -107,14 +74,11 @@ if (!$dataPesanan) {
     die("Gagal mengambil transaksi: " . $db->error);
 }
 
-// Hitung jumlah transaksi yang belum diproses
+// Pesanan yang sudah dibayar dan menunggu diserahkan ke pengiriman.
 $dataJumlah = $db->query("
     SELECT COUNT(*) AS total
     FROM pesanan
-    WHERE status_pesanan IN (
-        'menunggu_pembayaran',
-        'menunggu_verifikasi'
-    )
+    WHERE status_pesanan = 'diproses'
 ");
 
 $jumlahMenunggu = $dataJumlah
@@ -179,9 +143,9 @@ $navbarRole = 'admin';
 
         <section class="transaction-stat">
             <div class="stat-card">
-                <span>Pesanan Menunggu</span>
+                <span>Pesanan Perlu Dikirim</span>
                 <h2><?= $jumlahMenunggu ?></h2>
-                <p>Menunggu pembayaran atau verifikasi</p>
+                <p>Pembayaran berhasil dan menunggu pengiriman</p>
             </div>
         </section>
 
@@ -308,6 +272,13 @@ $navbarRole = 'admin';
 
                         </details>
 
+                        <?php
+                        $statusTransisiAdmin = [
+                            'diproses' => 'dikirim',
+                            'dikirim' => 'selesai'
+                        ][$pesanan['status_pesanan']] ?? null;
+                        ?>
+                        <?php if ($statusTransisiAdmin !== null): ?>
                         <form method="POST" class="status-form">
 
                             <input
@@ -316,37 +287,13 @@ $navbarRole = 'admin';
                                 value="<?= (int) $pesanan['id_pesanan'] ?>"
                             >
 
-                            <label>Ubah Status Pesanan</label>
-
-                            <select name="status_pesanan" required>
-
-                                <?php
-                                foreach ([
-                                    'menunggu_pembayaran',
-                                    'menunggu_verifikasi',
-                                    'diproses',
-                                    'dikirim',
-                                    'selesai',
-                                    'dibatalkan'
-                                ] as $status):
-                                ?>
-
-                                    <option
-                                        value="<?= $status ?>"
-                                        <?= $pesanan['status_pesanan'] === $status ? 'selected' : '' ?>
-                                    >
-                                        <?= htmlspecialchars(labelStatus($status)) ?>
-                                    </option>
-
-                                <?php endforeach; ?>
-
-                            </select>
-
+                            <input type="hidden" name="status_pesanan" value="<?= htmlspecialchars($statusTransisiAdmin) ?>">
                             <button type="submit" name="ubah_status">
-                                Simpan Status
+                                Tandai <?= htmlspecialchars(labelStatus($statusTransisiAdmin)) ?>
                             </button>
 
                         </form>
+                        <?php endif; ?>
 
                     </article>
 

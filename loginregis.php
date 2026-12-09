@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/connect.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/vendor/autoload.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -473,40 +474,19 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
         // LOGIN BERHASIL
         // ==========================================
 
-        session_regenerate_id(true);
-
-        $_SESSION['user_id'] = $user['id_user'];
-        $_SESSION['username'] = $user['username'];
-        $_SESSION['nama'] = $user['fullname'];
-        $_SESSION['id_role'] = $user['id_role'];
-        $_SESSION['role_name'] = $user['role_name'];
-        $_SESSION['gambar'] = $user['gambar'];
+        rememberMeSetUserSession($user);
+        $rememberRequested = isset($_POST['remember_me']);
+        $rememberStored = true;
+        if ($rememberRequested) {
+            $rememberStored = rememberMeIssue($db, (int) $user['id_user']);
+        } else {
+            rememberMeRevokeCurrent($db);
+        }
         // ==========================================
         // REDIRECT BERDASARKAN ROLE
         // ==========================================
 
-        switch ((int) $user['id_role']) {
-
-            case 1:
-                $tujuan = "dashboardSuper.php";
-                break;
-
-            case 2:
-                $tujuan = "dashboardAdmin.php";
-                break;
-
-            case 3:
-                $tujuan = "dashboardAkuntan.php";
-                break;
-
-            case 4:
-                $tujuan = "pages/dashboardUser.php";
-                break;
-
-            default:
-                $tujuan = null;
-                break;
-        }
+        $tujuan = dashboardUrlForRole((int) $user['id_role']);
 
         if ($tujuan !== null) {
 
@@ -514,6 +494,9 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
                 "icon" => "success",
                 "title" => "Login Berhasil!",
                 "text" => "Selamat datang, " . $user['fullname'] . "!"
+                    . ($rememberRequested && !$rememberStored
+                        ? " Login berhasil, tetapi Remember Me tidak dapat disimpan."
+                        : "")
             ];
 
             $_SESSION['redirect_after_toast'] = $tujuan;

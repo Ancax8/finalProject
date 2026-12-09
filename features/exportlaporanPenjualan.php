@@ -63,7 +63,8 @@ $sqlRingkasan = "
         COUNT(*) AS total_transaksi,
         COALESCE(SUM(p.total_harga), 0) AS total_penjualan
     FROM pesanan p
-    WHERE p.status_pesanan = 'selesai'
+    INNER JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan
+    WHERE pb.status_pembayaran = 'berhasil'
     $filterTanggal
 ";
 
@@ -101,7 +102,9 @@ $sqlBarang = "
     FROM detail_pesanan dp
     INNER JOIN pesanan p
         ON dp.id_pesanan = p.id_pesanan
-    WHERE p.status_pesanan = 'selesai'
+    INNER JOIN pembayaran pb
+        ON pb.id_pesanan = p.id_pesanan
+    WHERE pb.status_pembayaran = 'berhasil'
     $filterTanggal
 ";
 
@@ -144,7 +147,9 @@ $sqlRiwayat = "
     FROM pesanan p
     INNER JOIN users u
         ON p.id_pengguna = u.id_user
-    WHERE p.status_pesanan = 'selesai'
+    INNER JOIN pembayaran pb
+        ON pb.id_pesanan = p.id_pesanan
+    WHERE pb.status_pembayaran = 'berhasil'
     $filterTanggal
     ORDER BY p.tanggal_pesanan DESC, p.id_pesanan DESC
 ";
