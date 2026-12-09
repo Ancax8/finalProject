@@ -7,6 +7,35 @@ wajibLogin([4]);
 require_once __DIR__ . '/../connect.php';
 require_once __DIR__ . '/../config/midtrans.php';
 
+// Tambahkan endpoint callback khusus pada request Snap bila dikonfigurasi.
+// Tanpa nilai ini, Midtrans memakai Payment Notification URL dari dashboard.
+$midtransNotificationUrl = ambilMidtransKey('MIDTRANS_NOTIFICATION_URL');
+if ($midtransNotificationUrl !== '') {
+    $notificationUrlParts = parse_url($midtransNotificationUrl);
+    $notificationHost = strtolower(rtrim((string) ($notificationUrlParts['host'] ?? ''), '.'));
+    $notificationHostIsLocal =
+        $notificationHost === 'localhost' ||
+        str_ends_with($notificationHost, '.localhost') ||
+        str_ends_with($notificationHost, '.local') ||
+        str_ends_with($notificationHost, '.test') ||
+        str_ends_with($notificationHost, '.example');
+    if (
+        !is_array($notificationUrlParts) ||
+        strtolower($notificationUrlParts['scheme'] ?? '') !== 'https' ||
+        $notificationHost === '' ||
+        strpos($notificationHost, '.') === false ||
+        filter_var($notificationHost, FILTER_VALIDATE_IP) !== false ||
+        $notificationHostIsLocal ||
+        (isset($notificationUrlParts['port']) && $notificationUrlParts['port'] !== 443) ||
+        isset($notificationUrlParts['user']) ||
+        isset($notificationUrlParts['pass'])
+    ) {
+        throw new RuntimeException('MIDTRANS_NOTIFICATION_URL harus berupa URL HTTPS publik yang valid.');
+    }
+
+    \Midtrans\Config::$appendNotifUrl = $midtransNotificationUrl;
+}
+
 $userId = (int) ($_SESSION['user_id'] ?? 0);
 $dashboardUrl = 'dashboardUser.php';
 

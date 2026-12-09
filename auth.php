@@ -1,68 +1,257 @@
-
 <?php
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-
 // MODE PENGEMBANGAN
-define('DEVELOPMENT_MODE', true);
+if (!defined('DEVELOPMENT_MODE')) {
+    define('DEVELOPMENT_MODE', true);
+}
+
+if (!defined('REMEMBER_COOKIE_NAME')) {
+    define('REMEMBER_COOKIE_NAME', 'remember_me');
+}
+
+function rememberCookieIsSecure(): bool
+{
+    return !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+}
+
+function rememberCookieOptions(int $expires): array
+{
+    return [
+        'expires' => $expires,
+        'path' => '/',
+        'secure' => rememberCookieIsSecure(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ];
+}
+
+function rememberCookieClear(): void
+{
+    setcookie(REMEMBER_COOKIE_NAME, '', rememberCookieOptions(time() - 3600));
+    unset($_COOKIE[REMEMBER_COOKIE_NAME]);
+}
+
+function rememberTokenHashFromCookie(): ?string
+{
+    $token = (string) ($_COOKIE[REMEMBER_COOKIE_NAME] ?? '');
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+        return null;
+    }
+    return hash('sha256', $token);
+}
+
+function rememberMeRevokeCurrent(mysqli $db): void
+{
+    $tokenHash = rememberTokenHashFromCookie();
+    if ($tokenHash !== null) {
+        try {
+            $stmt = $db->prepare('DELETE FROM remember_tokens WHERE token_hash = ?');
+            if ($stmt) {
+                $stmt->bind_param('s', $tokenHash);
+                $stmt->execute();
+                $stmt->close();
+            }
+        } catch (Throwable $error) {
+            error_log('Remember Me token revocation failed.');
+        }
+    }
+    rememberCookieClear();
+}
+
+function rememberMeIssue(mysqli $db, int $idUser): bool
+{
+    // Satu browser hanya mempertahankan token yang baru diterbitkan.
+    rememberMeRevokeCurrent($db);
+
+    try {
+        $token = bin2hex(random_bytes(32));
+    } catch (Throwable $error) {
+        error_log('Remember Me token generation failed.');
+        return false;
+    }
+
+    $tokenHash = hash('sha256', $token);
+    $expiresAt = gmdate('Y-m-d H:i:s', time() + (30 * 24 * 60 * 60));
+    try {
+        $stmt = $db->prepare('INSERT INTO remember_tokens (id_user, token_hash, expires_at) VALUES (?, ?, ?)');
+        if (!$stmt) {
+            error_log('Remember Me token could not be stored.');
+            return false;
+        }
+
+        $stmt->bind_param('iss', $idUser, $tokenHash, $expiresAt);
+        $stored = $stmt->execute();
+        $stmt->close();
+    } catch (Throwable $error) {
+        error_log('Remember Me token could not be stored.');
+        return false;
+    }
+
+    if (!$stored) {
+        error_log('Remember Me token could not be stored.');
+        return false;
+    }
+
+    setcookie(REMEMBER_COOKIE_NAME, $token, rememberCookieOptions(time() + (30 * 24 * 60 * 60)));
+    $_COOKIE[REMEMBER_COOKIE_NAME] = $token;
+    return true;
+}
+
+function rememberMeSetUserSession(array $user): void
+{
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = (int) $user['id_user'];
+    $_SESSION['username'] = (string) $user['username'];
+    $_SESSION['nama'] = (string) $user['fullname'];
+    $_SESSION['id_role'] = (int) $user['id_role'];
+    $_SESSION['role_name'] = (string) $user['role_name'];
+    $_SESSION['gambar'] = $user['gambar'];
+}
+
+/**
+ * Pulihkan session dari token perangkat, lalu rotasi token agar token lama tidak dapat dipakai ulang.
+ */
+function rememberMeRestoreSession(): bool
+{
+    if (isset($_SESSION['user_id'], $_SESSION['id_role'])) {
+        return false;
+    }
+
+    $tokenHash = rememberTokenHashFromCookie();
+    if ($tokenHash === null) {
+        if (isset($_COOKIE[REMEMBER_COOKIE_NAME])) {
+            rememberCookieClear();
+        }
+        return false;
+    }
+
+    global $db;
+    require_once __DIR__ . '/connect.php';
+
+    try {
+        $db->begin_transaction();
+        $stmt = $db->prepare(
+            'SELECT u.id_user, u.id_role, u.fullname, u.username, u.gambar, r.role_name, rt.id_token
+             FROM remember_tokens rt
+             INNER JOIN users u ON u.id_user = rt.id_user
+             INNER JOIN roles r ON r.id_role = u.id_role
+             WHERE rt.token_hash = ? AND rt.expires_at > UTC_TIMESTAMP() AND u.status = 1
+             LIMIT 1 FOR UPDATE'
+        );
+        if (!$stmt) {
+            $db->rollback();
+            return false;
+        }
+
+        $stmt->bind_param('s', $tokenHash);
+        $stmt->execute();
+        $user = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        $roleId = (int) ($user['id_role'] ?? 0);
+        if (!$user || !in_array($roleId, [1, 2, 3, 4], true)) {
+            $delete = $db->prepare('DELETE FROM remember_tokens WHERE token_hash = ?');
+            if ($delete) {
+                $delete->bind_param('s', $tokenHash);
+                $delete->execute();
+                $delete->close();
+            }
+            $db->commit();
+            rememberCookieClear();
+            return false;
+        }
+
+        $newToken = bin2hex(random_bytes(32));
+        $newHash = hash('sha256', $newToken);
+        $newExpiresAt = gmdate('Y-m-d H:i:s', time() + (30 * 24 * 60 * 60));
+        $update = $db->prepare(
+            'UPDATE remember_tokens SET token_hash = ?, expires_at = ? WHERE id_token = ? AND token_hash = ?'
+        );
+        if (!$update) {
+            $db->rollback();
+            return false;
+        }
+        $idToken = (int) $user['id_token'];
+        $update->bind_param('ssis', $newHash, $newExpiresAt, $idToken, $tokenHash);
+        $updated = $update->execute() && $update->affected_rows === 1;
+        $update->close();
+
+        if (!$updated) {
+            $db->rollback();
+            rememberCookieClear();
+            return false;
+        }
+
+        $db->commit();
+        setcookie(REMEMBER_COOKIE_NAME, $newToken, rememberCookieOptions(time() + (30 * 24 * 60 * 60)));
+        $_COOKIE[REMEMBER_COOKIE_NAME] = $newToken;
+        rememberMeSetUserSession($user);
+        return true;
+    } catch (Throwable $error) {
+        try {
+            $db->rollback();
+        } catch (Throwable $ignored) {
+        }
+        error_log('Remember Me authentication failed.');
+        rememberCookieClear();
+        return false;
+    }
+}
+
+function dashboardUrlForRole(int $roleId): ?string
+{
+    return match ($roleId) {
+        1 => 'dashboardSuper.php',
+        2 => 'dashboardAdmin.php',
+        3 => 'dashboardAkuntan.php',
+        4 => 'pages/dashboardUser.php',
+        default => null,
+    };
+}
 
 function wajibLogin(array $roleDiizinkan): void
 {
     // Mode pengembangan
     if (DEVELOPMENT_MODE && isset($_GET['dev_role'])) {
-
         $roleDev = (int) $_GET['dev_role'];
-
         if (in_array($roleDev, $roleDiizinkan, true)) {
-
-            // Simpan identitas development ke session
             $_SESSION['user_id'] = $_SESSION['user_id'] ?? 'dev';
             $_SESSION['id_role'] = $roleDev;
-
             return;
         }
-
         http_response_code(403);
-        exit("Role development tidak diizinkan untuk halaman ini.");
+        exit('Role development tidak diizinkan untuk halaman ini.');
     }
 
-    // Pastikan pengguna sudah login
     if (!isset($_SESSION['user_id'], $_SESSION['id_role'])) {
-        header("Location: form.php");
+        rememberMeRestoreSession();
+    }
+
+    if (!isset($_SESSION['user_id'], $_SESSION['id_role'])) {
+        $isNestedRequest = preg_match('~/(pages|features)/~', $_SERVER['SCRIPT_NAME'] ?? '') === 1;
+        header('Location: ' . ($isNestedRequest ? '../form.php' : 'form.php'));
         exit;
     }
 
     $idRole = (int) $_SESSION['id_role'];
-
-    // Periksa hak akses
     if (!in_array($idRole, $roleDiizinkan, true)) {
-
-        switch ($idRole) {
-            case 1:
-                $tujuan = "dashboardSuper.php";
-                break;
-
-            case 2:
-                $tujuan = "dashboardAdmin.php";
-                break;
-
-            case 3:
-                $tujuan = "dashboardAkuntan.php";
-                break;
-
-            case 4:
-                $tujuan = "pages/dashboardUser.php";
-                break;
-
-            default:
-                session_destroy();
-                header("Location: form.php");
-                exit;
+        $tujuan = dashboardUrlForRole($idRole);
+        if ($tujuan === null) {
+            $_SESSION = [];
+            session_destroy();
+            rememberCookieClear();
+            header('Location: form.php');
+            exit;
         }
 
-        header("Location: " . $tujuan);
+        // Tujuan relatif bergantung apakah request berada di subfolder pages.
+        if (preg_match('~/(pages|features)/~', $_SERVER['SCRIPT_NAME'] ?? '') === 1) {
+            $tujuan = '../' . $tujuan;
+        }
+        header('Location: ' . $tujuan);
         exit;
     }
 }

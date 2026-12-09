@@ -221,11 +221,6 @@ body {
     color: #a36b08;
 }
 
-.status-badge.menunggu_verifikasi {
-    background: #e9edff;
-    color: #5364bd;
-}
-
 .status-badge.diproses {
     background: #e7f1ff;
     color: #2865a6;

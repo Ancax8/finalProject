@@ -4,6 +4,19 @@ ini_set('display_startup_errors', '1');
 error_reporting(E_ALL);
 // echo $_SERVER['REQUEST_URI'];
 require_once __DIR__ . '/connect.php';
+require_once __DIR__ . '/auth.php';
+
+// Jika token perangkat memulihkan session saat halaman login dibuka, arahkan ke dashboard sesuai role.
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_SESSION['user_id'], $_SESSION['id_role'])) {
+    if (rememberMeRestoreSession()) {
+        $tujuanDashboard = dashboardUrlForRole((int) $_SESSION['id_role']);
+        if ($tujuanDashboard !== null) {
+            header('Location: ' . $tujuanDashboard);
+            exit;
+        }
+    }
+}
+
 require_once __DIR__ . '/loginregis.php';
 // $toast = $_SESSION['toast'] ?? null;
 // unset($_SESSION['toast']);

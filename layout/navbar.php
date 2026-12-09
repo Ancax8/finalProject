@@ -120,10 +120,14 @@ $fotoProfil = $prefixPath . $fotoProfil;
 
         </div>
 
-        <div class="pencarian">
+        <div class="pencarian" id="productSearchBox">
             <input type="search" name="pencarian" id="pencarian" placeholder="cari produk..." data-id="cari produk..."
-                data-en="search products...">
-            <img src="../asset/gambar/bahan/pencarian.png" alt="cari">
+                data-en="search products..." autocomplete="off" aria-label="Cari produk"
+                aria-controls="productSearchResults" aria-expanded="false"
+                data-search-endpoint="<?= htmlspecialchars($prefixPath . 'pages/dashboardUser.php', ENT_QUOTES, 'UTF-8') ?>">
+            <img src="../asset/gambar/bahan/pencarian.png" alt="" id="productSearchIcon">
+            <div class="product-search-results" id="productSearchResults" role="listbox"
+                aria-label="Hasil pencarian produk" hidden></div>
         </div>
 
         <div class="main">

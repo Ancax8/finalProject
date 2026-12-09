@@ -469,14 +469,11 @@ if (isset($_POST['hapus_barang'])) {
     exit;
 }
 
-// Menghitung pesanan yang menunggu pembayaran atau verifikasi
+// Pesanan berstatus Diproses sudah dibayar dan menunggu pengiriman oleh Admin.
 $dataTransaksi = $db->query("
     SELECT COUNT(*) AS total
     FROM pesanan
-    WHERE status_pesanan IN (
-        'menunggu_pembayaran',
-        'menunggu_verifikasi'
-    )
+    WHERE status_pesanan = 'diproses'
 ");
 
 $jumlahTransaksi = (int) $dataTransaksi->fetch_assoc()['total'];
@@ -685,7 +682,7 @@ unset($_SESSION['toast']);
 
                     <h2><?= $jumlahTransaksi ?></h2>
 
-                    <p>Pesanan menunggu pembayaran atau verifikasi</p>
+                    <p>Pembayaran berhasil dan menunggu pengiriman</p>
 
                     <!-- <a href="kelolaTransaksi.php">Kelola transaksi</a> -->
                 </div>

@@ -46,9 +46,10 @@ if ($tanggalAkhir !== '') {
 $sqlRingkasan = "
     SELECT
         COUNT(*) AS total_transaksi,
-        COALESCE(SUM(total_harga), 0) AS total_penjualan
-    FROM pesanan
-    WHERE status_pesanan = 'selesai'
+        COALESCE(SUM(p.total_harga), 0) AS total_penjualan
+    FROM pesanan p
+    INNER JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan
+    WHERE pb.status_pembayaran = 'berhasil'
     $filterTanggal
 ";
 
@@ -68,7 +69,9 @@ $sqlBarang = "
     FROM detail_pesanan dp
     INNER JOIN pesanan p
         ON dp.id_pesanan = p.id_pesanan
-    WHERE p.status_pesanan = 'selesai'
+    INNER JOIN pembayaran pb
+        ON pb.id_pesanan = p.id_pesanan
+    WHERE pb.status_pembayaran = 'berhasil'
     " . str_replace(
     'tanggal_pesanan',
     'p.tanggal_pesanan',
@@ -96,7 +99,9 @@ $sqlRiwayat = "
     FROM pesanan p
     INNER JOIN users u
         ON p.id_pengguna = u.id_user
-    WHERE p.status_pesanan = 'selesai'
+    INNER JOIN pembayaran pb
+        ON pb.id_pesanan = p.id_pesanan
+    WHERE pb.status_pembayaran = 'berhasil'
     " . str_replace(
     'tanggal_pesanan',
     'p.tanggal_pesanan',
@@ -206,7 +211,7 @@ function formatRupiahLaporan($angka)
         <div class="laporan-tabel-header">
             <div>
                 <h3>Riwayat Penjualan</h3>
-                <p>Daftar transaksi penjualan produk yang sudah selesai.</p>
+                <p>Daftar transaksi dengan pembayaran yang berhasil.</p>
             </div>
         </div>
 
@@ -262,7 +267,7 @@ function formatRupiahLaporan($angka)
 
                         <tr>
                             <td colspan="6" class="empty-data">
-                                Belum ada transaksi penjualan yang selesai.
+                                Belum ada transaksi dengan pembayaran berhasil.
                             </td>
                         </tr>
 
