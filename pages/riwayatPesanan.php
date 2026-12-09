@@ -5,6 +5,7 @@ require_once __DIR__ . '/../auth.php';
 wajibLogin([4]);
 
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../config/midtrans.php';
 
 $userId = (int) ($_SESSION['user_id'] ?? 0);
 
@@ -42,14 +43,14 @@ $sql = "
         p.status_pesanan,
         p.catatan,
         pb.metode_pembayaran,
-        pb.status_pembayaran
+        pb.status_pembayaran,
+        pb.snap_token
     FROM pesanan p
     LEFT JOIN pembayaran pb
         ON p.id_pesanan = pb.id_pesanan
     WHERE p.id_pengguna = ?
     ORDER BY p.tanggal_pesanan DESC
 ";
-
 $stmt = $db->prepare($sql);
 
 if (!$stmt) {
@@ -343,7 +344,29 @@ $stmt->close();
                                 </div>
 
                             </div>
+                            <?php
+                            $paymentStatus = $order['status_pembayaran'] ?? 'pending';
 
+                            $isCancelled =
+                                $status === 'dibatalkan' ||
+                                in_array($paymentStatus, ['kedaluwarsa', 'dibatalkan', 'gagal'], true);
+
+                            $isPaid = $paymentStatus === 'berhasil';
+                            ?>
+
+                            <?php if ($isCancelled): ?>
+
+                                <button type="button" class="btn-bayar-ulang btn-pesanan-batal" disabled>
+                                    Pesanan Dibatalkan
+                                </button>
+
+                            <?php elseif (!$isPaid && $paymentStatus === 'pending' && !empty($order['snap_token'])): ?>
+
+                                <button type="button" class="btn-bayar-ulang" data-snap-token="<?= e($order['snap_token']) ?>">
+                                    Bayar Sekarang
+                                </button>
+
+                            <?php endif; ?>
                             <details class="order-detail">
 
                                 <summary>Lihat Detail Pesanan</summary>
@@ -397,7 +420,55 @@ $stmt->close();
             </div>
 
         </section>
+        <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="<?= e($midtransClientKey) ?>">
+        </script>
 
+        <script>
+            document.querySelectorAll('.btn-bayar-ulang').forEach(button => {
+
+                button.addEventListener('click', function () {
+
+                    const snapToken = this.dataset.snapToken;
+
+                    if (!snapToken || this.disabled) {
+                        return;
+                    }
+
+                    this.disabled = true;
+                    this.textContent = 'Membuka pembayaran...';
+
+                    window.snap.pay(snapToken, {
+
+                        onSuccess: function () {
+                            button.textContent = 'Pembayaran Berhasil!';
+                            button.disabled = true;
+
+                            setTimeout(function () {
+                                window.location.reload();
+                            }, 3000);
+                        },
+
+                        onPending: function () {
+                            button.disabled = false;
+                            button.textContent = 'Bayar Sekarang';
+                        },
+
+                        onError: function () {
+                            button.disabled = false;
+                            button.textContent = 'Coba Bayar Kembali';
+                        },
+
+                        onClose: function () {
+                            button.disabled = false;
+                            button.textContent = 'Bayar Sekarang';
+                        }
+
+                    });
+
+                });
+
+            });
+        </script>
     </main>
 
     <script src="../asset/js/riwayatPesanan.js?v=1"></script>

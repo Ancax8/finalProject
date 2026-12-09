@@ -432,10 +432,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
                     'gross_amount' => (int) $totalHarga
                 ],
 
-                'enabled_payments' => [
-                    'other_qris',
-                    'bank_transfer'
-                ],
+                'enabled_payments' => (
+                    $paymentMethod === 'qris'
+                        ? ['other_qris']
+                        : ['bank_transfer']
+                ),
 
                 'expiry' => [
                     'start_time' => $now->format('Y-m-d H:i:s O'),
