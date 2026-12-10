@@ -12,6 +12,9 @@ require_once __DIR__ . '/../config/midtrans.php';
 $midtransNotificationUrl = ambilMidtransKey('MIDTRANS_NOTIFICATION_URL');
 if ($midtransNotificationUrl !== '') {
     $notificationUrlParts = parse_url($midtransNotificationUrl);
+    if (!is_array($notificationUrlParts)) {
+        throw new RuntimeException('MIDTRANS_NOTIFICATION_URL tidak valid.');
+    }
     $notificationHost = strtolower(rtrim((string) ($notificationUrlParts['host'] ?? ''), '.'));
     $notificationHostIsLocal =
         $notificationHost === 'localhost' ||
@@ -231,10 +234,12 @@ if (
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_method') {
     $method = $_POST['metode_pembayaran'] ?? 'bank_transfer';
 
-    if (!in_array($method, ['bank_transfer', 'qris'], true)) {
+    if (in_array($method, ['bank_transfer', 'qris'], true)) {
         $paymentMethod = $method;
         $_SESSION['checkout_payment_method'] = $paymentMethod;
         $success = 'Metode pembayaran berhasil dipilih.';
+    } else {
+        $error = 'Metode pembayaran tidak valid.';
     }
 
     $checkoutItems = $_SESSION['checkout_items'] ?? [];
@@ -259,6 +264,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
 
     } elseif (!in_array($paymentMethod, ['bank_transfer', 'qris'], true)) {
         $error = 'Metode pembayaran tidak valid.';
+
+    } elseif (empty($midtransConfigured)) {
+        $error = 'Konfigurasi Midtrans belum lengkap. Atur MIDTRANS_CLIENT_KEY dan MIDTRANS_SERVER_KEY pada environment PHP/Laragon.';
 
     } else {
 
@@ -432,10 +440,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
                     'gross_amount' => (int) $totalHarga
                 ],
 
-                'enabled_payments' => [
-                    'other_qris',
-                    'bank_transfer'
-                ],
+                'enabled_payments' => (
+                    $paymentMethod === 'qris'
+                        ? ['other_qris']
+                        : ['bank_transfer']
+                ),
 
                 'expiry' => [
                     'start_time' => $now->format('Y-m-d H:i:s O'),

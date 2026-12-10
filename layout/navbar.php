@@ -147,7 +147,7 @@ $fotoProfil = $prefixPath . $fotoProfil;
                 </li>
 
                 <li>
-                    <a href="riwayatPesanan.php" class="menu-riwayat-pesanan">
+                    <a href="<?= htmlspecialchars($prefixPath . 'pages/riwayatPesanan.php', ENT_QUOTES, 'UTF-8') ?>" class="menu-riwayat-pesanan">
                         <i class="ph ph-receipt"></i>
                         <span data-id="Riwayat Pesanan" data-en="Order History">Riwayat Pesanan</span>
                         <?php if ($jumlahBelumDibayar > 0): ?>

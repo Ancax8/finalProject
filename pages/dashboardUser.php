@@ -777,7 +777,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
         })();
     </script>
 
-    <script src="../asset/js/dashboardUser.js?v=5"></script>
+    <script src="../asset/js/dashboardUser.js?v=6"></script>
     <script src="../asset/js/navbar.js?v=5"></script>
 
 </body>

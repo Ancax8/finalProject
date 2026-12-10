@@ -1,6 +1,8 @@
 
 <?php
-
+ini_set('log_errors', '1');
+ini_set('error_log', __DIR__ . '/webhook_error.log');
+error_reporting(E_ALL);
 require_once __DIR__ . '/../connect.php';
 require_once __DIR__ . '/../config/midtrans.php';
 
@@ -183,9 +185,20 @@ try {
     $stmt->close();
 
     if (!$data) {
-        catatWebhookMidtrans('order_not_found', ['order_id' => substr($orderId, 0, 100)]);
-        throw new Exception('Pesanan tidak ditemukan: ' . $orderId);
+    catatWebhookMidtrans('order_not_found', [
+        'order_id' => substr($orderId, 0, 100)
+    ]);
+
+    // Test Notification Midtrans bukan transaksi pesanan asli.
+    if (strpos($orderId, 'payment_notif_test_') === 0) {
+        $db->commit();
+
+        kirimRespons(200, 'Test Notification berhasil diterima.');
     }
+
+    // Order asli yang tidak ditemukan tetap dianggap masalah.
+    throw new Exception('Pesanan tidak ditemukan: ' . $orderId);
+}
 
     catatWebhookMidtrans('order_matched', [
         'order_id' => substr($orderId, 0, 100),
