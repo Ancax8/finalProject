@@ -5,7 +5,14 @@ require_once __DIR__ . '/../auth.php';
 wajibLogin([4]);
 
 require_once __DIR__ . '/../connect.php';
-require_once __DIR__ . '/../config/midtrans.php';
+
+// Halaman riwayat hanya membutuhkan Client Key untuk pembayaran ulang.
+// Tidak memuat SDK/config server Midtrans agar riwayat tetap dapat dibuka
+// walaupun konfigurasi pembayaran belum tersedia.
+$midtransClientKey = trim((string) (
+    getenv('MIDTRANS_CLIENT_KEY')
+    ?: ($_SERVER['MIDTRANS_CLIENT_KEY'] ?? ($_ENV['MIDTRANS_CLIENT_KEY'] ?? ''))
+));
 
 $userId = (int) ($_SESSION['user_id'] ?? 0);
 
@@ -420,8 +427,10 @@ $stmt->close();
             </div>
 
         </section>
-        <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="<?= e($midtransClientKey) ?>">
-        </script>
+        <?php if ($midtransClientKey !== ''): ?>
+            <script src="https://app.sandbox.midtrans.com/snap/snap.js"
+                data-client-key="<?= e($midtransClientKey) ?>"></script>
+        <?php endif; ?>
 
         <script>
             document.querySelectorAll('.btn-bayar-ulang').forEach(button => {
@@ -436,6 +445,13 @@ $stmt->close();
 
                     this.disabled = true;
                     this.textContent = 'Membuka pembayaran...';
+
+                    if (!window.snap || typeof window.snap.pay !== 'function') {
+                        button.disabled = false;
+                        button.textContent = 'Bayar Sekarang';
+                        alert('Midtrans belum siap. Periksa MIDTRANS_CLIENT_KEY dan koneksi internet.');
+                        return;
+                    }
 
                     window.snap.pay(snapToken, {
 

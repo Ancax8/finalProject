@@ -541,8 +541,8 @@ if (checkoutButton && paymentModal && paymentFrame) {
         const form = document.createElement("form");
 
         form.method = "POST";
-        form.action = "pembayaran.php";
-        form.target = "paymentFrame";
+        form.action = new URL("pembayaran.php", window.location.href).href;
+        form.target = paymentFrame.name || "paymentFrame";
 
         const actionInput = document.createElement("input");
         actionInput.type = "hidden";
@@ -564,10 +564,19 @@ if (checkoutButton && paymentModal && paymentFrame) {
         cartPopup?.classList.remove("show");
         cartBar?.classList.remove("expanded");
 
-        // Kirim data ke pembayaran.php dalam iframe
-        form.submit();
-
-        form.remove();
+        // Kirim data ke halaman pembayaran di dalam iframe.
+        // Jangan langsung menghapus form: browser masih memproses navigasi POST.
+        try {
+            form.submit();
+            window.setTimeout(() => {
+                if (form.isConnected) form.remove();
+            }, 2000);
+        } catch (error) {
+            form.remove();
+            paymentModal.classList.remove("show");
+            console.error("Gagal mengirim checkout:", error);
+            alert("Checkout gagal dikirim. Silakan muat ulang halaman dan coba kembali.");
+        }
     });
 }
 
