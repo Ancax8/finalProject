@@ -1,3 +1,35 @@
+/* =========================================
+   AKSES TAMU: AKSI BELANJA MEMERLUKAN LOGIN
+========================================= */
+(function () {
+    const isAuthenticated = document.body?.dataset.authenticated === "true";
+    if (isAuthenticated) return;
+
+    function tampilkanPeringatanLogin() {
+        const lanjutLogin = window.confirm(
+            "Anda harus login atau register terlebih dahulu untuk menggunakan fitur ini.\n\nTekan OK untuk menuju halaman Login/Register."
+        );
+        if (lanjutLogin) {
+            window.location.href = "../form.php";
+        }
+    }
+
+    // Gunakan capture agar aksi utama dihentikan sebelum handler keranjang/favorit berjalan.
+    document.addEventListener("click", function (event) {
+        const protectedAction = event.target.closest(
+            ".buy-btn, .favorite-btn, .checkout-btn, .favorite-buy"
+        );
+        if (!protectedAction) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === "function") {
+            event.stopImmediatePropagation();
+        }
+        if (!protectedAction.disabled) tampilkanPeringatanLogin();
+    }, true);
+})();
+
 
 /* =========================================
    DASHBOARD USER - E-COMMERCE ATK

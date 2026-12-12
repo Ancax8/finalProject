@@ -1,8 +1,23 @@
 <?php
 require_once __DIR__ . '/../auth.php';
-wajibLogin([4]);
-
 require_once __DIR__ . '/../connect.php';
+
+if (!isset($_SESSION['user_id'], $_SESSION['id_role'])) {
+    rememberMeRestoreSession();
+}
+
+// Dashboard katalog dapat diakses oleh tamu maupun user yang sudah login.
+// Role selain User diarahkan ke dashboard masing-masing.
+if (isset($_SESSION['user_id'], $_SESSION['id_role'])) {
+    $roleAktif = (int) $_SESSION['id_role'];
+    if ($roleAktif !== 4) {
+        header('Location: ../' . dashboardUrlForRole($roleAktif));
+        exit;
+    }
+}
+
+$isLoggedInUser = isset($_SESSION['user_id'], $_SESSION['id_role'])
+    && (int) $_SESSION['id_role'] === 4;
 
 function kategoriFilterUser(mysqli $db, $rawCategory)
 {
@@ -413,9 +428,9 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
     <link rel="stylesheet" href="../asset/css/theme.css?v=<?= filemtime(__DIR__ . '/../asset/css/theme.css') ?>">
 </head>
 
-<body>
+<body data-authenticated="<?= $isLoggedInUser ? 'true' : 'false' ?>">
 
-    <?php include "../layout/navbar.php"; ?>
+    <?php $navbarRole = 'user'; include "../layout/navbar.php"; ?>
 
     <!-- KONTEN UTAMA -->
     <main class="dashboard-container">
@@ -778,8 +793,8 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
         })();
     </script>
 
-    <script src="../asset/js/dashboardUser.js?v=6"></script>
-    <script src="../asset/js/navbar.js?v=5"></script>
+    <script src="../asset/js/dashboardUser.js?v=7"></script>
+    <script src="../asset/js/navbar.js?v=6"></script>
 
 </body>
 

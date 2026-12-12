@@ -20,7 +20,9 @@
     require_once __DIR__ . '/loginregis.php';
     // $toast = $_SESSION['toast'] ?? null;
     // unset($_SESSION['toast']);
-    $activeForm = $_SESSION['active_form'] ?? 'login';
+    $activeForm = (($_GET['mode'] ?? '') === 'register')
+        ? 'register'
+        : ($_SESSION['active_form'] ?? 'login');
 
     unset($_SESSION['active_form']);
     $toast = $_SESSION['toast'] ?? null;
