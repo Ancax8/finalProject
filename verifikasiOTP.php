@@ -360,162 +360,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verifikasi Email - Buana Supply</title>
     <link rel="stylesheet" href="asset/css/theme.css?v=<?= filemtime(__DIR__ . '/asset/css/theme.css') ?>">
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background-color: var(--color-bg-page);
-            background-image:
-                radial-gradient(circle at 10% 15%, rgba(11, 37, 89, 0.06) 0%, transparent 40%),
-                radial-gradient(circle at 90% 85%, rgba(255, 107, 0, 0.07) 0%, transparent 40%);
-            font-family: Arial, sans-serif;
-            padding: 20px;
-            color: var(--color-text);
-        }
-
-        .otp-container {
-            width: 100%;
-            max-width: 440px;
-            background: var(--color-surface);
-            border: 1px solid var(--color-border);
-            padding: 36px 32px;
-            border-radius: 18px;
-            box-shadow: var(--shadow-card);
-            text-align: center;
-        }
-
-        .otp-logo-wrap {
-            width: 70px;
-            height: 70px;
-            margin: 0 auto 16px;
-            border-radius: 50%;
-            background: var(--color-surface);
-            border: 3px solid var(--color-accent);
-            padding: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            box-shadow: var(--shadow-soft);
-        }
-
-        .otp-logo-wrap img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            border-radius: 50%;
-            display: block;
-        }
-
-        h2 {
-            color: var(--color-primary);
-            margin: 0 0 10px;
-        }
-
-        p {
-            color: var(--color-text-muted);
-            line-height: 1.6;
-            margin: 6px 0;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 15px;
-            margin: 20px 0;
-            border: 1px solid var(--color-border);
-            border-radius: 10px;
-            background: var(--color-surface-muted);
-            color: var(--color-text);
-            text-align: center;
-            font-size: 24px;
-            letter-spacing: 8px;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
-        }
-
-        input:focus {
-            border-color: var(--color-primary);
-            background: var(--color-surface);
-            box-shadow: 0 0 0 3px var(--color-focus-ring);
-        }
-
-        button {
-            width: 100%;
-            padding: 14px;
-            border: none;
-            border-radius: 10px;
-            background: var(--color-accent);
-            color: var(--color-text-on-primary);
-            font-size: 15px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-
-        button:hover {
-            background: var(--color-accent-hover);
-        }
-
-        .error {
-            background: #fee2e2;
-            color: #b91c1c;
-            padding: 12px;
-            border-radius: 8px;
-            margin-top: 15px;
-            font-size: 14px;
-        }
-
-        .email {
-            font-weight: bold;
-            color: var(--color-primary);
-            font-size: 15px;
-        }
-
-        .success {
-            background: #dcfce7;
-            color: #166534;
-            padding: 12px;
-            border-radius: 8px;
-            margin-top: 15px;
-            font-size: 14px;
-        }
-
-        .resend-button {
-            background: var(--color-primary);
-        }
-
-        .resend-button:hover {
-            background: var(--color-primary-dark);
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 18px;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--color-primary);
-            text-decoration: none;
-        }
-
-        .back-link:hover {
-            color: var(--color-accent-hover);
-            text-decoration: underline;
-        }
-    </style>
+    <link rel="stylesheet" href="asset/css/login.css?v=<?= filemtime(__DIR__ . '/asset/css/login.css') ?>">
 </head>
 
-<body>
+<body class="auth-page">
 
-<div class="otp-container">
+<div class="auth-layout">
+    <aside class="auth-brand" aria-label="Buana Supply">
+    <a class="auth-brand__identity" href="form.php" aria-label="Buana Supply, beranda autentikasi">
+        <span class="auth-brand__logo"><img src="asset/gambar/bahan/logo.jpeg" alt=""></span>
+        <span class="auth-brand__name"><strong>Buana Supply</strong><small>Perlengkapan kantor & ATK</small></span>
+    </a>
+
+    <div class="auth-brand__message">
+        <span class="auth-brand__eyebrow">Belanja kebutuhan kerja</span>
+        <h1>Lengkapi Kebutuhan ATK Anda dengan Mudah</h1>
+        <p>Temukan perlengkapan belajar dan bekerja dalam satu tempat.</p>
+    </div>
+
+    <div class="auth-brand__stilllife" aria-hidden="true">
+        <svg viewBox="0 0 520 330" role="presentation" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="265" cy="287" rx="205" ry="22" fill="#0D203B" opacity=".54"/>
+            <path d="M95 230 338 230 381 268 137 268Z" fill="#E8DFCE"/>
+            <path d="M137 268h244v13H137z" fill="#C7BBA7"/>
+            <path d="m112 72 115-18 32 178-114 20z" fill="#F5F1E8"/>
+            <path d="m123 88 90-14 22 132-88 14z" fill="#FFF"/>
+            <path d="m144 117 52-9M148 141l56-9M152 165l48-8" stroke="#D8D1C5" stroke-width="5" stroke-linecap="round"/>
+            <path d="m305 62 18-7 69 161-19 8z" fill="#C76B3D"/>
+            <path d="m305 62 18-7-8-19-18 7z" fill="#E3C7A8"/>
+            <path d="m366 224 19-8 18 34-20 8z" fill="#172B4D"/>
+            <path d="m257 158 19-3 18 93-20 4z" fill="#D2A84A"/>
+            <path d="m257 158 19-3-4-17-19 3z" fill="#E8DFCE"/>
+            <path d="M198 236h115v29H198z" fill="#172B4D"/>
+            <path d="M210 229h92v13h-92z" fill="#C76B3D"/>
+            <path d="M213 244h84v4h-84z" fill="#F5F1E8" opacity=".78"/>
+            <path d="M218 253h74v4h-74z" fill="#F5F1E8" opacity=".45"/>
+            <circle cx="407" cy="109" r="35" fill="#C76B3D" opacity=".18"/>
+            <path d="M397 88h20v43h-20z" fill="#C76B3D"/>
+            <path d="m397 88 10-12 10 12z" fill="#E8DFCE"/>
+            <path d="m402 127 5 12 5-12z" fill="#172B4D"/>
+        </svg>
+    </div>
+
+    <div class="auth-brand__footer"><span class="auth-brand__rule"></span><span>E-commerce ATK Buana Supply</span></div>
+</aside>
+    <section class="auth-content">
+        <main class="auth-card otp-container">
 
     <div class="otp-logo-wrap">
         <img src="asset/gambar/bahan/logo.jpeg" alt="Logo Buana Supply" width="58" height="58">
@@ -582,6 +472,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <a href="form.php" class="back-link">Kembali ke halaman Login / Registrasi</a>
 
+</main>
+    </section>
 </div>
 
 <script src="node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
