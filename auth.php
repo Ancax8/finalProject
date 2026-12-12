@@ -3,9 +3,23 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-// MODE PENGEMBANGAN
+
+// Bersihkan sesi tiruan yang mungkin tersimpan dari versi development lama.
+if (($_SESSION['user_id'] ?? null) === 'dev') {
+    unset(
+        $_SESSION['user_id'],
+        $_SESSION['id_role'],
+        $_SESSION['role_name'],
+        $_SESSION['username'],
+        $_SESSION['nama'],
+        $_SESSION['gambar']
+    );
+}
+
+// Pengalihan role development melalui query string dinonaktifkan agar guard role
+// tidak dapat dilewati tanpa autentikasi.
 if (!defined('DEVELOPMENT_MODE')) {
-    define('DEVELOPMENT_MODE', true);
+    define('DEVELOPMENT_MODE', false);
 }
 
 if (!defined('REMEMBER_COOKIE_NAME')) {

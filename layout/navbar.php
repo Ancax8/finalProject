@@ -83,6 +83,49 @@ $fotoProfil = $prefixPath . $fotoProfil;
 
     </div>
 
+<?php elseif ($navbarRole === 'guest'): ?>
+
+    <!-- NAVBAR GUEST: struktur pencarian dan menu mengikuti navbar User -->
+    <div class="navbar user-navbar guest-navbar" data-navbar-role="guest">
+
+        <div class="guest-auth-area" aria-label="Akses akun">
+            <a class="guest-auth-link guest-login" href="<?= htmlspecialchars($prefixPath . 'form.php?form=login', ENT_QUOTES, 'UTF-8') ?>">Login</a>
+            <a class="guest-auth-link guest-register" href="<?= htmlspecialchars($prefixPath . 'form.php?form=register', ENT_QUOTES, 'UTF-8') ?>">Register</a>
+        </div>
+
+        <div class="pencarian" id="productSearchBox">
+            <input type="search" name="pencarian" id="pencarian" placeholder="cari produk..." data-id="cari produk..."
+                data-en="search products..." autocomplete="off" aria-label="Cari produk"
+                aria-controls="productSearchResults" aria-expanded="false"
+                data-search-endpoint="<?= htmlspecialchars($prefixPath . 'pages/dashboardUser.php', ENT_QUOTES, 'UTF-8') ?>">
+            <img src="<?= htmlspecialchars($prefixPath . 'asset/gambar/bahan/pencarian.png', ENT_QUOTES, 'UTF-8') ?>" alt="" id="productSearchIcon">
+            <div class="product-search-results" id="productSearchResults" role="listbox"
+                aria-label="Hasil pencarian produk" hidden></div>
+        </div>
+
+        <div class="main">
+            <ul id="main">
+                <li>
+                    <a href="#" id="languageMenu">
+                        <i class="ph ph-globe"></i>
+                        <span data-id="Bahasa" data-en="Language">Bahasa</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" id="helpMenu">
+                        <i class="ph ph-question"></i>
+                        <span data-id="Bantuan" data-en="Help">Bantuan</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="icon-list" id="menu">
+            <i class="ph ph-list"></i>
+        </div>
+
+    </div>
+
 <?php else: ?>
 
 

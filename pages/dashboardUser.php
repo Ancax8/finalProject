@@ -1,6 +1,14 @@
 <?php
 require_once __DIR__ . '/../auth.php';
-wajibLogin([4]);
+
+if (!isset($_SESSION['user_id'], $_SESSION['id_role'])) {
+    rememberMeRestoreSession();
+}
+
+$isGuest = !isset($_SESSION['user_id'], $_SESSION['id_role']);
+if (!$isGuest) {
+    wajibLogin([4]);
+}
 
 require_once __DIR__ . '/../connect.php';
 
@@ -232,11 +240,11 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard User | E-commerce ATK</title>
+    <title>Dashboard <?= $isGuest ? 'Guest' : 'User' ?> | E-commerce ATK</title>
 
     <!-- CSS Dashboard User -->
     <link rel="stylesheet" href="../asset/css/navbar.css?v=5">
-    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=5">
+    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=<?= filemtime(__DIR__ . '/../asset/css/dashboardUser.css') ?>">
 
     <style>
         /* Banner carousel: reset gaya .banner lama agar tidak ikut membesarkan area */
@@ -413,9 +421,9 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
     <link rel="stylesheet" href="../asset/css/theme.css?v=<?= filemtime(__DIR__ . '/../asset/css/theme.css') ?>">
 </head>
 
-<body>
+<body data-guest="<?= $isGuest ? '1' : '0' ?>">
 
-    <?php include "../layout/navbar.php"; ?>
+    <?php $navbarRole = $isGuest ? 'guest' : 'user'; include "../layout/navbar.php"; ?>
 
     <!-- KONTEN UTAMA -->
     <main class="dashboard-container">
@@ -561,6 +569,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                             data-image="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>">
 
                             <!-- FAVORIT -->
+                            <?php if (!$isGuest): ?>
                             <button class="favorite-btn" type="button" data-id="<?= (int) $item['id_barang'] ?>"
                                 data-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
                                 data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
@@ -568,6 +577,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                                 data-image="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>">
                                 ✰
                             </button>
+                            <?php endif; ?>
                             <!-- GAMBAR PRODUK -->
                             <div class="product-image">
                                 <img src="<?= htmlspecialchars($gambarProduk, ENT_QUOTES, 'UTF-8') ?>"
@@ -617,6 +627,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
         </section>
 
+        <?php if (!$isGuest): ?>
         <!-- POPUP FAVORIT SAYA -->
         <div class="favorite-overlay" id="favoritePage">
 
@@ -646,6 +657,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
         </div>
 
+        <?php endif; ?>
         <!-- MODAL DETAIL PRODUK -->
         <div class="product-detail-overlay" id="productDetailModal" aria-hidden="true">
             <section class="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="productDetailName">
@@ -665,6 +677,20 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
     </main>
 
+    <?php if ($isGuest): ?>
+    <div class="guest-purchase-overlay" id="guestPurchaseModal" aria-hidden="true">
+        <section class="guest-purchase-dialog" role="dialog" aria-modal="true" aria-labelledby="guestPurchaseTitle" aria-describedby="guestPurchaseDescription">
+            <button class="guest-purchase-close" id="closeGuestPurchaseModal" type="button" aria-label="Tutup pemberitahuan">&times;</button>
+            <span class="guest-purchase-mark" aria-hidden="true">!</span>
+            <h2 id="guestPurchaseTitle">Anda belum login!</h2>
+            <p id="guestPurchaseDescription">Silakan login atau registrasi terlebih dahulu untuk melanjutkan pembelian.</p>
+            <div class="guest-purchase-actions">
+                <a class="guest-purchase-login" href="../form.php?form=login">Login</a>
+                <a class="guest-purchase-register" href="../form.php?form=register">Register</a>
+            </div>
+        </section>
+    </div>
+    <?php else: ?>
     <!-- BAR KERANJANG -->
     <section class="cart-bar">
 
@@ -725,6 +751,8 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
     </div>
 
+    <?php endif; ?>
+
     <!-- JAVASCRIPT -->
     <script>
         (() => {
@@ -778,7 +806,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
         })();
     </script>
 
-    <script src="../asset/js/dashboardUser.js?v=6"></script>
+    <script src="../asset/js/dashboardUser.js?v=<?= filemtime(__DIR__ . '/../asset/js/dashboardUser.js') ?>"></script>
     <script src="../asset/js/navbar.js?v=5"></script>
 
 </body>

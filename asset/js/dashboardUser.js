@@ -13,6 +13,10 @@ const cart = [];
 const productList = document.querySelector(".product-list");
 const productPagination = document.getElementById("productPagination");
 const productFilterStatus = document.getElementById("productFilterStatus");
+const isGuest = document.body.dataset.guest === "1";
+const guestPurchaseModal = document.getElementById("guestPurchaseModal");
+const closeGuestPurchaseModal = document.getElementById("closeGuestPurchaseModal");
+let guestPurchaseTrigger = null;
 const cartBar = document.querySelector(".cart-bar");
 const cartPopup = document.getElementById("cartPopup");
 
@@ -23,7 +27,38 @@ const cartItems = document.getElementById("cartItems");
 const cartSubtotal = document.getElementById("cartSubtotal");
 const cartCount = document.getElementById("cartCount");
 
+function bukaModalGuest(trigger = null) {
+    if (!isGuest || !guestPurchaseModal) return;
+    guestPurchaseTrigger = trigger;
+    guestPurchaseModal.classList.add("show");
+    guestPurchaseModal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("guest-purchase-open");
+    closeGuestPurchaseModal?.focus();
+}
+
+function tutupModalGuest() {
+    if (!guestPurchaseModal) return;
+    guestPurchaseModal.classList.remove("show");
+    guestPurchaseModal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("guest-purchase-open");
+    guestPurchaseTrigger?.focus();
+}
+
+closeGuestPurchaseModal?.addEventListener("click", tutupModalGuest);
+guestPurchaseModal?.addEventListener("click", event => {
+    if (event.target === guestPurchaseModal) tutupModalGuest();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && guestPurchaseModal?.classList.contains("show")) {
+        tutupModalGuest();
+    }
+});
+
 function tambahProdukKeKeranjang(dataProduk) {
+    if (isGuest) {
+        bukaModalGuest();
+        return;
+    }
     const source = dataProduk.dataset || dataProduk;
     const id = Number(source.id);
     const name = source.name;
@@ -368,6 +403,13 @@ productList?.addEventListener("click", function (event) {
     const buyButton = event.target.closest(".buy-btn");
     if (!buyButton || buyButton.disabled) return;
 
+    if (isGuest) {
+        event.preventDefault();
+        event.stopPropagation();
+        bukaModalGuest(buyButton);
+        return;
+    }
+
     tambahProdukKeKeranjang({
         id: buyButton.dataset.id,
         name: buyButton.dataset.name,
@@ -613,7 +655,7 @@ window.addEventListener("message", function (event) {
     }
 
     // Pastikan pesan berasal dari iframe pembayaran
-    if (event.source !== paymentFrame.contentWindow) {
+    if (!paymentFrame || event.source !== paymentFrame.contentWindow) {
         return;
     }
 
@@ -672,6 +714,8 @@ const favoriteApi = "favorit.php";
 
 // Mengambil daftar favorit dari database
 async function ambilDataFavorit() {
+    if (isGuest) return;
+
     try {
         const response = await fetch(
             `${favoriteApi}?action=list`,
@@ -714,6 +758,11 @@ async function ambilDataFavorit() {
 
 // Menambah atau menghapus favorit melalui database
 async function ubahFavorit(idBarang, button) {
+    if (isGuest) {
+        bukaModalGuest(button);
+        return;
+    }
+
     try {
         button.disabled = true;
 
@@ -1092,16 +1141,19 @@ function buatCardProduk(produk) {
     card.dataset.stock = String(produk.stok);
     card.dataset.image = produk.gambar;
 
-    const favoriteButton = document.createElement("button");
-    favoriteButton.className = "favorite-btn";
-    favoriteButton.type = "button";
-    favoriteButton.dataset.id = String(produk.id);
-    favoriteButton.dataset.name = produk.nama;
-    favoriteButton.dataset.category = produk.kategori;
-    favoriteButton.dataset.price = String(produk.harga);
-    favoriteButton.dataset.image = produk.gambar;
-    favoriteButton.textContent = "☆";
-    favoriteButton.setAttribute("aria-label", "Tambahkan ke favorit");
+    let favoriteButton = null;
+    if (!isGuest) {
+        favoriteButton = document.createElement("button");
+        favoriteButton.className = "favorite-btn";
+        favoriteButton.type = "button";
+        favoriteButton.dataset.id = String(produk.id);
+        favoriteButton.dataset.name = produk.nama;
+        favoriteButton.dataset.category = produk.kategori;
+        favoriteButton.dataset.price = String(produk.harga);
+        favoriteButton.dataset.image = produk.gambar;
+        favoriteButton.textContent = "☆";
+        favoriteButton.setAttribute("aria-label", "Tambahkan ke favorit");
+    }
 
     const imageWrap = document.createElement("div");
     imageWrap.className = "product-image";
@@ -1132,7 +1184,8 @@ function buatCardProduk(produk) {
     buyButton.textContent = Number(produk.stok) > 0 ? "Beli" : "Stok Habis";
     buyButton.disabled = Number(produk.stok) <= 0;
 
-    card.append(favoriteButton, imageWrap, info, buyButton);
+    card.append(imageWrap, info, buyButton);
+    if (favoriteButton) card.prepend(favoriteButton);
     return card;
 }
 
