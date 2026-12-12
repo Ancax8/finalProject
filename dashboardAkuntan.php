@@ -118,6 +118,7 @@ foreach ($grafikTahun as $row) {
     <link rel="stylesheet" href="asset/css/navbar.css">
 
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="asset/css/theme.css?v=<?= filemtime(__DIR__ . '/asset/css/theme.css') ?>">
 </head>
 
 <body>
@@ -326,7 +327,7 @@ foreach ($grafikTahun as $row) {
                             {
                                 label: "Pemasukan",
                                 data: [],
-                                backgroundColor: "#2eaf75",
+                                backgroundColor: "#C76B3D",
                                 borderRadius: 6,
                                 borderSkipped: false,
                                 categoryPercentage: 0.45,
@@ -372,7 +373,7 @@ foreach ($grafikTahun as $row) {
                             },
 
                             tooltip: {
-                                backgroundColor: "#263238",
+                                backgroundColor: "#172B4D",
                                 titleFont: {
                                     size: 12
                                 },
@@ -397,7 +398,7 @@ foreach ($grafikTahun as $row) {
                                     display: false
                                 },
                                 ticks: {
-                                    color: "#777",
+                                    color: "#7B8490",
                                     font: {
                                         size: 11
                                     }
@@ -411,7 +412,7 @@ foreach ($grafikTahun as $row) {
                                 beginAtZero: true,
 
                                 ticks: {
-                                    color: "#777",
+                                    color: "#7B8490",
                                     font: {
                                         size: 11
                                     },
@@ -421,7 +422,7 @@ foreach ($grafikTahun as $row) {
                                 },
 
                                 grid: {
-                                    color: "#e9ecef",
+                                    color: "#E4E0D7",
                                     drawBorder: false
                                 },
 

@@ -1366,3 +1366,53 @@ if (profileTrigger && profileMenuDropdown) {
     });
 
 }
+
+
+/* =========================================
+   21. PARALLAX RINGAN PADA BANNER PROMOSI
+   Hanya menggeser gambar sedikit saat scroll;
+   tidak mengubah posisi track atau slide carousel.
+========================================= */
+(() => {
+    const carousel = document.getElementById("bannerCarousel");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const lowPowerDevice =
+        (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2) ||
+        Boolean(navigator.connection?.saveData);
+
+    if (!carousel || reduceMotion.matches || lowPowerDevice) return;
+
+    const images = carousel.querySelectorAll(
+        ".banner-slide > img, .banner-slide-link > img"
+    );
+    if (!images.length) return;
+
+    let frameId = 0;
+
+    function updateBannerParallax() {
+        frameId = 0;
+
+        if (window.innerWidth < 768 || reduceMotion.matches) {
+            images.forEach((image) => image.style.setProperty("--banner-scroll-shift", "0px"));
+            return;
+        }
+
+        const bounds = carousel.getBoundingClientRect();
+        const travel = Math.max(1, (window.innerHeight + bounds.height) / 2);
+        const position = (bounds.top + bounds.height / 2 - window.innerHeight / 2) / travel;
+        const shift = Math.round(Math.max(-1, Math.min(1, position)) * -4);
+
+        images.forEach((image) => {
+            image.style.setProperty("--banner-scroll-shift", `${shift}px`);
+        });
+    }
+
+    function scheduleBannerParallax() {
+        if (!frameId) frameId = window.requestAnimationFrame(updateBannerParallax);
+    }
+
+    window.addEventListener("scroll", scheduleBannerParallax, { passive: true });
+    window.addEventListener("resize", scheduleBannerParallax, { passive: true });
+    reduceMotion.addEventListener?.("change", scheduleBannerParallax);
+    scheduleBannerParallax();
+})();

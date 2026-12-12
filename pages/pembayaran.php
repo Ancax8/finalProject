@@ -554,6 +554,7 @@ if (!$checkoutItems && !$successData && $error === '') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pembayaran | E-commerce ATK</title>
     <link rel="stylesheet" href="../asset/css/pembayaran.css?v=1">
+    <link rel="stylesheet" href="../asset/css/theme.css?v=<?= filemtime(__DIR__ . '/../asset/css/theme.css') ?>">
 </head>
 
 <body>

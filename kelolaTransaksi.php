@@ -109,6 +109,7 @@ $navbarRole = 'admin';
 
     <link rel="stylesheet" href="asset/css/navbar.css">
     <link rel="stylesheet" href="asset/css/kelolaTransaksi.css">
+    <link rel="stylesheet" href="asset/css/theme.css?v=<?= filemtime(__DIR__ . '/asset/css/theme.css') ?>">
 </head>
 
 <body>

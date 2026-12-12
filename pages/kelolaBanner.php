@@ -238,6 +238,7 @@ $totalCustomBanner = $countCustomResult ? (int) ($countCustomResult->fetch_assoc
     <title>Kelola Banner - E-commerce ATK</title>
     <link rel="stylesheet" href="../asset/css/kelolaBanner.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../asset/css/theme.css?v=<?= filemtime(__DIR__ . '/../asset/css/theme.css') ?>">
 </head>
 <body>
 <main class="banner-page">
