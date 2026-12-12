@@ -347,53 +347,7 @@ $totalCustomBanner = $countCustomResult ? (int) ($countCustomResult->fetch_assoc
         <?php else: ?>
             <p class="empty-state">Belum ada banner custom. Silakan unggah banner pertama.</p>
         <?php endif; ?>
-    </section>
-
-    <section class="panel">
-        <div class="section-heading">
-            <div><h2>Pilih Banner dari Katalog</h2><p>Produk aktif yang dipilih akan ditampilkan sebagai banner produk.</p></div>
-        </div>
-
-        <?php if ($produkError): ?>
-            <div class="notice error">Gagal mengambil produk: <?= e($produkError) ?></div>
-        <?php elseif ($produkResult && $produkResult->num_rows > 0): ?>
-            <div class="product-grid">
-            <?php while ($produk = $produkResult->fetch_assoc()): ?>
-                <?php
-                    $isBanner = (int) $produk['banner_barang'] === 1;
-                    $gambar = trim((string) ($produk['gambar'] ?? ''));
-                    $gambarSrc = $gambar !== '' ? 'asset/gambar/produk/' . rawurlencode(basename($gambar)) : '';
-                ?>
-                <article class="product-card">
-                    <div class="product-image">
-                        <?php if ($gambarSrc): ?>
-                            <img src="<?= e($gambarSrc) ?>" alt="<?= e($produk['barang']) ?>" onerror="this.style.display='none';">
-                        <?php else: ?>
-                            <div class="image-placeholder"><i class="ph ph-image"></i> Tidak ada foto</div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="product-body">
-                        <h3><?= e($produk['barang']) ?></h3>
-                        <p><?= rupiah($produk['harga']) ?></p>
-                        <small>Stok: <?= (int) $produk['jumlah'] ?> · Status: <?= e($produk['status']) ?></small>
-                        <span class="status-pill <?= $isBanner ? 'is-active' : 'is-off' ?>"><?= $isBanner ? 'Tampil di Banner' : 'Tidak di Banner' ?></span>
-                        <form method="POST">
-                            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_banner']) ?>">
-                            <input type="hidden" name="action" value="toggle_produk">
-                            <input type="hidden" name="id_barang" value="<?= (int) $produk['id_barang'] ?>">
-                            <input type="hidden" name="banner_barang" value="<?= $isBanner ? 0 : 1 ?>">
-                            <button class="<?= $isBanner ? 'secondary-button' : 'primary-button' ?>" type="submit">
-                                <?= $isBanner ? 'Hapus dari Banner' : '+ Jadikan Banner' ?>
-                            </button>
-                        </form>
-                    </div>
-                </article>
-            <?php endwhile; ?>
-            </div>
-        <?php else: ?>
-            <p class="empty-state">Belum ada produk di katalog.</p>
-        <?php endif; ?>
-    </section>
+    </section>  
 </main>
 
 <script>

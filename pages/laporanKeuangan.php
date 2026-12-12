@@ -198,10 +198,6 @@ $navbarRole = 'akuntan';
                     <strong class="income"><?= rupiahLaporan($totalPemasukan) ?></strong>
                 </div>
                 <div class="summary-card">
-                    <span>Total Pengeluaran</span>
-                    <strong class="expense"><?= rupiahLaporan($totalPengeluaran) ?></strong>
-                </div>
-                <div class="summary-card">
                     <span>Saldo Bersih</span>
                     <strong class="net"><?= rupiahLaporan($saldoBersih) ?></strong>
                 </div>

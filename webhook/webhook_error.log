@@ -62,3 +62,14 @@
 [09-Dec-2026 16:51:12 UTC] MIDTRANS_WEBHOOK {"event":"signature_valid","order_id":"ATK-20261209044925-724","transaction_status":"expire","mapped_payment_status":"kedaluwarsa"}
 [09-Dec-2026 16:51:12 UTC] MIDTRANS_WEBHOOK {"event":"order_not_found","order_id":"ATK-20261209044925-724"}
 [09-Dec-2026 16:51:12 UTC] MIDTRANS_WEBHOOK {"event":"processing_error","order_id":"ATK-20261209044925-724","error_type":"Exception","error":"Pesanan tidak ditemukan: ATK-20261209044925-724"}
+[10-Dec-2026 07:01:02 UTC] MIDTRANS_WEBHOOK {"event":"received","order_id":"ATK-20261210070058-836","transaction_status":"pending","status_code":"201"}
+[10-Dec-2026 07:01:02 UTC] MIDTRANS_WEBHOOK {"event":"signature_valid","order_id":"ATK-20261210070058-836","transaction_status":"pending","mapped_payment_status":"pending"}
+[10-Dec-2026 07:01:02 UTC] MIDTRANS_WEBHOOK {"event":"order_matched","order_id":"ATK-20261210070058-836","id_pesanan":34,"payment_status_before":"pending","order_status_before":"menunggu_pembayaran"}
+[10-Dec-2026 07:01:02 UTC] MIDTRANS_WEBHOOK {"event":"pending_saved","order_id":"ATK-20261210070058-836","id_pesanan":34,"affected_rows":1}
+[10-Dec-2026 07:01:02 UTC] MIDTRANS_WEBHOOK {"event":"committed","order_id":"ATK-20261210070058-836","payment_status":"pending","order_status":"menunggu_pembayaran"}
+[10-Dec-2026 07:01:45 UTC] MIDTRANS_WEBHOOK {"event":"received","order_id":"ATK-20261210070058-836","transaction_status":"settlement","status_code":"200"}
+[10-Dec-2026 07:01:45 UTC] MIDTRANS_WEBHOOK {"event":"signature_valid","order_id":"ATK-20261210070058-836","transaction_status":"settlement","mapped_payment_status":"berhasil"}
+[10-Dec-2026 07:01:45 UTC] MIDTRANS_WEBHOOK {"event":"order_matched","order_id":"ATK-20261210070058-836","id_pesanan":34,"payment_status_before":"pending","order_status_before":"menunggu_pembayaran"}
+[10-Dec-2026 07:01:45 UTC] MIDTRANS_WEBHOOK {"event":"order_status_update","order_id":"ATK-20261210070058-836","id_pesanan":34,"new_status":"diproses","affected_rows":1}
+[10-Dec-2026 07:01:45 UTC] MIDTRANS_WEBHOOK {"event":"payment_status_update","order_id":"ATK-20261210070058-836","id_pesanan":34,"new_status":"berhasil","affected_rows":1}
+[10-Dec-2026 07:01:45 UTC] MIDTRANS_WEBHOOK {"event":"committed","order_id":"ATK-20261210070058-836","payment_status":"berhasil","id_pesanan":34}

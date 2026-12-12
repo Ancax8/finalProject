@@ -25,32 +25,74 @@ if (isset($_POST['tambah_kategori'])) {
             "title" => "Nama kategori wajib diisi (maksimal 100 karakter)."
         ];
     } else {
-        $query = $db->prepare("
-            INSERT INTO kategori (nama_kategori, deskripsi, status)
-            VALUES (?, ?, 'aktif')
-        ");
+        $cekKategori = null;
+        $query = null;
 
-        if ($query) {
-            $query->bind_param("ss", $namaKategori, $deskripsiKategori);
+        try {
+            $cekKategori = $db->prepare("
+                SELECT id_kategori
+                FROM kategori
+                WHERE LOWER(TRIM(nama_kategori)) = LOWER(?)
+                LIMIT 1
+            ");
 
-            if ($query->execute()) {
-                $_SESSION['toast'] = [
-                    "icon" => "success",
-                    "title" => "Kategori berhasil ditambahkan!"
-                ];
-            } elseif ($query->errno === 1062) {
-                $_SESSION['toast'] = [
-                    "icon" => "error",
-                    "title" => "Nama kategori sudah digunakan!"
-                ];
-            } else {
-                $_SESSION['toast'] = [
-                    "icon" => "error",
-                    "title" => "Kategori gagal ditambahkan!"
-                ];
+            if (!$cekKategori) {
+                throw new RuntimeException('Query kategori gagal diproses.');
             }
 
-            $query->close();
+            $cekKategori->bind_param("s", $namaKategori);
+            if (!$cekKategori->execute() || !$cekKategori->store_result()) {
+                throw new RuntimeException('Pengecekan kategori gagal diproses.');
+            }
+
+            if ($cekKategori->num_rows > 0) {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Kategori sudah tersedia."
+                ];
+            } else {
+                $cekKategori->close();
+                $cekKategori = null;
+
+                $query = $db->prepare("
+                    INSERT INTO kategori (nama_kategori, deskripsi, status)
+                    VALUES (?, ?, 'aktif')
+                ");
+
+                if (!$query) {
+                    throw new RuntimeException('Query kategori gagal diproses.');
+                }
+
+                $query->bind_param("ss", $namaKategori, $deskripsiKategori);
+                if (!$query->execute()) {
+                    throw new RuntimeException('Kategori gagal ditambahkan.');
+                }
+
+                $_SESSION['toast'] = [
+                    "icon" => "success",
+                    "title" => "Kategori berhasil ditambahkan."
+                ];
+            }
+        } catch (mysqli_sql_exception $e) {
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => (int) $e->getCode() === 1062
+                    ? "Kategori sudah tersedia."
+                    : "Kategori gagal ditambahkan!"
+            ];
+        } catch (Throwable $e) {
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => "Kategori gagal ditambahkan!"
+            ];
+        } finally {
+            if ($cekKategori instanceof mysqli_stmt) {
+                $cekKategori->close();
+            }
+
+            if ($query instanceof mysqli_stmt) {
+                $query->close();
+            }
         }
     }
 
@@ -245,6 +287,154 @@ if (isset($_POST['tambah'])) {
         }
 
         $cekKategori->close();
+    }
+
+    header("Location: dashboardAdmin.php");
+    exit;
+}
+
+// ==========================================
+// PROSES EDIT PRODUK - ADMIN
+// ==========================================
+
+if (isset($_POST['edit_produk'])) {
+    $idBarang = filter_var($_POST['edit_id_barang'] ?? null, FILTER_VALIDATE_INT);
+    $nama = trim(is_string($_POST['edit_barang'] ?? null) ? $_POST['edit_barang'] : '');
+    $stok = filter_var($_POST['edit_jumlah'] ?? null, FILTER_VALIDATE_INT);
+    $harga = filter_var($_POST['edit_harga'] ?? null, FILTER_VALIDATE_FLOAT);
+    $kategori = filter_var($_POST['edit_id_kategori'] ?? null, FILTER_VALIDATE_INT);
+    $deskripsi = trim(is_string($_POST['edit_deskripsi'] ?? null) ? $_POST['edit_deskripsi'] : '');
+    $token = (string) ($_POST['csrf_token'] ?? '');
+    $gambarFile = $_FILES['edit_gambar'] ?? null;
+    $folder = __DIR__ . "/asset/gambar/produk/";
+    $gambarBaru = null;
+    $pesanGagal = "Produk gagal diperbarui!";
+    $cekProduk = null;
+    $cekKategori = null;
+    $stmt = null;
+
+    if (!hash_equals((string) ($_SESSION['csrf_admin_produk'] ?? ''), $token)) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Token keamanan tidak valid!"
+        ];
+    } elseif (
+        $idBarang === false || $idBarang <= 0 ||
+        $nama === '' ||
+        $stok === false || $stok < 0 ||
+        $harga === false || $harga < 0 ||
+        $kategori === false || $kategori <= 0
+    ) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Periksa kembali data produk."
+        ];
+    } else {
+        try {
+            $cekProduk = $db->prepare("SELECT id_kategori FROM barang WHERE id_barang = ? LIMIT 1");
+            if (!$cekProduk) {
+                throw new RuntimeException('Produk gagal diperiksa.');
+            }
+            $cekProduk->bind_param("i", $idBarang);
+            if (!$cekProduk->execute()) {
+                throw new RuntimeException('Produk gagal diperiksa.');
+            }
+            $produkSaatIni = $cekProduk->get_result()->fetch_assoc();
+            $cekProduk->close();
+            $cekProduk = null;
+
+            if (!$produkSaatIni) {
+                $pesanGagal = "Produk tidak ditemukan!";
+                throw new RuntimeException($pesanGagal);
+            }
+
+            if ($kategori !== (int) $produkSaatIni['id_kategori']) {
+                $cekKategori = $db->prepare("SELECT id_kategori FROM kategori WHERE id_kategori = ? AND status = 'aktif'");
+                if (!$cekKategori) {
+                    throw new RuntimeException('Kategori gagal diperiksa.');
+                }
+                $cekKategori->bind_param("i", $kategori);
+                if (!$cekKategori->execute() || $cekKategori->get_result()->num_rows === 0) {
+                    $cekKategori->close();
+                    $cekKategori = null;
+                    $pesanGagal = "Kategori tidak ditemukan atau tidak aktif!";
+                    throw new RuntimeException($pesanGagal);
+                }
+                $cekKategori->close();
+                $cekKategori = null;
+            }
+
+            if ($gambarFile && $gambarFile['error'] !== UPLOAD_ERR_NO_FILE) {
+                $ekstensi = strtolower(pathinfo($gambarFile['name'] ?? '', PATHINFO_EXTENSION));
+                $ekstensiDiizinkan = ['jpg', 'jpeg', 'png', 'webp'];
+                $infoGambar = $gambarFile['error'] === UPLOAD_ERR_OK
+                    ? @getimagesize($gambarFile['tmp_name'])
+                    : false;
+
+                if (
+                    $gambarFile['error'] !== UPLOAD_ERR_OK ||
+                    !in_array($ekstensi, $ekstensiDiizinkan, true) ||
+                    $gambarFile['size'] > 2 * 1024 * 1024 ||
+                    $infoGambar === false
+                ) {
+                    $pesanGagal = "Format gambar tidak valid atau ukuran melebihi 2 MB.";
+                    throw new RuntimeException($pesanGagal);
+                }
+
+                if (!is_dir($folder) && !mkdir($folder, 0775, true) && !is_dir($folder)) {
+                    $pesanGagal = "Folder gambar produk tidak dapat disiapkan.";
+                    throw new RuntimeException($pesanGagal);
+                }
+
+                $gambarBaru = uniqid('produk_', true) . '.' . $ekstensi;
+                if (!move_uploaded_file($gambarFile['tmp_name'], $folder . $gambarBaru)) {
+                    $gambarBaru = null;
+                    $pesanGagal = "Upload gambar gagal!";
+                    throw new RuntimeException($pesanGagal);
+                }
+            }
+
+            if ($gambarBaru !== null) {
+                $stmt = $db->prepare("UPDATE barang SET barang = ?, jumlah = ?, harga = ?, id_kategori = ?, deskripsi = ?, gambar = ? WHERE id_barang = ?");
+                if (!$stmt) {
+                    throw new RuntimeException('Produk gagal diperbarui.');
+                }
+                $stmt->bind_param("sidissi", $nama, $stok, $harga, $kategori, $deskripsi, $gambarBaru, $idBarang);
+            } else {
+                $stmt = $db->prepare("UPDATE barang SET barang = ?, jumlah = ?, harga = ?, id_kategori = ?, deskripsi = ? WHERE id_barang = ?");
+                if (!$stmt) {
+                    throw new RuntimeException('Produk gagal diperbarui.');
+                }
+                $stmt->bind_param("sidisi", $nama, $stok, $harga, $kategori, $deskripsi, $idBarang);
+            }
+
+            if (!$stmt->execute()) {
+                throw new RuntimeException('Produk gagal diperbarui.');
+            }
+
+            $_SESSION['toast'] = [
+                "icon" => "success",
+                "title" => "Produk berhasil diperbarui!"
+            ];
+        } catch (Throwable $e) {
+            if ($gambarBaru !== null && is_file($folder . $gambarBaru)) {
+                unlink($folder . $gambarBaru);
+            }
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => $pesanGagal
+            ];
+        } finally {
+            if ($cekProduk instanceof mysqli_stmt) {
+                $cekProduk->close();
+            }
+            if ($cekKategori instanceof mysqli_stmt) {
+                $cekKategori->close();
+            }
+            if ($stmt instanceof mysqli_stmt) {
+                $stmt->close();
+            }
+        }
     }
 
     header("Location: dashboardAdmin.php");
@@ -891,8 +1081,16 @@ unset($_SESSION['toast']);
                                 </div>
 
                                 <div class="product-actions">
-                                    <button type="button" class="edit-product-btn" disabled
-                                        title="Fitur edit akan diintegrasikan pada tahap berikutnya">
+                                    <button type="button" class="edit-product-btn"
+                                        data-id="<?= (int) $item['id_barang'] ?>"
+                                        data-nama="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
+                                        data-stok="<?= $stokProduk ?>"
+                                        data-harga="<?= htmlspecialchars((string) ($item['harga'] ?? 0), ENT_QUOTES, 'UTF-8') ?>"
+                                        data-kategori="<?= (int) ($item['id_kategori'] ?? 0) ?>"
+                                        data-nama-kategori="<?= htmlspecialchars($namaKategori, ENT_QUOTES, 'UTF-8') ?>"
+                                        data-deskripsi="<?= htmlspecialchars((string) ($item['deskripsi'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                                        data-gambar="<?= htmlspecialchars(basename($gambarProduk), ENT_QUOTES, 'UTF-8') ?>"
+                                        title="Edit produk">
                                         <i class="ph ph-pencil-simple"></i>
                                         Edit
                                     </button>
@@ -956,8 +1154,8 @@ unset($_SESSION['toast']);
 
             <div class="modal-produk-header">
                 <div>
-                    <h2>Tambah Produk</h2>
-                    <p>Masukkan informasi produk baru ke dalam katalog.</p>
+                    <h2 id="judulModalProduk">Tambah Produk</h2>
+                    <p id="deskripsiModalProduk">Masukkan informasi produk baru ke dalam katalog.</p>
                 </div>
 
                 <button type="button" id="closeModalProduk" class="close-modal-produk">
@@ -965,7 +1163,11 @@ unset($_SESSION['toast']);
                 </button>
             </div>
 
-            <form action="dashboardAdmin.php" method="POST" enctype="multipart/form-data">
+            <form id="formProdukAdmin" action="dashboardAdmin.php" method="POST" enctype="multipart/form-data">
+
+                <input type="hidden" name="csrf_token"
+                    value="<?= htmlspecialchars($csrfAdminProduk, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" id="edit_id_barang" name="edit_id_barang" value="">
 
                 <div class="form-group">
                     <label for="nama_barang">Nama Barang</label>
@@ -975,7 +1177,12 @@ unset($_SESSION['toast']);
                 <div class="form-group">
                     <label for="gambar">Gambar Produk</label>
                     <input type="file" id="gambar" name="gambar" accept=".jpg,.jpeg,.png,.webp" required>
-                    <small>Format JPG, JPEG, PNG, atau WEBP.</small>
+                    <div id="gambarProdukSaatIni" hidden style="margin-top:8px;">
+                        <img id="previewGambarProduk" src="" alt="Gambar produk saat ini"
+                            style="width:72px;height:72px;object-fit:cover;border-radius:8px;">
+                        <span id="namaGambarProdukSaatIni" style="margin-left:8px;"></span>
+                    </div>
+                    <small id="bantuanGambarProduk">Format JPG, JPEG, PNG, atau WEBP.</small>
                 </div>
 
                 <div class="form-group">
@@ -1015,7 +1222,7 @@ unset($_SESSION['toast']);
                         required></textarea>
                 </div>
 
-                <button type="submit" name="tambah" class="btn-simpan">
+                <button type="submit" id="tombolSimpanProduk" name="tambah" class="btn-simpan">
                     <i class="ph ph-floppy-disk"></i>
                     Simpan Produk
                 </button>
