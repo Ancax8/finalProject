@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/connect.php';
 require_once __DIR__ . '/auth.php';
 
 if (!isset($_SESSION['user_id'], $_SESSION['id_role'])) {
@@ -6,14 +7,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['id_role'])) {
 }
 
 if (isset($_SESSION['user_id'], $_SESSION['id_role'])) {
-    $dashboardUrl = dashboardUrlForRole((int) $_SESSION['id_role']);
-
-    if ($dashboardUrl !== null) {
-        header('Location: ' . $dashboardUrl);
-        exit;
-    }
-
-    header('Location: form.php');
+    header('Location: ' . dashboardUrlForRole((int) $_SESSION['id_role']));
     exit;
 }
 
