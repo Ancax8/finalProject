@@ -5,16 +5,16 @@
 ========================================== */
 
 :root {
-    --income-primary: #315be8;
-    --income-primary-dark: #2449c9;
-    --income-green: #159765;
-    --income-green-light: #e9f7f0;
+    --income-primary: var(--color-primary, #172B4D);
+    --income-primary-dark: var(--color-primary-dark, #10213B);
+    --income-green: var(--color-accent, #C76B3D);
+    --income-green-light: var(--color-accent-soft, #F7E8DF);
     --income-danger: #df5252;
-    --income-bg: #f7f8fc;
-    --income-white: #ffffff;
-    --income-text: #263247;
-    --income-muted: #8992a3;
-    --income-border: #e8ebf2;
+    --income-bg: var(--color-bg-page, #F5F1E8);
+    --income-white: var(--color-surface, #FFFFFF);
+    --income-text: var(--color-text, #172B4D);
+    --income-muted: var(--color-text-muted, #7B8490);
+    --income-border: var(--color-border, #E4E0D7);
     --income-radius: 13px;
     --income-shadow: 0 4px 18px rgba(30, 50, 90, 0.045);
 }
@@ -197,7 +197,7 @@ body {
 }
 
 .income-add-button:hover {
-    background: #117c53;
+    background: var(--color-accent-hover, #A95430);
     transform: translateY(-1px);
 }
 
@@ -216,8 +216,8 @@ body {
     gap: 15px;
     padding: 17px;
     margin-bottom: 20px;
-    background: #f8f9fc;
-    border: 1px solid #edf0f5;
+    background: var(--color-surface-muted, #FBFAF7);
+    border: 1px solid var(--color-border, #E4E0D7);
     border-radius: 11px;
 }
 
@@ -229,7 +229,7 @@ body {
 }
 
 .income-filter-group label {
-    color: #536075;
+    color: var(--color-text-secondary, #4F5D6F);
     font-size: 13px;
     font-weight: 600;
 }
@@ -240,7 +240,7 @@ body {
     height: 43px;
     padding: 0 12px;
     background: white;
-    border: 1px solid #dfe4ed;
+    border: 1px solid var(--color-border-strong, #D0CABC);
     border-radius: 8px;
     color: var(--income-text);
     font-family: inherit;
@@ -252,31 +252,49 @@ body {
 .income-filter-group input:focus,
 .income-filter-group select:focus {
     border-color: var(--income-primary);
-    box-shadow: 0 0 0 3px rgba(49, 91, 232, 0.09);
+    box-shadow: 0 0 0 3px var(--color-focus-ring, rgba(23, 43, 77, .14));
 }
 
-#resetFilterIncome {
+.submit-filter-income {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 8px;
     height: 43px;
-    padding: 0 15px;
-    background: white;
-    border: 1px solid #dfe4ed;
+    padding: 0 20px;
+    background: var(--income-primary);
+    border: 1px solid var(--income-primary);
     border-radius: 8px;
-    color: #667085;
+    color: #fff;
     font-family: inherit;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     transition: 0.2s ease;
 }
 
-#resetFilterIncome:hover {
-    border-color: var(--income-primary);
-    color: var(--income-primary);
-    background: #f5f7ff;
+.submit-filter-income:hover {
+    background: var(--income-primary-dark);
+    border-color: var(--income-primary-dark);
+}
+
+.submit-filter-income i {
+    font-size: 16px;
+}
+
+.income-error {
+    margin: 0 0 18px;
+    padding: 12px 15px;
+    border: 1px solid #f2c4c4;
+    border-radius: 8px;
+    background: #fff3f3;
+    color: #b42318;
+    font-size: 13px;
+}
+
+.income-amount {
+    color: var(--income-green) !important;
+    font-weight: 700;
 }
 
 /* ==========================================
@@ -295,12 +313,12 @@ body {
 }
 
 .income-table thead {
-    background: #f7f8fc;
+    background: var(--color-surface-muted, #FBFAF7);
 }
 
 .income-table th {
     padding: 15px 16px;
-    color: #657086;
+    color: var(--color-text-secondary, #4F5D6F);
     font-size: 12px;
     font-weight: 700;
     text-align: left;
@@ -309,9 +327,9 @@ body {
 
 .income-table td {
     padding: 16px;
-    color: #465166;
+    color: var(--color-text-secondary, #4F5D6F);
     font-size: 13px;
-    border-bottom: 1px solid #edf0f5;
+    border-bottom: 1px solid var(--color-border, #E4E0D7);
 }
 
 .income-table tbody tr {
@@ -319,7 +337,7 @@ body {
 }
 
 .income-table tbody tr:hover {
-    background: #fafbff;
+    background: var(--color-surface-muted, #FBFAF7);
 }
 
 .income-table tbody tr:last-child td {
@@ -347,7 +365,7 @@ body {
 .income-empty strong {
     display: block;
     margin-bottom: 7px;
-    color: #536075;
+    color: var(--color-text-secondary, #4F5D6F);
     font-size: 14px;
 }
 
@@ -431,8 +449,8 @@ body {
     height: 34px;
     border: none;
     border-radius: 8px;
-    background: #f2f4f8;
-    color: #657086;
+    background: var(--color-surface-muted, #FBFAF7);
+    color: var(--color-text-secondary, #4F5D6F);
     font-size: 23px;
     cursor: pointer;
     transition: 0.2s;
@@ -455,7 +473,7 @@ body {
 }
 
 .finance-form-group label {
-    color: #465166;
+    color: var(--color-text-secondary, #4F5D6F);
     font-size: 13px;
     font-weight: 600;
 }
@@ -466,7 +484,7 @@ body {
     width: 100%;
     padding: 12px 13px;
     background: white;
-    border: 1px solid #dfe4ed;
+    border: 1px solid var(--color-border-strong, #D0CABC);
     border-radius: 8px;
     color: var(--income-text);
     font-family: inherit;
@@ -489,14 +507,14 @@ body {
 .finance-form-group select:focus,
 .finance-form-group textarea:focus {
     border-color: var(--income-primary);
-    box-shadow: 0 0 0 3px rgba(49, 91, 232, 0.09);
+    box-shadow: 0 0 0 3px var(--color-focus-ring, rgba(23, 43, 77, .14));
 }
 
 .finance-input-rupiah {
     display: flex;
     align-items: center;
     overflow: hidden;
-    border: 1px solid #dfe4ed;
+    border: 1px solid var(--color-border-strong, #D0CABC);
     border-radius: 8px;
     background: white;
 }
@@ -516,7 +534,7 @@ body {
 
 .finance-input-rupiah:focus-within {
     border-color: var(--income-primary);
-    box-shadow: 0 0 0 3px rgba(49, 91, 232, 0.09);
+    box-shadow: 0 0 0 3px var(--color-focus-ring, rgba(23, 43, 77, .14));
 }
 
 /* ==========================================
@@ -550,12 +568,12 @@ body {
 
 .btn-cancel {
     background: white;
-    border: 1px solid #dfe4ed;
+    border: 1px solid var(--color-border-strong, #D0CABC);
     color: #667085;
 }
 
 .btn-cancel:hover {
-    background: #f5f6f9;
+    background: var(--color-surface-muted, #FBFAF7);
 }
 
 .btn-save {
@@ -565,7 +583,7 @@ body {
 }
 
 .btn-save:hover {
-    background: #117c53;
+    background: var(--color-accent-hover, #A95430);
 }
 
 /* ==========================================
@@ -688,14 +706,14 @@ body {
 
 .akuntan-heading-info h1 {
     margin: 0 0 5px;
-    color: #263247;
+    color: var(--color-text, #172B4D);
     font-size: 28px;
     font-weight: 700;
 }
 
 .akuntan-heading-info p {
     margin: 0;
-    color: #8992a3;
+    color: var(--color-text-muted, #7B8490);
     font-size: 15px;
 }
 
@@ -709,7 +727,7 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: #315be8;
+    color: var(--color-primary, #172B4D);
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
@@ -718,7 +736,7 @@ body {
 }
 
 .back-dashboard:hover {
-    color: #2449c9;
+    color: var(--color-primary-dark, #10213B);
     transform: translateX(-3px);
 }
 
@@ -734,5 +752,25 @@ body {
         width: 100%;
         justify-content: space-between;
         gap: 10px;
+    }
+}
+
+/* Rentang tanggal pemasukan */
+.income-filter-group input[type="date"] {
+    min-width: 175px;
+}
+
+@media (max-width: 640px) {
+    .income-filter {
+        align-items: stretch;
+    }
+
+    .income-filter-group {
+        width: 100%;
+        min-width: 100%;
+    }
+
+    .submit-filter-income {
+        width: 100%;
     }
 }
