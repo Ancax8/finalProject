@@ -102,6 +102,81 @@ document.addEventListener("DOMContentLoaded", function () {
     const tombolTambah = document.getElementById("addProductBtn");
     const modalProduk = document.getElementById("modalTambahProduk");
     const tombolTutup = document.getElementById("closeModalProduk");
+    const formProduk = document.getElementById("formProdukAdmin");
+    const tombolSimpan = document.getElementById("tombolSimpanProduk");
+    const pilihKategori = document.getElementById("kategori");
+    const inputGambar = document.getElementById("gambar");
+    const gambarSaatIni = document.getElementById("gambarProdukSaatIni");
+    const previewGambar = document.getElementById("previewGambarProduk");
+    const namaGambarSaatIni = document.getElementById("namaGambarProdukSaatIni");
+    const bantuanGambar = document.getElementById("bantuanGambarProduk");
+    const idProdukEdit = document.getElementById("edit_id_barang");
+    const judulModal = document.getElementById("judulModalProduk");
+    const deskripsiModal = document.getElementById("deskripsiModalProduk");
+
+    const fieldProduk = [
+        { id: "nama_barang", tambah: "nama_barang", edit: "edit_barang" },
+        { id: "stok_barang", tambah: "stok_barang", edit: "edit_jumlah" },
+        { id: "harga_barang", tambah: "harga_barang", edit: "edit_harga" },
+        { id: "kategori", tambah: "kategori", edit: "edit_id_kategori" },
+        { id: "deskripsi", tambah: "deskripsi", edit: "edit_deskripsi" },
+        { id: "gambar", tambah: "gambar", edit: "edit_gambar" }
+    ];
+
+    function aturModeForm(mode, data = {}) {
+        const sedangEdit = mode === "edit";
+        pilihKategori?.querySelectorAll("option[data-current-only]").forEach(option => option.remove());
+        formProduk?.reset();
+        fieldProduk.forEach(field => {
+            const input = document.getElementById(field.id);
+            if (input) input.name = sedangEdit ? field.edit : field.tambah;
+        });
+
+        if (idProdukEdit) idProdukEdit.value = sedangEdit ? data.id : "";
+        if (judulModal) judulModal.textContent = sedangEdit ? "Edit Produk" : "Tambah Produk";
+        if (deskripsiModal) {
+            deskripsiModal.textContent = sedangEdit
+                ? "Perbarui informasi produk yang dipilih."
+                : "Masukkan informasi produk baru ke dalam katalog.";
+        }
+        if (tombolSimpan) {
+            tombolSimpan.name = sedangEdit ? "edit_produk" : "tambah";
+            tombolSimpan.innerHTML = sedangEdit
+                ? '<i class="ph ph-floppy-disk"></i> Simpan Perubahan'
+                : '<i class="ph ph-floppy-disk"></i> Simpan Produk';
+        }
+        if (inputGambar) inputGambar.required = !sedangEdit;
+        if (bantuanGambar) {
+            bantuanGambar.textContent = sedangEdit
+                ? "Pilih gambar baru jika ingin mengganti gambar saat ini. Maksimal 2 MB."
+                : "Format JPG, JPEG, PNG, atau WEBP.";
+        }
+        if (gambarSaatIni) gambarSaatIni.hidden = true;
+
+        if (!sedangEdit) return;
+
+        document.getElementById("nama_barang").value = data.nama || "";
+        document.getElementById("stok_barang").value = data.stok || "0";
+        document.getElementById("harga_barang").value = data.harga || "0";
+        document.getElementById("deskripsi").value = data.deskripsi || "";
+
+        if (pilihKategori && data.kategori) {
+            let optionKategori = Array.from(pilihKategori.options).find(option => option.value === String(data.kategori));
+            if (!optionKategori) {
+                optionKategori = new Option((data.namaKategori || "Kategori saat ini") + " (kategori saat ini)", data.kategori);
+                optionKategori.dataset.currentOnly = "true";
+                pilihKategori.add(optionKategori);
+            }
+            pilihKategori.value = String(data.kategori);
+        }
+
+        if (data.gambar && gambarSaatIni && previewGambar) {
+            previewGambar.src = "asset/gambar/produk/" + encodeURIComponent(data.gambar);
+            previewGambar.onerror = function () { gambarSaatIni.hidden = true; };
+            if (namaGambarSaatIni) namaGambarSaatIni.textContent = data.gambar;
+            gambarSaatIni.hidden = false;
+        }
+    }
 
     function tutupModal() {
         modalProduk?.classList.remove("show");
@@ -109,8 +184,26 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     tombolTambah?.addEventListener("click", function () {
+        aturModeForm("tambah");
         modalProduk?.classList.add("show");
         document.body.style.overflow = "hidden";
+    });
+
+    document.querySelectorAll(".edit-product-btn").forEach(button => {
+        button.addEventListener("click", function () {
+            aturModeForm("edit", {
+                id: button.dataset.id,
+                nama: button.dataset.nama,
+                stok: button.dataset.stok,
+                harga: button.dataset.harga,
+                kategori: button.dataset.kategori,
+                namaKategori: button.dataset.namaKategori,
+                deskripsi: button.dataset.deskripsi,
+                gambar: button.dataset.gambar
+            });
+            modalProduk?.classList.add("show");
+            document.body.style.overflow = "hidden";
+        });
     });
 
     tombolTutup?.addEventListener("click", tutupModal);
@@ -125,16 +218,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (event.key === "Escape") {
             tutupModal();
         }
-    });
-});
-
-// =================================
-// TOMBOL EDIT, STATUS, DAN HAPUS
-// =================================
-
-document.querySelectorAll(".edit-product-btn").forEach(button => {
-    button.addEventListener("click", function () {
-        alert("Fitur edit produk akan kita integrasikan dengan database.");
     });
 });
 

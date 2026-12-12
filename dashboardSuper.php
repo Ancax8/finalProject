@@ -26,37 +26,74 @@ if (isset($_POST['tambah_kategori'])) {
             "title" => "Nama kategori wajib diisi (maksimal 100 karakter)!"
         ];
     } else {
-        $stmt = $db->prepare("
-            INSERT INTO kategori (nama_kategori, deskripsi, status)
-            VALUES (?, ?, 'aktif')
-        ");
+        $cekKategori = null;
+        $stmt = null;
 
-        if ($stmt) {
-            $stmt->bind_param("ss", $namaKategori, $deskripsiKategori);
+        try {
+            $cekKategori = $db->prepare("
+                SELECT id_kategori
+                FROM kategori
+                WHERE LOWER(TRIM(nama_kategori)) = LOWER(?)
+                LIMIT 1
+            ");
 
-            if ($stmt->execute()) {
-                $_SESSION['toast'] = [
-                    "icon" => "success",
-                    "title" => "Kategori berhasil ditambahkan!"
-                ];
-            } elseif ($stmt->errno === 1062) {
-                $_SESSION['toast'] = [
-                    "icon" => "error",
-                    "title" => "Nama kategori sudah digunakan!"
-                ];
-            } else {
-                $_SESSION['toast'] = [
-                    "icon" => "error",
-                    "title" => "Kategori gagal ditambahkan!"
-                ];
+            if (!$cekKategori) {
+                throw new RuntimeException('Query kategori gagal diproses.');
             }
 
-            $stmt->close();
-        } else {
+            $cekKategori->bind_param("s", $namaKategori);
+            if (!$cekKategori->execute() || !$cekKategori->store_result()) {
+                throw new RuntimeException('Pengecekan kategori gagal diproses.');
+            }
+
+            if ($cekKategori->num_rows > 0) {
+                $_SESSION['toast'] = [
+                    "icon" => "error",
+                    "title" => "Kategori sudah tersedia."
+                ];
+            } else {
+                $cekKategori->close();
+                $cekKategori = null;
+
+                $stmt = $db->prepare("
+                    INSERT INTO kategori (nama_kategori, deskripsi, status)
+                    VALUES (?, ?, 'aktif')
+                ");
+
+                if (!$stmt) {
+                    throw new RuntimeException('Query kategori gagal diproses.');
+                }
+
+                $stmt->bind_param("ss", $namaKategori, $deskripsiKategori);
+                if (!$stmt->execute()) {
+                    throw new RuntimeException('Kategori gagal ditambahkan.');
+                }
+
+                $_SESSION['toast'] = [
+                    "icon" => "success",
+                    "title" => "Kategori berhasil ditambahkan."
+                ];
+            }
+        } catch (mysqli_sql_exception $e) {
             $_SESSION['toast'] = [
                 "icon" => "error",
-                "title" => "Query kategori gagal diproses!"
+                "title" => (int) $e->getCode() === 1062
+                    ? "Kategori sudah tersedia."
+                    : "Kategori gagal ditambahkan!"
             ];
+        } catch (Throwable $e) {
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => "Kategori gagal ditambahkan!"
+            ];
+        } finally {
+            if ($cekKategori instanceof mysqli_stmt) {
+                $cekKategori->close();
+            }
+
+            if ($stmt instanceof mysqli_stmt) {
+                $stmt->close();
+            }
         }
     }
 
@@ -852,17 +889,27 @@ if (isset($_POST['tambah'])) {
 // ==========================================
 
 if (isset($_POST['edit_produk'])) {
-    $id = (int) ($_POST['edit_id_barang'] ?? 0);
-    $nama = trim($_POST['edit_barang'] ?? '');
-    $stok = (int) ($_POST['edit_jumlah'] ?? 0);
-    $harga = (float) ($_POST['edit_harga'] ?? 0);
-    $kategori = (int) ($_POST['edit_id_kategori'] ?? 0);
-    $deskripsi = trim($_POST['edit_deskripsi'] ?? '');
+    $id = filter_var($_POST['edit_id_barang'] ?? null, FILTER_VALIDATE_INT);
+    $nama = trim(is_string($_POST['edit_barang'] ?? null) ? $_POST['edit_barang'] : '');
+    $stok = filter_var($_POST['edit_jumlah'] ?? null, FILTER_VALIDATE_INT);
+    $harga = filter_var($_POST['edit_harga'] ?? null, FILTER_VALIDATE_FLOAT);
+    $kategori = filter_var($_POST['edit_id_kategori'] ?? null, FILTER_VALIDATE_INT);
+    $deskripsi = trim(is_string($_POST['edit_deskripsi'] ?? null) ? $_POST['edit_deskripsi'] : '');
+    $gambarFile = $_FILES['edit_gambar'] ?? null;
 
     $folder = __DIR__ . "/asset/gambar/produk/";
     $gambarBaru = null;
+    $stmt = null;
+    $cekProduk = null;
+    $cekKategori = null;
 
-    if ($id <= 0 || $nama === '' || $kategori <= 0 || $stok < 0 || $harga < 0) {
+    if (
+        $id === false || $id <= 0 ||
+        $nama === '' ||
+        $kategori === false || $kategori <= 0 ||
+        $stok === false || $stok < 0 ||
+        $harga === false || $harga < 0
+    ) {
         $_SESSION['toast'] = [
             "icon" => "error",
             "title" => "Data produk tidak valid!"
@@ -871,12 +918,54 @@ if (isset($_POST['edit_produk'])) {
         exit;
     }
 
+    try {
+    $cekProduk = $db->prepare("SELECT id_kategori FROM barang WHERE id_barang = ? LIMIT 1");
+    if (!$cekProduk) {
+        throw new RuntimeException('Produk gagal diperiksa.');
+    }
+    $cekProduk->bind_param("i", $id);
+    if (!$cekProduk->execute()) {
+        throw new RuntimeException('Produk gagal diperiksa.');
+    }
+    $produkSaatIni = $cekProduk->get_result()->fetch_assoc();
+    $cekProduk->close();
+    $cekProduk = null;
+
+    if (!$produkSaatIni) {
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Produk tidak ditemukan!"
+        ];
+        header("Location: dashboardSuper.php");
+        exit;
+    }
+
+    if ($kategori !== (int) $produkSaatIni['id_kategori']) {
+        $cekKategori = $db->prepare("SELECT id_kategori FROM kategori WHERE id_kategori = ? AND status = 'aktif'");
+        if (!$cekKategori) {
+            throw new RuntimeException('Kategori gagal diperiksa.');
+        }
+        $cekKategori->bind_param("i", $kategori);
+        if (!$cekKategori->execute() || $cekKategori->get_result()->num_rows === 0) {
+            $cekKategori->close();
+            $cekKategori = null;
+            $_SESSION['toast'] = [
+                "icon" => "error",
+                "title" => "Kategori tidak ditemukan atau tidak aktif!"
+            ];
+            header("Location: dashboardSuper.php");
+            exit;
+        }
+        $cekKategori->close();
+        $cekKategori = null;
+    }
+
     // Upload gambar baru jika dipilih
     if (
-        isset($_FILES['edit_gambar']) &&
-        $_FILES['edit_gambar']['error'] !== UPLOAD_ERR_NO_FILE
+        $gambarFile &&
+        $gambarFile['error'] !== UPLOAD_ERR_NO_FILE
     ) {
-        $file = $_FILES['edit_gambar'];
+        $file = $gambarFile;
         $ekstensi = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         $valid = ['jpg', 'jpeg', 'png', 'webp'];
 
@@ -884,7 +973,7 @@ if (isset($_POST['edit_produk'])) {
             $file['error'] !== UPLOAD_ERR_OK ||
             !in_array($ekstensi, $valid, true) ||
             $file['size'] > 2 * 1024 * 1024 ||
-            getimagesize($file['tmp_name']) === false
+            @getimagesize($file['tmp_name']) === false
         ) {
             $_SESSION['toast'] = [
                 "icon" => "error",
@@ -965,6 +1054,24 @@ if (isset($_POST['edit_produk'])) {
 
     if ($stmt) {
         $stmt->close();
+    }
+    } catch (Throwable $e) {
+        if ($cekProduk instanceof mysqli_stmt) {
+            $cekProduk->close();
+        }
+        if ($cekKategori instanceof mysqli_stmt) {
+            $cekKategori->close();
+        }
+        if ($stmt instanceof mysqli_stmt) {
+            $stmt->close();
+        }
+        if ($gambarBaru !== null && is_file($folder . $gambarBaru)) {
+            unlink($folder . $gambarBaru);
+        }
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => "Produk gagal diperbarui!"
+        ];
     }
 
     header("Location: dashboardSuper.php");
@@ -1695,7 +1802,9 @@ if (!function_exists('labelStatusTransaksi')) {
                                                     data-stok="<?= (int) $row['jumlah'] ?>"
                                                     data-harga="<?= (float) $row['harga'] ?>"
                                                     data-kategori="<?= (int) ($row['id_kategori'] ?? 0) ?>"
-                                                    data-deskripsi="<?= htmlspecialchars($row['deskripsi'] ?? '', ENT_QUOTES) ?>">
+                                                    data-nama-kategori="<?= htmlspecialchars($row['nama_kategori'] ?? '-', ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-deskripsi="<?= htmlspecialchars($row['deskripsi'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-gambar="<?= htmlspecialchars(basename((string) ($row['gambar'] ?? '')), ENT_QUOTES, 'UTF-8') ?>">
                                                     Edit
                                                 </button>
 
@@ -2159,65 +2268,6 @@ if (!function_exists('labelStatusTransaksi')) {
             </div>
 
         </div>
-
-        <div class="modal" id="modalEditBarang">
-            <div class="modal-content">
-
-                <button type="button" class="close-modal" onclick="closeModal('modalEditBarang')">
-                    &times;
-                </button>
-
-                <div class="form-produk">
-                    <h2>Edit Barang</h2>
-                    <p>Perbarui informasi produk.</p>
-
-                    <form method="POST" enctype="multipart/form-data">
-
-                        <input type="hidden" name="edit_id_barang" id="edit_id_barang">
-
-                        <label for="edit_barang">Nama Barang</label>
-                        <input type="text" name="edit_barang" id="edit_barang" required>
-
-                        <label for="edit_gambar">Gambar Produk</label>
-                        <input type="file" name="edit_gambar" id="edit_gambar" accept=".jpg,.jpeg,.png,.webp">
-                        <small>Kosongkan jika tidak ingin mengganti gambar.</small>
-
-                        <label for="edit_jumlah">Jumlah Stok</label>
-                        <input type="number" name="edit_jumlah" id="edit_jumlah" min="0" required>
-
-                        <label for="edit_harga">Harga Barang</label>
-                        <input type="number" name="edit_harga" id="edit_harga" min="0" step="0.01" required>
-
-                        <label for="edit_id_kategori">Kategori Barang</label>
-                        <select name="edit_id_kategori" id="edit_id_kategori" required>
-                            <option value="">Pilih Kategori</option>
-
-                            <?php
-                            if ($dataKategori) {
-                                $dataKategori->data_seek(0);
-                                while ($kategori = $dataKategori->fetch_assoc()):
-                                    ?>
-                                    <option value="<?= (int) $kategori['id_kategori'] ?>">
-                                        <?= htmlspecialchars($kategori['nama_kategori']) ?>
-                                    </option>
-                                    <?php
-                                endwhile;
-                            }
-                            ?>
-                        </select>
-
-                        <label for="edit_deskripsi">Deskripsi Produk</label>
-                        <textarea name="edit_deskripsi" id="edit_deskripsi"></textarea>
-
-                        <button type="submit" name="edit_produk">
-                            Simpan Perubahan
-                        </button>
-
-                    </form>
-                </div>
-            </div>
-        </div>
-
 
         <footer>
             &copy; <?= date('Y') ?> E-commerce ATK. All rights reserved.

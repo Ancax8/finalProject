@@ -126,9 +126,104 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!document.querySelector(".modal.active")) document.body.style.overflow = "";
     };
 
+    const formProduk = document.getElementById("formProdukSuper");
+    const tombolSimpanProduk = document.getElementById("tombolSimpanProdukSuper");
+    const pilihKategoriProduk = document.getElementById("kategori");
+    const inputGambarProduk = document.getElementById("gambar");
+    const gambarProdukSaatIni = document.getElementById("gambarProdukSaatIni");
+    const previewGambarProduk = document.getElementById("previewGambarProduk");
+    const namaGambarProdukSaatIni = document.getElementById("namaGambarProdukSaatIni");
+    const bantuanGambarProduk = document.getElementById("bantuanGambarProduk");
+    const idProdukEdit = document.getElementById("edit_id_barang");
+    const judulFormProduk = document.getElementById("judulFormProdukSuper");
+    const deskripsiFormProduk = document.getElementById("deskripsiFormProdukSuper");
+    const fieldProduk = [
+        { id: "nama_barang", tambah: "nama_barang", edit: "edit_barang" },
+        { id: "stok_barang", tambah: "stok_barang", edit: "edit_jumlah" },
+        { id: "harga_barang", tambah: "harga_barang", edit: "edit_harga" },
+        { id: "kategori", tambah: "kategori", edit: "edit_id_kategori" },
+        { id: "deskripsi", tambah: "deskripsi", edit: "edit_deskripsi" },
+        { id: "gambar", tambah: "gambar", edit: "edit_gambar" }
+    ];
+
+    function aturModeFormProduk(mode, data = {}) {
+        const sedangEdit = mode === "edit";
+        pilihKategoriProduk?.querySelectorAll("option[data-current-only]").forEach(option => option.remove());
+        formProduk?.reset();
+        fieldProduk.forEach(function (field) {
+            const input = document.getElementById(field.id);
+            if (input) input.name = sedangEdit ? field.edit : field.tambah;
+        });
+
+        if (idProdukEdit) idProdukEdit.value = sedangEdit ? data.id : "";
+        if (judulFormProduk) judulFormProduk.textContent = sedangEdit ? "Edit Produk" : "Tambah Produk";
+        if (deskripsiFormProduk) {
+            deskripsiFormProduk.textContent = sedangEdit
+                ? "Perbarui informasi produk yang dipilih."
+                : "Masukkan informasi produk baru ke dalam katalog.";
+        }
+        if (tombolSimpanProduk) {
+            tombolSimpanProduk.name = sedangEdit ? "edit_produk" : "tambah";
+            tombolSimpanProduk.innerHTML = sedangEdit
+                ? '<i class="ph ph-floppy-disk"></i> Simpan Perubahan'
+                : '<i class="ph ph-floppy-disk"></i> Simpan Produk';
+        }
+        if (inputGambarProduk) inputGambarProduk.required = !sedangEdit;
+        if (bantuanGambarProduk) {
+            bantuanGambarProduk.textContent = sedangEdit
+                ? "Pilih gambar baru jika ingin mengganti gambar saat ini. Maksimal 2 MB."
+                : "Format gambar JPG, JPEG, PNG, atau WEBP.";
+        }
+        if (gambarProdukSaatIni) gambarProdukSaatIni.hidden = true;
+
+        if (!sedangEdit) return;
+
+        document.getElementById("nama_barang").value = data.nama || "";
+        document.getElementById("stok_barang").value = data.stok || "0";
+        document.getElementById("harga_barang").value = data.harga || "0";
+        document.getElementById("deskripsi").value = data.deskripsi || "";
+
+        if (pilihKategoriProduk && data.kategori) {
+            let optionKategori = Array.from(pilihKategoriProduk.options).find(option => option.value === String(data.kategori));
+            if (!optionKategori) {
+                optionKategori = new Option((data.namaKategori || "Kategori saat ini") + " (kategori saat ini)", data.kategori);
+                optionKategori.dataset.currentOnly = "true";
+                pilihKategoriProduk.add(optionKategori);
+            }
+            pilihKategoriProduk.value = String(data.kategori);
+        }
+
+        if (data.gambar && gambarProdukSaatIni && previewGambarProduk) {
+            previewGambarProduk.src = "asset/gambar/produk/" + encodeURIComponent(data.gambar);
+            previewGambarProduk.onerror = function () { gambarProdukSaatIni.hidden = true; };
+            if (namaGambarProdukSaatIni) namaGambarProdukSaatIni.textContent = data.gambar;
+            gambarProdukSaatIni.hidden = false;
+        }
+    }
+
+    window.setModeProdukSuper = aturModeFormProduk;
+    window.bukaEditBarang = function (button) {
+        aturModeFormProduk("edit", {
+            id: button.dataset.id,
+            nama: button.dataset.nama,
+            stok: button.dataset.stok,
+            harga: button.dataset.harga,
+            kategori: button.dataset.kategori,
+            namaKategori: button.dataset.namaKategori,
+            deskripsi: button.dataset.deskripsi,
+            gambar: button.dataset.gambar
+        });
+        const kontenProduk = document.getElementById("kontenAddProduk");
+        const kontenUser = document.getElementById("kontenAddUser");
+        if (kontenProduk) kontenProduk.style.display = "block";
+        if (kontenUser) kontenUser.style.display = "none";
+        window.openModal("modalForm");
+    };
+
     window.switchModalContent = function (type) {
         const produk = document.getElementById("kontenAddProduk");
         const user = document.getElementById("kontenAddUser");
+        if (type === "produk") aturModeFormProduk("tambah");
         if (produk) produk.style.display = type === "produk" ? "block" : "none";
         if (user) user.style.display = type === "user" ? "block" : "none";
         window.openModal("modalForm");
@@ -148,13 +243,3 @@ document.addEventListener("DOMContentLoaded", function () {
         : "barang";
     aktifkanFitur(fiturAwal);
 });
-
-function bukaEditBarang(button) {
-    document.getElementById("edit_id_barang").value = button.dataset.id;
-    document.getElementById("edit_barang").value = button.dataset.nama;
-    document.getElementById("edit_jumlah").value = button.dataset.stok;
-    document.getElementById("edit_harga").value = button.dataset.harga;
-    document.getElementById("edit_id_kategori").value = button.dataset.kategori;
-    document.getElementById("edit_deskripsi").value = button.dataset.deskripsi;
-    openModal("modalEditBarang");
-}

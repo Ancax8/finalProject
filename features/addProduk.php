@@ -16,14 +16,17 @@ $dataKategori = $db->query("
 <div class="form-produk">
 
     <div class="form-header">
-        <h2>Tambah Produk</h2>
-        <p>Masukkan informasi produk baru ke dalam katalog.</p>
+        <h2 id="judulFormProdukSuper">Tambah Produk</h2>
+        <p id="deskripsiFormProdukSuper">Masukkan informasi produk baru ke dalam katalog.</p>
     </div>
 
     <form
+        id="formProdukSuper"
         action="dashboardSuper.php"
         method="POST"
         enctype="multipart/form-data">
+
+        <input type="hidden" id="edit_id_barang" name="edit_id_barang" value="">
 
         <div class="form-group">
             <label for="nama_barang">Nama Barang</label>
@@ -43,7 +46,12 @@ $dataKategori = $db->query("
                 name="gambar"
                 accept=".jpg,.jpeg,.png,.webp"
                 required>
-            <small>Format gambar JPG, JPEG, PNG, atau WEBP.</small>
+            <div id="gambarProdukSaatIni" hidden style="margin-top:8px;">
+                <img id="previewGambarProduk" src="" alt="Gambar produk saat ini"
+                    style="width:72px;height:72px;object-fit:cover;border-radius:8px;">
+                <span id="namaGambarProdukSaatIni" style="margin-left:8px;"></span>
+            </div>
+            <small id="bantuanGambarProduk">Format gambar JPG, JPEG, PNG, atau WEBP.</small>
         </div>
 
         <div class="form-group">
@@ -101,6 +109,7 @@ $dataKategori = $db->query("
 
         <button
             type="submit"
+            id="tombolSimpanProdukSuper"
             name="tambah"
             class="btn-simpan">
 

@@ -213,18 +213,6 @@ foreach ($grafikTahun as $row) {
                         <small>Akumulasi pemasukan</small>
                     </div>
                 </div>
-
-                <div class="summary-card">
-                    <div class="summary-icon red">
-                        <i class="ph ph-trend-down"></i>
-                    </div>
-                    <div>
-                        <p>Total Pengeluaran</p>
-                        <h2><?= rupiahAkuntan($ringkasan['total_pengeluaran']) ?></h2>
-                        <small>Akumulasi pengeluaran</small>
-                    </div>
-                </div>
-
             </section>
 
             <!-- GRAFIK DAN DETAIL -->
@@ -304,12 +292,10 @@ foreach ($grafikTahun as $row) {
                     bulan: {
                         labels: <?= json_encode($labelBulan) ?>,
                         pemasukan: <?= json_encode($dataMasukBulan) ?>,
-                        pengeluaran: <?= json_encode($dataKeluarBulan) ?>
                     },
                     tahun: {
                         labels: <?= json_encode($labelTahun) ?>,
                         pemasukan: <?= json_encode($dataMasukTahun) ?>,
-                        pengeluaran: <?= json_encode($dataKeluarTahun) ?>
                     }
                 };
 
@@ -319,7 +305,6 @@ foreach ($grafikTahun as $row) {
                         return {
                             labels: ["Belum ada data"],
                             pemasukan: [0],
-                            pengeluaran: [0]
                         };
                     }
 
@@ -348,16 +333,7 @@ foreach ($grafikTahun as $row) {
                                 barPercentage: 0.65,
                                 maxBarThickness: 55
                             },
-                            {
-                                label: "Pengeluaran",
-                                data: [],
-                                backgroundColor: "#e15b64",
-                                borderRadius: 6,
-                                borderSkipped: false,
-                                categoryPercentage: 0.45,
-                                barPercentage: 0.65,
-                                maxBarThickness: 55
-                            }
+                            
                         ]
                     },
 
