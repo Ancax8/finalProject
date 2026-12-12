@@ -29,7 +29,29 @@ if ($userId <= 0) {
     kirimJson(false, 'Sesi pengguna tidak ditemukan.');
 }
 
-$action = $_POST['action'] ?? $_GET['action'] ?? '';
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+if ($method === 'GET') {
+    // GET hanya untuk membaca daftar favorit.
+    $action = $_GET['action'] ?? '';
+    if ($action !== 'list') {
+        http_response_code(405);
+        header('Allow: GET, POST');
+        kirimJson(false, 'Aksi ini harus menggunakan metode POST.');
+    }
+} elseif ($method === 'POST') {
+    // POST digunakan untuk menambah atau menghapus favorit.
+    $action = $_POST['action'] ?? '';
+    if ($action !== 'toggle') {
+        http_response_code(405);
+        header('Allow: GET, POST');
+        kirimJson(false, 'Aksi POST tidak valid.');
+    }
+} else {
+    http_response_code(405);
+    header('Allow: GET, POST');
+    kirimJson(false, 'Metode request tidak diizinkan.');
+}
 
 /*
 |--------------------------------------------------------------------------

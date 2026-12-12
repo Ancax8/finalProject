@@ -63,12 +63,31 @@ if ($hasilTahun) {
     }
 }
 
-// Lima transaksi keuangan terbaru
+// Semua pesanan ditampilkan; satu pesanan dihitung sebagai satu transaksi.
+// Pembayaran diambil satu kali per pesanan agar tidak menggandakan baris.
 $transaksiTerbaru = $db->query("
-    SELECT id_transaksi, jenis_transaksi, kategori, keterangan, jumlah, tanggal_transaksi
-    FROM transaksi_keuangan
-    ORDER BY tanggal_transaksi DESC, id_transaksi DESC
-    LIMIT 5
+    SELECT
+        p.id_pesanan,
+        p.kode_pesanan,
+        p.tanggal_pesanan,
+        p.total_harga,
+        p.status_pesanan,
+        COALESCE(pb.status_pembayaran, 'pending') AS status_pembayaran,
+        COALESCE(pb.metode_pembayaran, '-') AS metode_pembayaran,
+        COALESCE(dp.jumlah_produk, 0) AS jumlah_produk
+    FROM pesanan p
+    LEFT JOIN pembayaran pb
+        ON pb.id_pembayaran = (
+            SELECT MAX(pb2.id_pembayaran)
+            FROM pembayaran pb2
+            WHERE pb2.id_pesanan = p.id_pesanan
+        )
+    LEFT JOIN (
+        SELECT id_pesanan, SUM(jumlah) AS jumlah_produk
+        FROM detail_pesanan
+        GROUP BY id_pesanan
+    ) dp ON dp.id_pesanan = p.id_pesanan
+    ORDER BY p.tanggal_pesanan DESC, p.id_pesanan DESC
 ");
 
 $namaBulan = [
@@ -236,24 +255,32 @@ foreach ($grafikTahun as $row) {
                 <div class="akuntan-panel">
                     <div class="panel-heading">
                         <h3>Detail Transaksi</h3>
-                        <a href="pages/transaksiKeuangan.php">Lihat Semua</a>
+                        <a href="pages/pemasukan.php">Lihat Semua</a>
                     </div>
 
                     <div class="transaction-placeholder">
                         <?php if ($transaksiTerbaru && $transaksiTerbaru->num_rows > 0): ?>
-                            <div class="akuntan-recent-list">
+                            <div class="akuntan-recent-list" style="max-height: 340px; overflow-y: auto; overflow-x: hidden; padding-right: 8px;">
                                 <?php while ($trx = $transaksiTerbaru->fetch_assoc()): ?>
+                                    <?php
+                                        $statusPembayaran = $trx['status_pembayaran'];
+                                        $labelPembayaran = [
+                                            'pending' => 'Belum dibayar',
+                                            'berhasil' => 'Pembayaran berhasil',
+                                            'kedaluwarsa' => 'Kedaluwarsa',
+                                            'gagal' => 'Pembayaran gagal',
+                                            'dibatalkan' => 'Dibatalkan'
+                                        ][$statusPembayaran] ?? $statusPembayaran;
+                                    ?>
                                     <div class="akuntan-recent-item">
-                                        <div>
-                                            <strong><?= htmlspecialchars($trx['kategori']) ?></strong>
-                                            <small><?= htmlspecialchars($trx['keterangan'] ?? '-') ?></small>
-                                            <small><?= date('d/m/Y H:i', strtotime($trx['tanggal_transaksi'])) ?></small>
-                                        </div>
-                                        <strong
-                                            class="<?= $trx['jenis_transaksi'] === 'pemasukan' ? 'finance-income' : 'finance-expense' ?>">
-                                            <?= $trx['jenis_transaksi'] === 'pemasukan' ? '+' : '-' ?>
-                                            <?= rupiahAkuntan($trx['jumlah']) ?>
-                                        </strong>
+                                            <div>
+                                                <strong><?= htmlspecialchars($trx['kode_pesanan']) ?></strong>
+                                                <small><?= (int) $trx['jumlah_produk'] ?> item · <?= htmlspecialchars($labelPembayaran) ?></small>
+                                                <small><?= date('d/m/Y H:i', strtotime($trx['tanggal_pesanan'])) ?></small>
+                                            </div>
+                                            <strong class="<?= $statusPembayaran === 'berhasil' ? 'finance-income' : '' ?>">
+                                                <?= rupiahAkuntan($trx['total_harga']) ?>
+                                            </strong>
                                     </div>
                                 <?php endwhile; ?>
                             </div>
