@@ -138,6 +138,7 @@ $stmt->close();
     <title>Riwayat Pesanan | E-commerce ATK</title>
 
     <link rel="stylesheet" href="../asset/css/riwayatPesanan.css?v=1">
+    <link rel="stylesheet" href="../asset/css/theme.css?v=<?= filemtime(__DIR__ . '/../asset/css/theme.css') ?>">
 </head>
 
 <body>

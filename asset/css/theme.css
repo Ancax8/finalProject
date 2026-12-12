@@ -1,179 +1,309 @@
-/* ==================================================
-   TEMA WARNA UTAMA - BUANA SUPPLY (E-COMMERCE ATK)
-   Palet warna diambil dari identitas logo Buana Supply:
-   - Primary   : Navy Blue (#0B2559)
-   - Accent    : Vibrant Orange (#FF6B00)
-   - Neutral   : Putih & Cool Slate (#F4F7FB / #FFFFFF)
-   File ini digunakan di seluruh halaman web.
-   ================================================== */
-
+/* Buana Supply global design tokens and shared component styling. */
 :root {
-  /* Warna Brand Utama (Navy) */
-  --color-primary: #0b2559;
-  --color-primary-dark: #071a40;
-  --color-primary-light: #163b82;
-  --color-primary-soft: #eaf0fa;
+  --color-primary: #172B4D;
+  --color-primary-dark: #10213B;
+  --color-primary-light: #294365;
+  --color-primary-soft: #E9EEF4;
+  --color-accent: #C76B3D;
+  --color-accent-hover: #A95430;
+  --color-accent-text: #A95430;
+  --color-accent-soft: #F7E8DF;
+  --color-bg-page: #F5F1E8;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #FBFAF7;
+  --color-text: #172B4D;
+  --color-text-secondary: #4F5D6F;
+  --color-text-muted: #7B8490;
+  --color-text-on-primary: #FFFFFF;
+  --color-border: #E4E0D7;
+  --color-border-strong: #D0CABC;
+  --color-focus-ring: rgba(23, 43, 77, .14);
+  --shadow-card: 0 12px 34px rgba(23, 43, 77, .08);
+  --shadow-soft: 0 4px 14px rgba(23, 43, 77, .07);
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --motion-ui: 180ms ease;
 
-  /* Warna Aksen Brand (Orange) */
-  --color-accent: #ff6b00;
-  --color-accent-hover: #e05a00;
-  --color-accent-text: #c94e00;
-  --color-accent-soft: #fff2e8;
-
-  /* Warna Latar & Permukaan */
-  --color-bg-page: #f4f7fb;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-
-  /* Warna Teks */
-  --color-text: #0f172a;
-  --color-text-secondary: #334155;
-  --color-text-muted: #64748b;
-  --color-text-on-primary: #ffffff;
-  --color-text-on-primary-muted: #cfdcf2;
-
-  /* Warna Garis & Bayangan */
-  --color-border: #dce4f0;
-  --color-border-strong: #cbd5e1;
-  --color-focus-ring: rgba(11, 37, 89, 0.14);
-  --shadow-card: 0 14px 38px rgba(11, 37, 89, 0.12);
-  --shadow-soft: 0 6px 18px rgba(11, 37, 89, 0.08);
-
-  /* Warna Status */
-  --color-success: #16a34a;
-  --color-warning: #f59e0b;
-  --color-danger: #dc2626;
+  /* Legacy variable aliases still used by existing authentication rules. */
+  --buana-navy: #172B4D;
+  --buana-navy-dark: #10213B;
+  --buana-orange: #C76B3D;
+  --buana-orange-hover: #A95430;
+  --buana-white: #FFFFFF;
+  --buana-light: #F5F1E8;
+  --buana-text: #172B4D;
+  --buana-muted: #7B8490;
 }
 
-/* =========================================
-   TEMA WARNA BUANA SUPPLY
-   Navy: #102B5C
-   Orange: #F58220
-========================================= */
-
-:root {
-    --buana-navy: #102B5C;
-    --buana-navy-dark: #091D40;
-    --buana-orange: #F58220;
-    --buana-orange-hover: #DF6D10;
-    --buana-white: #FFFFFF;
-    --buana-light: #F3F5F9;
-    --buana-text: #26354D;
-    --buana-muted: #718096;
+body:not(.auth-page) {
+  color: var(--color-text);
+  background-color: var(--color-bg-page);
+  font-family: 'Segoe UI', Arial, sans-serif;
 }
 
-/* BACKGROUND UTAMA */
-body {
-    background: #F0F3F8;
+body:not(.auth-page) :where(h1, h2, h3, h4) { color: var(--color-primary); }
+body:not(.auth-page) :where(button, input, select, textarea) { font-family: inherit; }
+body:not(.auth-page) :where(button, a, summary, input, select, textarea) { -webkit-tap-highlight-color: transparent; }
+body:not(.auth-page) :where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid rgba(199, 107, 61, .34);
+  outline-offset: 2px;
 }
 
-/* PANEL KIRI */
-.branding-panel {
-    background: linear-gradient(
-        145deg,
-        var(--buana-navy-dark),
-        var(--buana-navy),
-        #173D78
-    );
-    border-bottom: 5px solid var(--buana-orange);
+/* Navigation: keep the existing order, dimensions and placement. */
+.admin-navbar, .user-navbar, .super-navbar {
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: 0 3px 16px rgba(23, 43, 77, .06);
+}
+.admin-navbar-brand, .super-navbar-brand { color: var(--color-primary); }
+.admin-greeting, .super-greeting, .greeting { color: var(--color-primary); }
+.admin-navbar-search, .user-navbar .pencarian {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
+}
+.admin-navbar-search:focus-within, .user-navbar .pencarian:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(199, 107, 61, .13);
+}
+.admin-menu-toggle, .super-menu-toggle, .user-navbar .icon-list {
+  color: var(--color-primary);
+  transition: background-color var(--motion-ui), color var(--motion-ui), transform var(--motion-ui);
+}
+.admin-menu-toggle:hover, .admin-menu-toggle[aria-expanded="true"],
+.super-menu-toggle:hover, .super-menu-toggle[aria-expanded="true"],
+.user-navbar .icon-list:hover {
+  color: var(--color-accent-hover);
+  background: var(--color-accent-soft);
+}
+.admin-menu-toggle[aria-expanded="true"] i,
+.super-menu-toggle[aria-expanded="true"] i,
+#akuntanMenu[aria-expanded="true"] i { transform: rotate(90deg); }
+.admin-menu-toggle i, .super-menu-toggle i, #akuntanMenu i { transition: transform var(--motion-ui); }
+
+/* Off-canvas navigation keeps its existing side and open/close mechanism. */
+.admin-sidebar, .akuntan-sidebar {
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: 12px 0 34px rgba(23, 43, 77, .2);
+  transition: transform 240ms cubic-bezier(.2, .7, .25, 1);
+}
+.admin-sidebar .sidebar-header, .akuntan-sidebar-header { border-color: rgba(255, 255, 255, .14); }
+.sidebar-store, .akuntan-store, .sidebar-header h3,
+.sidebar-footer h4, .akuntan-sidebar-footer h4 { color: var(--color-surface); }
+.sidebar-close, .akuntan-sidebar-header button {
+  color: var(--color-surface);
+  background: rgba(255, 255, 255, .1);
+  transition: background-color var(--motion-ui), color var(--motion-ui), transform var(--motion-ui);
+}
+.sidebar-close:hover, .akuntan-sidebar-header button:hover {
+  color: var(--color-surface);
+  background: rgba(255, 255, 255, .18);
+  transform: rotate(5deg);
+}
+.sidebar-link, .akuntan-sidebar-menu a {
+  position: relative;
+  color: rgba(255, 255, 255, .76);
+  transition: color var(--motion-ui), background-color var(--motion-ui), padding-left var(--motion-ui);
+}
+.sidebar-link i, .akuntan-sidebar-menu a i { color: #E5D2C5; transition: color var(--motion-ui), transform var(--motion-ui); }
+.sidebar-link:hover, .akuntan-sidebar-menu a:hover {
+  color: var(--color-surface);
+  background: rgba(255, 255, 255, .09);
+}
+.sidebar-link:hover i, .akuntan-sidebar-menu a:hover i { color: #E7A17D; transform: translateX(2px); }
+.sidebar-link.active, .akuntan-sidebar-menu a.active {
+  color: var(--color-surface);
+  background: rgba(255, 255, 255, .13);
+}
+.sidebar-link.active::before, .akuntan-sidebar-menu a.active::before {
+  content: '';
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-accent);
+}
+.sidebar-divider { background: rgba(255, 255, 255, .16); }
+.sidebar-footer, .akuntan-sidebar-footer { border-color: rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .64); }
+.sidebar-overlay, .akuntan-overlay { background: rgba(12, 27, 49, .48); }
+
+/* Menus and profile dropdowns. */
+.profile-dropdown, .admin-profile-menu, .profile-dropdown-menu,
+.user-navbar .main, .super-menu {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 14px 32px rgba(23, 43, 77, .16);
+}
+.profile-dropdown a, .admin-profile-menu a, .profile-dropdown-menu a,
+.user-navbar .main ul li a, .super-menu-item {
+  color: var(--color-primary);
+  transition: color var(--motion-ui), background-color var(--motion-ui), transform var(--motion-ui);
+}
+.profile-dropdown a:hover, .admin-profile-menu a:hover, .profile-dropdown-menu a:hover,
+.user-navbar .main ul li a:hover, .super-menu-item:hover {
+  color: var(--color-accent-hover);
+  background: var(--color-accent-soft);
+}
+.super-menu-item.active { color: var(--color-surface); background: var(--color-primary); }
+.super-menu-item.active:hover { color: var(--color-surface); background: var(--color-primary-light); }
+.profile-dropdown.active, .admin-profile-details[open] .admin-profile-menu,
+.profile-dropdown[open] .profile-dropdown-menu, .user-navbar .main.show,
+.super-menu.show { animation: menu-enter 150ms ease-out both; }
+@keyframes menu-enter { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Shared surfaces, data cards and report panels. */
+.stat-card, .summary-card, .summary-grid > div, .akuntan-panel,
+.admin-product-card, .category-form, .category-table-wrapper,
+.produk-section, .super-content-card, .super-stat-card, .super-dashboard-welcome, .statistik-card,
+.categories, .product-catalog, .product-card, .favorite-card,
+.order-card, .income-summary-card, .income-table-panel, .report-panel,
+.table-panel, .laporan-tabel-container, .panel, .transaction-content, .transaction-card, .profile-form-section,
+.summary-panel, .success-card, .payment-section, .banner-card,
+.profile-sidebar, .profile-card, .profile-container, .favorite-modal,
+.cart-bar, .cart-popup, .payment-modal-content, .product-detail-modal,
+.modal-produk-content, .finance-modal-content,
+.modal-content, .super-feature-modal-content {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 3px 16px rgba(23, 43, 77, .045);
+}
+.stat-card, .summary-card, .super-stat-card, .income-summary-card,
+.admin-product-card, .product-card, .order-card, .favorite-card {
+  transition: border-color var(--motion-ui), box-shadow var(--motion-ui), transform var(--motion-ui);
+}
+.admin-product-card:hover, .product-card:hover, .order-card:hover, .favorite-card:hover,
+.income-summary-card:hover {
+  border-color: #D3C2B5;
+  box-shadow: 0 10px 24px rgba(23, 43, 77, .09);
+}
+.dashboard-header h1, .admin-heading h1, .akuntan-heading h1,
+.transaction-heading h1, .report-heading h1, .page-heading h1 { color: var(--color-primary); }
+.admin-heading h1 { text-transform: none; }
+.dashboard-header p, .admin-heading p, .akuntan-heading p,
+.report-heading p, .page-heading p { color: var(--color-text-muted); }
+.product-image, .favorite-image, .ordered-item img { background-color: #F0ECE3; }
+.summary-icon.blue, .statistik-icon.biru, .super-stat-icon { color: var(--color-primary); background: var(--color-primary-soft); }
+.summary-icon.orange { color: var(--color-accent-hover); background: var(--color-accent-soft); }
+.statistik-icon.ungu { color: var(--color-accent-hover); background: var(--color-accent-soft); }
+
+/* Inputs, selects and textareas. */
+body:not(.auth-page) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-control);
+  transition: border-color var(--motion-ui), box-shadow var(--motion-ui), background-color var(--motion-ui);
+}
+body:not(.auth-page) :where(input, textarea)::placeholder { color: var(--color-text-muted); opacity: .82; }
+body:not(.auth-page) :where(input, select, textarea):focus {
+  border-color: var(--color-primary-light);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+body:not(.auth-page) :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--color-accent); }
+
+/* Primary actions; status and destructive controls keep their own meaning. */
+.add-product-btn, .category-add-btn, .btn-add, .btn-user-submit,
+.btn-filter, .buy-btn, .checkout-btn, .income-add-button, .btn-bayar-ulang, .print-button,
+.filter-form .show-button, .filter-form .export-button,
+.btn-save, .btn-simpan, .primary-button, .btn-submit, .btn-kembali {
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border-radius: var(--radius-control);
+  transition: background-color var(--motion-ui), border-color var(--motion-ui), box-shadow var(--motion-ui), transform var(--motion-ui);
+}
+.add-product-btn:hover, .category-add-btn:hover, .btn-add:hover,
+.btn-user-submit:hover, .btn-filter:hover, .buy-btn:hover:not(:disabled),
+.checkout-btn:hover:not(:disabled), .income-add-button:hover,
+.filter-form .show-button:hover, .filter-form .export-button:hover,
+.btn-save:hover, .btn-simpan:hover, .primary-button:hover:not(:disabled),
+.btn-submit:hover, .btn-kembali:hover {
+  border-color: var(--color-accent-hover);
+  color: var(--color-surface);
+  background: var(--color-accent-hover);
+}
+body:not(.auth-page) button:disabled, body:not(.auth-page) [role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn-cancel, .btn-user-cancel, .secondary-button {
+  border-color: var(--color-border);
+  color: var(--color-primary);
+  background: #F1EEE7;
+}
+.btn-cancel:hover, .btn-user-cancel:hover, .secondary-button:hover { color: var(--color-primary); background: #E8E2D7; }
+.modal-produk .btn-simpan, .finance-modal-actions .btn-save,
+.form-actions .btn-save, .form-produk button[type="submit"],
+.form-user .btn-user-submit, .laporan-filter .btn-filter,
+.status-form button { border-color: var(--color-primary); color: var(--color-surface); background: var(--color-primary); }
+.modal-produk .btn-simpan:hover, .finance-modal-actions .btn-save:hover,
+.form-actions .btn-save:hover, .form-produk button[type="submit"]:hover,
+.form-user .btn-user-submit:hover, .laporan-filter .btn-filter:hover,
+.status-form button:hover { border-color: var(--color-accent-hover); color: var(--color-surface); background: var(--color-accent-hover); }
+.action-report { color: var(--color-primary); background: var(--color-primary-soft); }
+.transaction-detail { color: var(--color-text); background: #F7F4ED; }
+.back-button, .back-dashboard, .back-link, .panel-heading a { color: var(--color-accent-hover); }
+
+/* Tables, status badges, overlays and notifications. */
+body:not(.auth-page) table { color: var(--color-text); border-color: var(--color-border); }
+body:not(.auth-page) :where(th) { color: var(--color-primary); background-color: #F0ECE3; }
+body:not(.auth-page) :where(td, th) { border-color: var(--color-border); }
+body:not(.auth-page) :where(tbody tr:hover, .table-produk tbody tr:hover) { background-color: #FBF8F1; }
+.table-container, .table-wrap, .income-table-wrapper, .transaction-table-wrapper,
+.category-table-wrapper, .laporan-tabel-container { border-color: var(--color-border); }
+.category-table th, .table-produk th, .income-table th { color: var(--color-primary); background: #F0ECE3; }
+.category-table td, .table-produk td, .income-table td { border-color: var(--color-border); }
+.category-table tbody tr:hover, .table-produk tbody tr:hover, .income-table tbody tr:hover { background: #FBF8F1; }
+.pagination button, .favorite-pagination button, .filter-btn, .super-feature-tab {
+  border-color: var(--color-border);
+  color: var(--color-primary);
+  background: var(--color-surface);
+  transition: color var(--motion-ui), background-color var(--motion-ui), border-color var(--motion-ui), transform var(--motion-ui);
+}
+.pagination button:hover:not(:disabled), .favorite-pagination button:hover:not(:disabled), .filter-btn:hover,
+.super-feature-tab:hover { border-color: var(--color-accent); color: var(--color-accent-hover); background: var(--color-accent-soft); }
+.pagination .page-number.active, .favorite-pagination button.active,
+.filter-btn.active, .super-feature-tab.active, .category-btn.active { border-color: var(--color-primary); color: var(--color-surface); background: var(--color-primary); }
+.modal-content, .modal-produk-content, .finance-modal-content, .super-feature-modal-content {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: 0 18px 48px rgba(23, 43, 77, .2);
+}
+.modal-produk, .finance-modal, .modal { background-color: rgba(12, 27, 49, .52); }
+.payment-modal, .favorite-overlay, .product-detail-overlay { background-color: rgba(12, 27, 49, .52); }
+.product-detail-image-wrap { background: #F0ECE3; }
+.cart-button, .cart-arrow, .favorite-buy { color: var(--color-primary); background: var(--color-primary-soft); }
+.favorite-buy:hover { color: var(--color-surface); background: var(--color-primary); }
+.empty-product, .empty-data, .empty-state, .empty-checkout, .transaction-placeholder { color: var(--color-text-muted); }
+.swal2-popup { border: 1px solid var(--color-border) !important; border-radius: 14px !important; color: var(--color-text) !important; }
+.user-navbar .icon-list::before {
+  background-image: linear-gradient(to bottom,
+    var(--color-primary) 0 3px, transparent 3px 9px,
+    var(--color-primary) 9px 12px, transparent 12px 18px,
+    var(--color-primary) 18px 21px);
+  transition: transform var(--motion-ui);
+}
+.user-navbar .icon-list:hover::before { transform: scaleX(.88); }
+.user-navbar .main.show { opacity: 1; visibility: visible; pointer-events: auto; }
+
+/* The promotional carousel is the dashboard's existing parallax surface. */
+#bannerCarousel .banner-slide > img,
+#bannerCarousel .banner-slide-link > img {
+  transform: translate3d(0, var(--banner-scroll-shift, 0px), 0) scale(1.03);
+  will-change: transform;
+}
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  #bannerCarousel .banner-slide > img,
+  #bannerCarousel .banner-slide-link > img { transform: none; will-change: auto; }
 }
 
-/* LOGO */
-.brand-logo-wrap {
-    border: 3px solid var(--buana-orange);
-    background: var(--buana-white);
-}
-
-/* SUBTITLE BRAND */
-.brand-subtitle {
-    background: rgba(245, 130, 32, 0.15);
-    color: #FFD1A5;
-    border: 1px solid rgba(245, 130, 32, 0.5);
-}
-
-/* PANEL KANAN */
-.auth-panel {
-    background: var(--buana-white);
-}
-
-/* JUDUL FORM */
-.form-header h2 {
-    color: var(--buana-navy);
-}
-
-.form-header h2::after {
-    background: var(--buana-orange);
-}
-
-/* DESKRIPSI */
-.form-header p {
-    color: var(--buana-muted);
-}
-
-/* LABEL */
-.form-group label {
-    color: var(--buana-text);
-}
-
-/* INPUT */
-.form-group input {
-    background: #F8FAFD;
-    border: 1px solid #DCE3ED;
-    color: var(--buana-text);
-    transition: border-color 0.2s ease,
-                box-shadow 0.2s ease;
-}
-
-.form-group input:focus {
-    outline: none;
-    border-color: var(--buana-orange);
-    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.12);
-}
-
-.form-group input::placeholder {
-    color: #9AA6B5;
-}
-
-/* TOMBOL LOGIN DAN REGISTER */
-.auth-panel button[type="submit"] {
-    background: var(--buana-navy);
-    color: var(--buana-white);
-    border: 1px solid var(--buana-navy);
-    transition: background 0.2s ease,
-                border-color 0.2s ease,
-                transform 0.2s ease;
-}
-
-.auth-panel button[type="submit"]:hover {
-    background: var(--buana-orange);
-    border-color: var(--buana-orange);
-    transform: translateY(-1px);
-}
-
-/* LINK LUPA PASSWORD DAN DAFTAR */
-.forgot-password a,
-.form-switch a {
-    color: var(--buana-orange);
-    font-weight: 600;
-    transition: color 0.2s ease;
-}
-
-.forgot-password a:hover,
-.form-switch a:hover {
-    color: var(--buana-navy);
-}
-
-/* REMEMBER ME */
-.remember-me input {
-    accent-color: var(--buana-orange);
-}
-
-/* FOOTER PANEL KIRI */
-.brand-footer p {
-    color: #C9D6E8;
-}
-
-/* IKON SHOW PASSWORD */
-.pass_box img {
-    cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

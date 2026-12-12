@@ -19,6 +19,7 @@ $namaAkuntan = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Akuntan';
     <link rel="stylesheet" href="../asset/css/pemasukan.css">
 
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../asset/css/theme.css?v=<?= filemtime(__DIR__ . '/../asset/css/theme.css') ?>">
 </head>
 
 <body>
