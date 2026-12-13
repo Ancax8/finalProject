@@ -234,42 +234,63 @@ body {
     background: #edf1ff;
 }
 
-/* SIDEBAR AKUNTAN */
+
+
+/* =================================
+   SIDEBAR AKUNTAN - FULL OVERLAY
+================================= */
+
 .akuntan-sidebar {
     position: fixed;
-    top: 76px;
-    right: 0;
-    bottom: 0;
+    inset: 0 0 0 auto;
     z-index: 1202;
 
     display: flex;
     flex-direction: column;
 
-    width: 270px;
+    width: 300px;
     max-width: 85vw;
-    background: white;
+    height: 100dvh;
 
-    transform: translateX(110%);
-    transition: transform 0.3s ease;
-    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.10);
+    background: #172B4D;
+    color: #FFFFFF;
+
+    transform: translateX(100%);
+    visibility: hidden;
+
+    transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.38s ease;
+
+    box-shadow: -12px 0 35px rgba(0, 0, 0, 0.22);
+    overflow-y: auto;
 }
 
 .akuntan-sidebar.show {
     transform: translateX(0);
+    visibility: visible;
 }
 
+/* HEADER */
 .akuntan-sidebar-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+
     padding: 17px;
-    border-bottom: 1px solid #eee;
+
+    min-height: 76px;
+    box-sizing: border-box;
+
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .akuntan-store {
     display: flex;
     align-items: center;
     gap: 10px;
+
+    color: #FFFFFF;
     font-weight: 600;
 }
 
@@ -280,70 +301,124 @@ body {
 .akuntan-sidebar-header button {
     display: grid;
     place-items: center;
+
     width: 35px;
     height: 35px;
+
     border: 0;
     border-radius: 8px;
-    background: #f1f2f5;
+
+    background: rgba(255, 255, 255, 0.10);
+    color: #FFFFFF;
+
     cursor: pointer;
     font-size: 19px;
+
+    transition: background 0.2s ease, transform 0.2s ease;
 }
 
+.akuntan-sidebar-header button:hover {
+    background: #C76B3D;
+    transform: rotate(90deg);
+}
+
+/* MENU */
 .akuntan-sidebar-menu {
     display: flex;
     flex-direction: column;
     gap: 5px;
+
     padding: 15px 12px;
 }
 
 .akuntan-sidebar-menu a {
+    position: relative;
+
     display: flex;
     align-items: center;
     gap: 12px;
+
     padding: 13px;
+
     border-radius: 8px;
-    color: #555;
+
+    color: rgba(255, 255, 255, 0.82);
     font-size: 14px;
     text-decoration: none;
-    transition: 0.2s;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
 }
 
 .akuntan-sidebar-menu a i {
     font-size: 19px;
 }
 
-.akuntan-sidebar-menu a:hover,
-.akuntan-sidebar-menu a.active {
-    color: #315be8;
-    background: #edf1ff;
+.akuntan-sidebar-menu a:hover {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.10);
+    transform: translateX(3px);
 }
 
+.akuntan-sidebar-menu a.active {
+    color: #FFFFFF;
+    background: #344966;
+}
+
+.akuntan-sidebar-menu a.active::before {
+    content: "";
+
+    position: absolute;
+    left: -12px;
+    top: 7px;
+    bottom: 7px;
+
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+
+    background: #C76B3D;
+}
+
+/* FOOTER */
 .akuntan-sidebar-footer {
     margin-top: auto;
     padding: 17px;
-    border-top: 1px solid #eee;
+
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .akuntan-sidebar-footer h4 {
     margin: 0 0 12px;
+    color: #FFFFFF;
     font-size: 13px;
 }
 
 .akuntan-sidebar-footer p {
     margin: 7px 0;
-    color: #888;
+    color: rgba(255, 255, 255, 0.55);
     font-size: 11px;
 }
 
+/* =================================
+   OVERLAY FULL SCREEN
+================================= */
+
 .akuntan-overlay {
     position: fixed;
-    inset: 76px 0 0;
+    inset: 0;
     z-index: 1201;
-    background: rgba(20, 25, 40, 0.4);
+
+    background: rgba(10, 20, 35, 0.48);
+
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: 0.3s;
+
+    transition:
+        opacity 0.38s ease,
+        visibility 0.38s ease;
 }
 
 .akuntan-overlay.show {
@@ -352,51 +427,25 @@ body {
     pointer-events: auto;
 }
 
-/* RESPONSIVE */
-@media (max-width: 900px) {
-    .akuntan-summary {
-        grid-template-columns: 1fr;
-    }
-
-    .akuntan-main-grid {
-        grid-template-columns: 1fr;
-    }
-}
+/* =================================
+   RESPONSIVE
+================================= */
 
 @media (max-width: 600px) {
-    .akuntan-content {
-        padding: 20px 14px;
-    }
-
-    .akuntan-heading {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .akuntan-heading h1 {
-        font-size: 22px;
-    }
-
-    .akuntan-date {
-        font-size: 12px;
-    }
-
-    .summary-card {
-        padding: 18px;
-    }
-
-    .akuntan-actions {
-        grid-template-columns: 1fr;
-    }
-
     .akuntan-sidebar {
-        top: 66px;
-    }
-
-    .akuntan-overlay {
-        inset: 66px 0 0;
+        width: 300px;
+        max-width: 85vw;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .akuntan-sidebar,
+    .akuntan-overlay,
+    .akuntan-sidebar-menu a {
+        transition: none;
+    }
+}
+
 
 /* ==============================
    MODAL PEMASUKAN & PENGELUARAN

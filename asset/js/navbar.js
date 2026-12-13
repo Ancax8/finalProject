@@ -7,10 +7,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const userMenu = document.querySelector(".user-navbar #menu");
     const userMain = document.querySelector(".user-navbar .main");
+    const userSidebar = document.getElementById("userSidebar");
+    const userSidebarOverlay = document.getElementById("userSidebarOverlay");
+    const userSidebarClose = document.getElementById("userSidebarClose");
 
     const favoritMenu = document.getElementById("favoritMenu");
-    const languageMenu = document.getElementById("languageMenu");
-    const helpMenu = document.getElementById("helpMenu");
+    const languageMenu = document.getElementById("userLanguageMenu")
+        || document.getElementById("languageMenu");
+    const helpMenu = document.getElementById("userHelpMenu")
+        || document.getElementById("helpMenu");
 // DROPDOWN PROFILE USER
 const profileTrigger = document.getElementById("profileTrigger");
 const profileDropdown = document.getElementById("profileDropdown");
@@ -44,8 +49,46 @@ if (profileTrigger && profileMenuDropdown) {
         }
     });
 }
-    // HAMBURGER USER
-    if (userMenu && userMain) {
+    // HAMBURGER USER: gunakan sidebar jika tersedia, dropdown hanya untuk navbar guest.
+    if (userMenu && userSidebar && userSidebarOverlay) {
+        let previousUserOverflow = "";
+
+        function bukaSidebarUser() {
+            previousUserOverflow = document.body.style.overflow;
+            userMain?.classList.remove("show");
+            userSidebar.classList.add("show");
+            userSidebarOverlay.classList.add("show");
+            userSidebar.setAttribute("aria-hidden", "false");
+            userMenu.setAttribute("aria-expanded", "true");
+            document.body.style.overflow = "hidden";
+        }
+
+        function tutupSidebarUser() {
+            userSidebar.classList.remove("show");
+            userSidebarOverlay.classList.remove("show");
+            userSidebar.setAttribute("aria-hidden", "true");
+            userMenu.setAttribute("aria-expanded", "false");
+            document.body.style.overflow = previousUserOverflow;
+        }
+
+        userMenu.addEventListener("click", function () {
+            if (userSidebar.classList.contains("show")) {
+                tutupSidebarUser();
+            } else {
+                bukaSidebarUser();
+            }
+        });
+
+        userSidebarClose?.addEventListener("click", tutupSidebarUser);
+        userSidebarOverlay.addEventListener("click", tutupSidebarUser);
+        document.getElementById("userHelpMenu")?.addEventListener("click", tutupSidebarUser);
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && userSidebar.classList.contains("show")) {
+                tutupSidebarUser();
+            }
+        });
+    } else if (userMenu && userMain) {
+        // Navbar guest belum memiliki sidebar; pertahankan dropdown yang sudah ada.
         userMenu.addEventListener("click", function () {
             userMain.classList.toggle("show");
         });
@@ -73,70 +116,65 @@ if (profileTrigger && profileMenuDropdown) {
         });
     }
 
-    // =================================
-    // NAVBAR ADMIN
-    // =================================
+    
+// =================================
+// NAVBAR ADMIN
+// =================================
 
-    const adminMenu = document.getElementById("adminMenu");
-    const adminSidebar = document.querySelector(".admin-sidebar");
-    const sidebarOverlay = document.querySelector(".sidebar-overlay");
-    const sidebarClose = document.querySelector(".sidebar-close");
+const adminMenu = document.getElementById("adminMenu");
+const adminSidebar = document.getElementById("adminSidebar");
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+const sidebarClose = document.getElementById("sidebarClose");
 
-    function bukaSidebarAdmin() {
-        if (!adminSidebar) return;
+let previousAdminOverflow = "";
 
-        adminSidebar.classList.add("show");
+function bukaSidebarAdmin() {
+    if (!adminMenu || !adminSidebar || !sidebarOverlay) return;
 
-        if (sidebarOverlay) {
-            sidebarOverlay.classList.add("show");
-        }
+    previousAdminOverflow = document.body.style.overflow;
 
-        if (adminMenu) {
-            adminMenu.setAttribute("aria-expanded", "true");
-        }
+    adminSidebar.classList.add("show");
+    sidebarOverlay.classList.add("show");
+
+    document.body.style.overflow = "hidden";
+
+    adminSidebar.setAttribute("aria-hidden", "false");
+    adminMenu.setAttribute("aria-expanded", "true");
+}
+
+function tutupSidebarAdmin() {
+    if (!adminSidebar || !sidebarOverlay) return;
+
+    adminSidebar.classList.remove("show");
+    sidebarOverlay.classList.remove("show");
+
+    document.body.style.overflow = previousAdminOverflow;
+
+    adminSidebar.setAttribute("aria-hidden", "true");
+    adminMenu?.setAttribute("aria-expanded", "false");
+}
+
+// HAMBURGER
+adminMenu?.addEventListener("click", function () {
+    if (adminSidebar.classList.contains("show")) {
+        tutupSidebarAdmin();
+    } else {
+        bukaSidebarAdmin();
     }
+});
 
-    function tutupSidebarAdmin() {
-        if (!adminSidebar) return;
+// TOMBOL X
+sidebarClose?.addEventListener("click", tutupSidebarAdmin);
 
-        adminSidebar.classList.remove("show");
+// OVERLAY
+sidebarOverlay?.addEventListener("click", tutupSidebarAdmin);
 
-        if (sidebarOverlay) {
-            sidebarOverlay.classList.remove("show");
-        }
-
-        if (adminMenu) {
-            adminMenu.setAttribute("aria-expanded", "false");
-        }
+// ESCAPE
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+        tutupSidebarAdmin();
     }
-
-    // HAMBURGER ADMIN
-    if (adminMenu && adminSidebar) {
-        adminMenu.addEventListener("click", function () {
-            if (adminSidebar.classList.contains("show")) {
-                tutupSidebarAdmin();
-            } else {
-                bukaSidebarAdmin();
-            }
-        });
-    }
-
-    // TOMBOL X SIDEBAR ADMIN
-    if (sidebarClose) {
-        sidebarClose.addEventListener("click", tutupSidebarAdmin);
-    }
-
-    // KLIK OVERLAY
-    if (sidebarOverlay) {
-        sidebarOverlay.addEventListener("click", tutupSidebarAdmin);
-    }
-
-    // TUTUP DENGAN ESCAPE
-    document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") {
-            tutupSidebarAdmin();
-        }
-    });
+});
 
     // =================================
     // SISTEM BAHASA USER

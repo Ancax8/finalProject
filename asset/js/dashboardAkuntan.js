@@ -1,43 +1,68 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // =================================
-    // SIDEBAR AKUNTAN
-    // =================================
+    
 
-    const menu = document.getElementById("akuntanMenu");
-    const sidebar = document.getElementById("akuntanSidebar");
-    const closeButton = document.getElementById("akuntanSidebarClose");
-    const overlay = document.getElementById("akuntanOverlay");
+// =================================
+// SIDEBAR AKUNTAN
+// =================================
 
-    function bukaSidebar() {
-        if (!sidebar) return;
+const menu = document.getElementById("akuntanMenu");
+const sidebar = document.getElementById("akuntanSidebar");
+const closeButton = document.getElementById("akuntanSidebarClose");
+const overlay = document.getElementById("akuntanOverlay");
 
-        sidebar.classList.add("show");
-        overlay?.classList.add("show");
+let previousBodyOverflow = "";
 
-        menu?.setAttribute("aria-expanded", "true");
+function bukaSidebar() {
+    if (!sidebar) return;
+
+    previousBodyOverflow = document.body.style.overflow;
+
+    sidebar.classList.add("show");
+    overlay?.classList.add("show");
+
+    document.body.style.overflow = "hidden";
+
+    menu?.setAttribute("aria-expanded", "true");
+    sidebar.setAttribute("aria-hidden", "false");
+}
+
+function tutupSidebar() {
+    if (!sidebar) return;
+
+    sidebar.classList.remove("show");
+    overlay?.classList.remove("show");
+
+    document.body.style.overflow = previousBodyOverflow;
+
+    menu?.setAttribute("aria-expanded", "false");
+    sidebar.setAttribute("aria-hidden", "true");
+}
+
+// HAMBURGER
+menu?.addEventListener("click", function () {
+    if (sidebar?.classList.contains("show")) {
+        tutupSidebar();
+    } else {
+        bukaSidebar();
     }
+});
 
-    function tutupSidebar() {
-        if (!sidebar) return;
+// CLOSE BUTTON
+closeButton?.addEventListener("click", tutupSidebar);
 
-        sidebar.classList.remove("show");
-        overlay?.classList.remove("show");
+// OVERLAY
+overlay?.addEventListener("click", tutupSidebar);
 
-        menu?.setAttribute("aria-expanded", "false");
+// ESCAPE
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+        tutupSidebar();
     }
+});
 
-    menu?.addEventListener("click", function () {
-        if (sidebar?.classList.contains("show")) {
-            tutupSidebar();
-        } else {
-            bukaSidebar();
-        }
-    });
 
-    closeButton?.addEventListener("click", tutupSidebar);
-    overlay?.addEventListener("click", tutupSidebar);
 
 
     // =================================
