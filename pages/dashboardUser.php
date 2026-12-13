@@ -251,7 +251,8 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
     <!-- CSS Dashboard User -->
     <link rel="stylesheet" href="../asset/css/navbar.css?v=5">
-    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=5">
+    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=7">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
     <style>
         /* Banner carousel: reset gaya .banner lama agar tidak ikut membesarkan area */
@@ -431,6 +432,65 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 <body data-authenticated="<?= $isLoggedInUser ? 'true' : 'false' ?>">
 
     <?php $navbarRole = 'user'; include "../layout/navbar.php"; ?>
+
+    <!-- SIDEBAR USER -->
+    <aside class="user-sidebar" id="userSidebar" aria-hidden="true">
+
+        <div class="user-sidebar-header">
+            <div class="user-sidebar-brand">
+                <i class="ph ph-storefront"></i>
+                <span>Buana Supply</span>
+            </div>
+
+            <button type="button" class="user-sidebar-close"
+                    id="userSidebarClose" aria-label="Tutup sidebar">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <nav class="user-sidebar-menu">
+            <a href="<?= htmlspecialchars($prefixPath . 'pages/profile.php') ?>">
+                <i class="ph ph-user-circle"></i>
+                <span data-id="Profile" data-en="Profile">Profile</span>
+            </a>
+
+            <a href="<?= htmlspecialchars($prefixPath . 'pages/favorit.php') ?>">
+                <i class="ph ph-heart"></i>
+                <span data-id="Favorit" data-en="Favorites">Favorit</span>
+            </a>
+
+            <a href="<?= htmlspecialchars($prefixPath . 'pages/riwayatPesanan.php') ?>">
+                <i class="ph ph-receipt"></i>
+                <span data-id="Riwayat Pesanan" data-en="Order History">Riwayat Pesanan</span>
+
+                <?php if ($jumlahBelumDibayar > 0): ?>
+                    <span class="order-notification-count">
+                        <?= $jumlahBelumDibayar > 99 ? '99+' : $jumlahBelumDibayar ?>
+                    </span>
+                <?php endif; ?>
+            </a>
+
+            <a href="#" id="userLanguageMenu">
+                <i class="ph ph-globe"></i>
+                <span data-id="Bahasa" data-en="Language">Bahasa</span>
+            </a>
+
+            <a href="#" id="userHelpMenu">
+                <i class="ph ph-question"></i>
+                <span data-id="Bantuan" data-en="Help">Bantuan</span>
+            </a>
+        </nav>
+
+        <div class="user-sidebar-footer">
+            <h4>About Us</h4>
+            <p>Alamat Utama Kita</p>
+            <p>Nomor Telepon</p>
+            <p>Alamat Email Kita</p>
+        </div>
+
+    </aside>
+
+    <div class="user-sidebar-overlay" id="userSidebarOverlay"></div>
 
     <!-- KONTEN UTAMA -->
     <main class="dashboard-container">
@@ -794,7 +854,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
     </script>
 
     <script src="../asset/js/dashboardUser.js?v=7"></script>
-    <script src="../asset/js/navbar.js?v=6"></script>
+    <script src="../asset/js/navbar.js?v=7"></script>
 
 </body>
 
