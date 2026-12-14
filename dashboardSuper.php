@@ -12,6 +12,10 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+if (empty($_SESSION['csrf_hapus_pengguna'])) {
+    $_SESSION['csrf_hapus_pengguna'] = bin2hex(random_bytes(32));
+}
+
 // ==========================================
 // PROSES TAMBAH KATEGORI
 // ==========================================
@@ -298,91 +302,150 @@ if (isset($_POST['ganti_role'])) {
 // PROSES HAPUS PENGGUNA
 // ==========================================
 
-if (isset($_POST['hapus_pengguna'])) {
-
-    $idUser = (int) ($_POST['id_user'] ?? 0);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_pengguna'])) {
+    $idUser = filter_var($_POST['id_user'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $idUserLogin = (int) ($_SESSION['user_id'] ?? 0);
+    $csrfToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
+    $pesanHapus = null;
 
-    if ($idUser <= 0 || $idUser === $idUserLogin) {
-
-        $_SESSION['toast'] = [
-            "icon" => "error",
-            "title" => "Akun sendiri tidak dapat dihapus!"
-        ];
-
+    if (!hash_equals((string) ($_SESSION['csrf_hapus_pengguna'] ?? ''), $csrfToken)) {
+        $pesanHapus = ["icon" => "error", "title" => "Permintaan tidak valid. Muat ulang halaman dan coba lagi."];
+    } elseif ($idUser === false || (int) $idUser === $idUserLogin) {
+        $pesanHapus = ["icon" => "error", "title" => "ID tidak valid atau akun sendiri tidak dapat dihapus!"];
     } else {
+        // Pastikan role Super Admin masih berlaku di database, bukan hanya dari session.
+        $actor = $db->prepare("SELECT r.role_name FROM users u INNER JOIN roles r ON r.id_role = u.id_role WHERE u.id_user = ? AND u.status = 1 LIMIT 1");
+        $actorId = $idUserLogin;
+        $isSuperAdmin = false;
+        if ($actor) {
+            $actor->bind_param('i', $actorId);
+            $actor->execute();
+            $roleActor = $actor->get_result()->fetch_assoc();
+            $actor->close();
+            $isSuperAdmin = strtolower((string) ($roleActor['role_name'] ?? '')) === 'super admin';
+        }
 
-        $cekUser = $db->prepare("
-            SELECT users.id_user, roles.role_name
-            FROM users
-            INNER JOIN roles ON users.id_role = roles.id_role
-            WHERE users.id_user = ?
-        ");
+        if (!$isSuperAdmin) {
+            http_response_code(403);
+            exit('Akses ditolak.');
+        }
 
-        $cekUser->bind_param("i", $idUser);
-        $cekUser->execute();
-        $userTarget = $cekUser->get_result()->fetch_assoc();
-        $cekUser->close();
+        $imageToRemove = null;
+        $imageIsShared = true;
+        try {
+            $db->begin_transaction();
+            $cekUser = $db->prepare("SELECT u.id_user, u.id_role, u.fullname, u.email, u.username, u.gambar, u.status, r.role_name FROM users u INNER JOIN roles r ON r.id_role = u.id_role WHERE u.id_user = ? FOR UPDATE");
+            if (!$cekUser) {
+                throw new RuntimeException('Gagal memproses akun.');
+            }
+            $idTarget = (int) $idUser;
+            $cekUser->bind_param('i', $idTarget);
+            if (!$cekUser->execute()) {
+                throw new RuntimeException('Gagal memproses akun.');
+            }
+            $userTarget = $cekUser->get_result()->fetch_assoc();
+            $cekUser->close();
 
-        if (!$userTarget) {
+            if (!$userTarget) {
+                throw new DomainException('Pengguna tidak ditemukan!');
+            }
+            if (strtolower((string) $userTarget['role_name']) === 'super admin') {
+                throw new DomainException('Akun Super Admin tidak dapat dihapus melalui fitur ini!');
+            }
+            if ((int) $userTarget['status'] !== 1) {
+                throw new DomainException('Akun ini sudah dihapus atau dinonaktifkan.');
+            }
 
-            $_SESSION['toast'] = [
-                "icon" => "error",
-                "title" => "Pengguna tidak ditemukan!"
-            ];
-
-        } elseif (strtolower($userTarget['role_name']) === 'super admin') {
-
-            $_SESSION['toast'] = [
-                "icon" => "error",
-                "title" => "Akun Super Admin tidak dapat dihapus melalui fitur ini!"
-            ];
-
-        } else {
-
-            try {
-
-                $db->begin_transaction();
-
-                $stmt = $db->prepare("
-                    DELETE FROM users
-                    WHERE id_user = ?
-                ");
-
-                $stmt->bind_param("i", $idUser);
-                $stmt->execute();
-
-                if ($stmt->affected_rows > 0) {
-                    $db->commit();
-
-                    $_SESSION['toast'] = [
-                        "icon" => "success",
-                        "title" => "Pengguna berhasil dihapus!"
-                    ];
-                } else {
-                    $db->rollback();
-
-                    $_SESSION['toast'] = [
-                        "icon" => "error",
-                        "title" => "Pengguna gagal dihapus!"
-                    ];
+            // Hanya file pada direktori foto akun yang diizinkan, bukan path dari request.
+            $gambarLama = trim((string) ($userTarget['gambar'] ?? ''));
+            if ($gambarLama !== '') {
+                $folderRelatif = null;
+                $namaFile = null;
+                if (preg_match('~^asset/gambar/profile/([A-Za-z0-9_.-]+)$~', $gambarLama, $cocok)) {
+                    $folderRelatif = 'asset/gambar/profile';
+                    $namaFile = $cocok[1];
+                } elseif (preg_match('~^([A-Za-z0-9_.-]+)$~', $gambarLama, $cocok)) {
+                    $folderRelatif = 'asset/gambar/user';
+                    $namaFile = $cocok[1];
                 }
 
-                $stmt->close();
+                if ($folderRelatif !== null && $namaFile !== null) {
+                    $folderAman = realpath(__DIR__ . DIRECTORY_SEPARATOR . $folderRelatif);
+                    $fileAman = $folderAman === false ? false : realpath($folderAman . DIRECTORY_SEPARATOR . $namaFile);
+                    if ($fileAman !== false && is_file($fileAman) && dirname($fileAman) === $folderAman) {
+                        $imageToRemove = $fileAman;
+                    }
+                }
 
-            } catch (Throwable $e) {
-
-                $db->rollback();
-
-                $_SESSION['toast'] = [
-                    "icon" => "error",
-                    "title" => "Pengguna tidak dapat dihapus karena masih memiliki data terkait!"
-                ];
+                $cekGambar = $db->prepare('SELECT COUNT(*) AS jumlah FROM users WHERE gambar = ? AND id_user <> ?');
+                if (!$cekGambar) {
+                    throw new RuntimeException('Gagal memeriksa file akun.');
+                }
+                $cekGambar->bind_param('si', $gambarLama, $idTarget);
+                $cekGambar->execute();
+                $imageIsShared = (int) ($cekGambar->get_result()->fetch_assoc()['jumlah'] ?? 0) > 0;
+                $cekGambar->close();
             }
+
+            // Hapus data privat akun saja. Riwayat pesanan dan keuangan tetap utuh.
+            foreach ([['favorit', 'id_pengguna'], ['keranjang', 'id_pengguna'], ['remember_tokens', 'id_user'], ['password_reset_tokens', 'id_user']] as [$table, $column]) {
+                $hapusData = $db->prepare("DELETE FROM `$table` WHERE `$column` = ?");
+                if (!$hapusData) {
+                    throw new RuntimeException('Gagal membersihkan data akun.');
+                }
+                $hapusData->bind_param('i', $idTarget);
+                if (!$hapusData->execute()) {
+                    $hapusData->close();
+                    throw new RuntimeException('Gagal membersihkan data akun.');
+                }
+                $hapusData->close();
+            }
+
+            // Lepaskan hanya relasi pemilik agar pesanan dan data keuangan tetap utuh.
+            $lepaskanPesanan = $db->prepare('UPDATE pesanan SET id_pengguna = NULL WHERE id_pengguna = ?');
+            if (!$lepaskanPesanan) {
+                throw new RuntimeException('Gagal mempertahankan riwayat pesanan.');
+            }
+            $lepaskanPesanan->bind_param('i', $idTarget);
+            if (!$lepaskanPesanan->execute()) {
+                $lepaskanPesanan->close();
+                throw new RuntimeException('Gagal mempertahankan riwayat pesanan.');
+            }
+            $lepaskanPesanan->close();
+
+            // Pembayaran.id_verifikator memakai ON DELETE SET NULL; data pembayarannya tetap.
+            $hapusUser = $db->prepare('DELETE FROM users WHERE id_user = ? AND status = 1');
+            if (!$hapusUser) {
+                throw new RuntimeException('Gagal menghapus akun.');
+            }
+            $hapusUser->bind_param('i', $idTarget);
+            if (!$hapusUser->execute() || $hapusUser->affected_rows !== 1) {
+                $hapusUser->close();
+                throw new RuntimeException('Gagal menghapus akun.');
+            }
+            $hapusUser->close();
+
+            $db->commit();
+            $fotoBersih = true;
+            if ($imageToRemove !== null && !$imageIsShared && is_file($imageToRemove) && !@unlink($imageToRemove)) {
+                $fotoBersih = false;
+                error_log('Foto profil akun yang dihapus gagal dibersihkan.');
+            }
+            $pesanHapus = $fotoBersih
+                ? ["icon" => "success", "title" => "Akun dihapus. Riwayat pesanan dan keuangan tetap tersimpan."]
+                : ["icon" => "warning", "title" => "Akun dihapus, tetapi foto profil gagal dibersihkan."];
+        } catch (DomainException $e) {
+            try { $db->rollback(); } catch (Throwable $ignored) {}
+            $pesanHapus = ["icon" => "error", "title" => $e->getMessage()];
+        } catch (Throwable $e) {
+            try { $db->rollback(); } catch (Throwable $ignored) {}
+            error_log('Penghapusan akun gagal diproses.');
+            $pesanHapus = ["icon" => "error", "title" => "Akun gagal dihapus. Tidak ada perubahan yang disimpan."];
         }
     }
 
-    header("Location: dashboardSuper.php");
+    $_SESSION['toast'] = $pesanHapus ?? ["icon" => "error", "title" => "Akun gagal dihapus."];
+    header("Location: dashboardSuper.php?fitur=pengguna#panel-pengguna");
     exit;
 }
 
@@ -1194,6 +1257,7 @@ $dataPengguna = $db->query("
     FROM users
     INNER JOIN roles
         ON users.id_role = roles.id_role
+    WHERE users.status = 1
     ORDER BY roles.id_role ASC, users.fullname ASC
 ");
 
@@ -1214,6 +1278,7 @@ $dataPengguna = $db->query("
     FROM users
     INNER JOIN roles
         ON users.id_role = roles.id_role
+    WHERE users.status = 1
     ORDER BY users.id_role ASC, users.fullname ASC
 ");
 
@@ -1231,7 +1296,7 @@ $dataRoleKelola = $db->query("
     SELECT
         roles.id_role,
         roles.role_name,
-        COUNT(users.id_user) AS jumlah_pengguna
+        COUNT(CASE WHEN users.status = 1 THEN users.id_user END) AS jumlah_pengguna
     FROM roles
     LEFT JOIN users ON users.id_role = roles.id_role
     GROUP BY roles.id_role, roles.role_name
@@ -1250,7 +1315,7 @@ if ($dataRoleKelola) {
 // DATA RINGKAS DASHBOARD SUPER ADMIN
 // ==========================================
 $ringkasBarang = $db->query("SELECT COUNT(*) AS total FROM barang")->fetch_assoc()['total'] ?? 0;
-$ringkasPengguna = $db->query("SELECT COUNT(*) AS total FROM users")->fetch_assoc()['total'] ?? 0;
+$ringkasPengguna = $db->query("SELECT COUNT(*) AS total FROM users WHERE status = 1")->fetch_assoc()['total'] ?? 0;
 $ringkasPesanan = 0;
 $cekTabelPesanan = $db->query("SHOW TABLES LIKE 'pesanan'");
 if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
@@ -1527,37 +1592,57 @@ if (!function_exists('labelStatusTransaksi')) {
         </div>
 
         <!-- TOMBOL MENU -->
-        <button type="button" class="super-menu-toggle" id="superMenuToggle" aria-label="Buka menu fitur"
-            aria-expanded="false">
+        <button type="button" class="super-sidebar-toggle" id="superMenuToggle" aria-label="Buka menu fitur"
+            aria-controls="superMenu" aria-expanded="false">
             <i class="ph ph-list"></i>
         </button>
 
-        <!-- NAVIGASI FITUR -->
-        <nav class="super-menu" id="superMenu" aria-label="Navigasi fitur">
-            <div class="super-menu-heading">MENU UTAMA</div>
-            <button type="button" class="super-menu-item" data-target="dashboard"><i
+    </header>
+
+    <!-- SIDEBAR FITUR SUPER ADMIN -->
+    <aside class="super-sidebar" id="superMenu" aria-label="Navigasi fitur Super Admin" aria-hidden="true" inert>
+        <div class="super-sidebar-header">
+            <div class="super-sidebar-store">
+                <i class="ph ph-storefront" aria-hidden="true"></i>
+                <span>Buana Supply</span>
+            </div>
+            <button type="button" class="super-sidebar-close" id="superSidebarClose" aria-label="Tutup sidebar">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <!-- Menu fitur dan tujuan masing-masing tetap dipertahankan. -->
+        <nav class="super-sidebar-menu" aria-label="Fitur Super Admin">
+            <button type="button" class="super-sidebar-item" data-target="dashboard"><i
                     class="ph ph-house"></i><span>Dashboard</span></button>
-            <button type="button" class="super-menu-item active" data-target="barang">
+            <button type="button" class="super-sidebar-item active" data-target="barang">
                 <i class="ph ph-package"></i>
                 <span>CRUD Barang</span>
             </button>
 
-            <button type="button" class="super-menu-item" data-target="pengguna">
+            <button type="button" class="super-sidebar-item" data-target="pengguna">
                 <i class="ph ph-users"></i>
                 <span>Kelola Role/Pengguna</span>
             </button>
 
-            <button type="button" class="super-menu-item" data-target="laporan">
+            <button type="button" class="super-sidebar-item" data-target="laporan">
                 <i class="ph ph-chart-bar"></i>
                 <span>Laporan Penjualan</span>
             </button>
-            <button type="button" class="super-menu-item" data-target="transaksi">
+            <button type="button" class="super-sidebar-item" data-target="transaksi">
                 <i class="ph ph-receipt"></i>
                 <span>Kelola Transaksi</span>
             </button>
         </nav>
 
-    </header>
+        <div class="super-sidebar-footer">
+            <h4>About Us</h4>
+            <p>Alamat Utama Kita</p>
+            <p>Nomor Telepon</p>
+            <p>Alamat Email Kita</p>
+        </div>
+    </aside>
+    <div class="super-sidebar-overlay" id="superSidebarOverlay" aria-hidden="true"></div>
 
 
     <!-- ==================================
@@ -1973,10 +2058,15 @@ if (!function_exists('labelStatusTransaksi')) {
 
 
                                                         <!-- HAPUS PENGGUNA -->
-                                                        <form method="POST" onsubmit="return konfirmasiHapusPengguna(event)">
+                                                        <form method="POST" onsubmit="return konfirmasiHapusPengguna(event)"
+                                                            data-fullname="<?= htmlspecialchars($user['fullname'], ENT_QUOTES, 'UTF-8') ?>"
+                                                            data-username="<?= htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8') ?>"
+                                                            data-email="<?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?>">
 
                                                             <input type="hidden" name="id_user"
                                                                 value="<?= (int) $user['id_user'] ?>">
+                                                            <input type="hidden" name="csrf_token"
+                                                                value="<?= htmlspecialchars($_SESSION['csrf_hapus_pengguna'], ENT_QUOTES, 'UTF-8') ?>">
 
                                                             <button type="submit" name="hapus_pengguna" class="btn-hapus-user">
                                                                 <i class="ph ph-trash"></i>
@@ -2163,7 +2253,7 @@ if (!function_exists('labelStatusTransaksi')) {
                                     </div>
 
                                     <div class="super-transaction-info">
-                                        <p>ID Pengguna: <strong><?= (int) ($pesananSuper['id_pengguna'] ?? 0) ?></strong></p>
+                                        <p>ID Pengguna: <strong><?= $pesananSuper['id_pengguna'] !== null ? (int) $pesananSuper['id_pengguna'] : 'Akun dihapus' ?></strong></p>
                                         <p>Total:
                                             <strong><?= formatRupiahTransaksi($pesananSuper['total_harga'] ?? 0) ?></strong>
                                         </p>
@@ -2293,16 +2383,20 @@ if (!function_exists('labelStatusTransaksi')) {
                 event.preventDefault();
 
                 const form = event.currentTarget;
+                const nama = form.dataset.fullname || '-';
+                const username = form.dataset.username || '-';
+                const email = form.dataset.email || '-';
 
                 Swal.fire({
-                    title: 'Hapus pengguna?',
-                    text: 'Akun ini akan dihapus secara permanen.',
+                    title: 'Hapus akun secara permanen?',
+                    text: `Nama: ${nama}\nUsername: ${username}\nEmail: ${email}\n\nAkun akan dinonaktifkan, data pribadi dan foto profil dibersihkan. Riwayat pesanan, pembayaran, dan laporan keuangan tetap disimpan.`,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#dc3545',
                     cancelButtonColor: '#6c757d',
-                    confirmButtonText: 'Ya, hapus',
-                    cancelButtonText: 'Batal'
+                    confirmButtonText: 'Ya, Hapus Permanen',
+                    cancelButtonText: 'Batal',
+                    customClass: { htmlContainer: 'swal-delete-user-confirmation' }
                 }).then((result) => {
                     if (result.isConfirmed) {
                         form.submit();

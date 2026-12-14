@@ -95,9 +95,9 @@ $sqlRiwayat = "
         p.tanggal_pesanan,
         p.total_harga,
         p.status_pesanan,
-        u.fullname
+        COALESCE(u.fullname, 'Akun dihapus') AS fullname
     FROM pesanan p
-    INNER JOIN users u
+    LEFT JOIN users u
         ON p.id_pengguna = u.id_user
     INNER JOIN pembayaran pb
         ON pb.id_pesanan = p.id_pesanan

@@ -844,6 +844,42 @@ body {
 .admin-profile-menu i {
     font-size: 19px;
 }
+
+/* Avatar navbar: jaga area foto dan indikator fokus tetap bulat di semua role. */
+.profile > .profile-trigger,
+.admin-profile-details > .admin-profile-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid #e2e8f0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    list-style: none;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.profile > .profile-trigger img,
+.admin-profile-details > .admin-profile-trigger img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile > .profile-trigger:hover,
+.profile > .profile-trigger[aria-expanded="true"],
+.admin-profile-details[open] > .admin-profile-trigger {
+    border-color: var(--color-accent, #c76b3d);
+    box-shadow: 0 0 0 3px rgba(199, 107, 61, .14);
+}
 /* =====================================================
    PERBAIKAN PERATAAN MENU DROPDOWN USER
    Tempelkan di BAGIAN PALING BAWAH asset/css/navbar.css

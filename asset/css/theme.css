@@ -110,13 +110,15 @@ body:not(.auth-page) :where(button, a, input, select, textarea, summary):focus-v
 .sidebar-link i, .akuntan-sidebar-menu a i { color: #E5D2C5; transition: color var(--motion-ui), transform var(--motion-ui); }
 .sidebar-link:hover, .akuntan-sidebar-menu a:hover {
   color: var(--color-surface);
-  background: rgba(255, 255, 255, .09);
+  background: var(--color-accent);
 }
-.sidebar-link:hover i, .akuntan-sidebar-menu a:hover i { color: #E7A17D; transform: translateX(2px); }
+.sidebar-link:hover i, .akuntan-sidebar-menu a:hover i { color: var(--color-surface); transform: translateX(2px); }
 .sidebar-link.active, .akuntan-sidebar-menu a.active {
   color: var(--color-surface);
   background: rgba(255, 255, 255, .13);
 }
+.sidebar-link.active:hover, .akuntan-sidebar-menu a.active:hover { background: var(--color-accent-hover); }
+.sidebar-link.active:hover i, .akuntan-sidebar-menu a.active:hover i { color: var(--color-surface); }
 .sidebar-link.active::before, .akuntan-sidebar-menu a.active::before {
   content: '';
   position: absolute;

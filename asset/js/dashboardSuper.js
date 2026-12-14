@@ -2,20 +2,42 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const menuToggle = document.getElementById("superMenuToggle");
     const menu = document.getElementById("superMenu");
+    const menuClose = document.getElementById("superSidebarClose");
+    const menuOverlay = document.getElementById("superSidebarOverlay");
     const welcome = document.getElementById("superDashboardWelcome");
     const tabs = document.querySelectorAll(".super-feature-tab");
-    const menuItems = document.querySelectorAll(".super-menu-item");
+    const menuItems = document.querySelectorAll(".super-sidebar-item");
     const panels = document.querySelectorAll(".super-feature-panel");
+    let previousBodyOverflow = "";
+
+    menuItems.forEach(function (item) {
+        item.setAttribute("aria-current", item.classList.contains("active") ? "page" : "false");
+    });
 
     function bukaMenuSuper() {
         if (!menu || !menuToggle) return;
         menu.classList.add("show");
+        menu.inert = false;
+        menu.setAttribute("aria-hidden", "false");
+        if (menuOverlay) {
+            menuOverlay.classList.add("show");
+            menuOverlay.setAttribute("aria-hidden", "false");
+        }
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
         menuToggle.setAttribute("aria-expanded", "true");
     }
 
     function tutupMenuSuper() {
         if (!menu || !menuToggle) return;
         menu.classList.remove("show");
+        menu.inert = true;
+        menu.setAttribute("aria-hidden", "true");
+        if (menuOverlay) {
+            menuOverlay.classList.remove("show");
+            menuOverlay.setAttribute("aria-hidden", "true");
+        }
+        document.body.style.overflow = previousBodyOverflow;
         menuToggle.setAttribute("aria-expanded", "false");
     }
 
@@ -69,11 +91,8 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    document.addEventListener("click", function (event) {
-        if (menu && menuToggle && !menu.contains(event.target) && !menuToggle.contains(event.target)) {
-            tutupMenuSuper();
-        }
-    });
+    if (menuClose) menuClose.addEventListener("click", tutupMenuSuper);
+    if (menuOverlay) menuOverlay.addEventListener("click", tutupMenuSuper);
 
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape") {
