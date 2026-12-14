@@ -8,6 +8,38 @@ ob_start();
 
 include "connect.php";
 
+// Ambil batas karakter langsung dari definisi kolom agar validasi form
+// mengikuti skema database yang sedang digunakan.
+$batasNamaProduk = 255;
+$batasDeskripsiProduk = null;
+try {
+    $metadataProduk = $db->query("
+        SELECT COLUMN_NAME, CHARACTER_MAXIMUM_LENGTH
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'barang'
+          AND COLUMN_NAME IN ('barang', 'deskripsi')
+    ");
+    if ($metadataProduk) {
+        while ($kolomProduk = $metadataProduk->fetch_assoc()) {
+            if ($kolomProduk['COLUMN_NAME'] === 'barang' && $kolomProduk['CHARACTER_MAXIMUM_LENGTH'] !== null) {
+                $batasNamaProduk = (int) $kolomProduk['CHARACTER_MAXIMUM_LENGTH'];
+            }
+            if ($kolomProduk['COLUMN_NAME'] === 'deskripsi' && $kolomProduk['CHARACTER_MAXIMUM_LENGTH'] !== null) {
+                $batasDeskripsiProduk = (int) $kolomProduk['CHARACTER_MAXIMUM_LENGTH'];
+            }
+        }
+        $metadataProduk->free();
+    }
+} catch (Throwable $e) {
+    // Validasi sisi server tetap berjalan dengan batas nama default jika metadata tidak tersedia.
+}
+
+function hitungKarakterProduk(string $nilai): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($nilai, 'UTF-8') : preg_match_all('/./us', $nilai, $abaikan);
+}
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -816,6 +848,17 @@ if (isset($_POST['tambah'])) {
             "title" => "Lengkapi data produk terlebih dahulu!"
         ];
 
+    } elseif (
+        hitungKarakterProduk($nama) > $batasNamaProduk ||
+        ($batasDeskripsiProduk !== null && hitungKarakterProduk($deskripsi) > $batasDeskripsiProduk)
+    ) {
+        $kolomTerlaluPanjang = hitungKarakterProduk($nama) > $batasNamaProduk ? 'Nama barang' : 'Deskripsi';
+        $batasKolom = $kolomTerlaluPanjang === 'Nama barang' ? $batasNamaProduk : $batasDeskripsiProduk;
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => $kolomTerlaluPanjang . " melebihi batas maksimal " . $batasKolom . " karakter!"
+        ];
+
     } else {
 
         // Pastikan kategori tersedia dan aktif
@@ -901,7 +944,13 @@ if (isset($_POST['tambah'])) {
                             $deskripsi
                         );
 
-                        if ($query->execute()) {
+                        try {
+                            $berhasilSimpanProduk = $query->execute();
+                        } catch (mysqli_sql_exception $e) {
+                            $berhasilSimpanProduk = false;
+                        }
+
+                        if ($berhasilSimpanProduk) {
 
                             $_SESSION['toast'] = [
                                 "icon" => "success",
@@ -969,6 +1018,8 @@ if (isset($_POST['edit_produk'])) {
     if (
         $id === false || $id <= 0 ||
         $nama === '' ||
+        hitungKarakterProduk($nama) > $batasNamaProduk ||
+        ($batasDeskripsiProduk !== null && hitungKarakterProduk($deskripsi) > $batasDeskripsiProduk) ||
         $kategori === false || $kategori <= 0 ||
         $stok === false || $stok < 0 ||
         $harga === false || $harga < 0

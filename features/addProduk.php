@@ -34,8 +34,10 @@ $dataKategori = $db->query("
                 type="text"
                 id="nama_barang"
                 name="nama_barang"
+                data-maxlength="<?= (int) $batasNamaProduk ?>"
                 placeholder="Masukkan nama barang"
                 required>
+            <small id="hitungNamaBarang">0/<?= (int) $batasNamaProduk ?> karakter</small>
         </div>
 
         <div class="form-group">
@@ -103,8 +105,12 @@ $dataKategori = $db->query("
             <textarea
                 id="deskripsi"
                 name="deskripsi"
+                <?php if ($batasDeskripsiProduk !== null): ?>data-maxlength="<?= (int) $batasDeskripsiProduk ?>"<?php endif; ?>
                 placeholder="Masukkan deskripsi produk"
                 required></textarea>
+            <?php if ($batasDeskripsiProduk !== null): ?>
+                <small id="hitungDeskripsiProduk">0/<?= (int) $batasDeskripsiProduk ?> karakter</small>
+            <?php endif; ?>
         </div>
 
         <button

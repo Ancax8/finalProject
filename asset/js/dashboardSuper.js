@@ -165,6 +165,58 @@ document.addEventListener("DOMContentLoaded", function () {
         { id: "gambar", tambah: "gambar", edit: "edit_gambar" }
     ];
 
+    // Peringatkan pengguna tepat saat panjang teks melampaui batas kolom DB.
+    // Batas dibaca dari data-maxlength yang diisi berdasarkan metadata database.
+    ["nama_barang", "deskripsi"].forEach(function (id) {
+        const input = document.getElementById(id);
+        const penghitung = document.getElementById(id === "nama_barang" ? "hitungNamaBarang" : "hitungDeskripsiProduk");
+        if (!input) return;
+
+        const batas = Number(input.dataset.maxlength);
+        if (!Number.isFinite(batas) || batas <= 0) return;
+
+        function perbaruiHitungan() {
+            const panjang = Array.from(input.value).length;
+            if (penghitung) penghitung.textContent = panjang + "/" + batas + " karakter";
+            if (panjang > batas && input.dataset.peringatanBatas !== "1") {
+                input.dataset.peringatanBatas = "1";
+                const pesan = (id === "nama_barang" ? "Nama barang" : "Deskripsi") +
+                    " melebihi batas maksimal " + batas + " karakter.";
+                if (window.Swal) {
+                    Swal.fire({ icon: "warning", title: "Batas karakter terlampaui", text: pesan });
+                } else {
+                    window.alert(pesan);
+                }
+            } else if (panjang <= batas) {
+                input.dataset.peringatanBatas = "0";
+            }
+        }
+
+        input.addEventListener("input", perbaruiHitungan);
+        input.addEventListener("change", perbaruiHitungan);
+        perbaruiHitungan();
+    });
+
+    formProduk?.addEventListener("submit", function (event) {
+        const inputTerlaluPanjang = ["nama_barang", "deskripsi"].find(function (id) {
+            const input = document.getElementById(id);
+            const batas = Number(input?.dataset.maxlength);
+            return input && Number.isFinite(batas) && batas > 0 && Array.from(input.value).length > batas;
+        });
+        if (!inputTerlaluPanjang) return;
+
+        event.preventDefault();
+        const input = document.getElementById(inputTerlaluPanjang);
+        const namaField = inputTerlaluPanjang === "nama_barang" ? "Nama barang" : "Deskripsi";
+        const pesan = namaField + " melebihi batas maksimal " + input.dataset.maxlength + " karakter.";
+        if (window.Swal) {
+            Swal.fire({ icon: "warning", title: "Batas karakter terlampaui", text: pesan });
+        } else {
+            window.alert(pesan);
+        }
+        input.focus();
+    });
+
     function aturModeFormProduk(mode, data = {}) {
         const sedangEdit = mode === "edit";
         pilihKategoriProduk?.querySelectorAll("option[data-current-only]").forEach(option => option.remove());

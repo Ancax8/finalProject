@@ -6,6 +6,37 @@ wajibLogin([2]);
 // Koneksi database yang sama dengan Dashboard Super Admin.
 require_once __DIR__ . '/connect.php';
 
+// Batas karakter mengikuti definisi kolom database yang sedang dipakai.
+$batasNamaProdukAdmin = 255;
+$batasDeskripsiProdukAdmin = null;
+try {
+    $metadataProdukAdmin = $db->query("
+        SELECT COLUMN_NAME, CHARACTER_MAXIMUM_LENGTH
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'barang'
+          AND COLUMN_NAME IN ('barang', 'deskripsi')
+    ");
+    if ($metadataProdukAdmin) {
+        while ($kolomProdukAdmin = $metadataProdukAdmin->fetch_assoc()) {
+            if ($kolomProdukAdmin['COLUMN_NAME'] === 'barang' && $kolomProdukAdmin['CHARACTER_MAXIMUM_LENGTH'] !== null) {
+                $batasNamaProdukAdmin = (int) $kolomProdukAdmin['CHARACTER_MAXIMUM_LENGTH'];
+            }
+            if ($kolomProdukAdmin['COLUMN_NAME'] === 'deskripsi' && $kolomProdukAdmin['CHARACTER_MAXIMUM_LENGTH'] !== null) {
+                $batasDeskripsiProdukAdmin = (int) $kolomProdukAdmin['CHARACTER_MAXIMUM_LENGTH'];
+            }
+        }
+        $metadataProdukAdmin->free();
+    }
+} catch (Throwable $e) {
+    // Jika metadata tidak bisa dibaca, validasi nama tetap memakai batas aman.
+}
+
+function adminHitungKarakterProduk(string $nilai): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($nilai, 'UTF-8') : preg_match_all('/./us', $nilai, $abaikan);
+}
+
 if (empty($_SESSION['csrf_admin_produk'])) {
     $_SESSION['csrf_admin_produk'] = bin2hex(random_bytes(32));
 }
@@ -173,6 +204,17 @@ if (isset($_POST['tambah'])) {
             "title" => "Lengkapi data produk terlebih dahulu!"
         ];
 
+    } elseif (
+        adminHitungKarakterProduk($nama) > $batasNamaProdukAdmin ||
+        ($batasDeskripsiProdukAdmin !== null && adminHitungKarakterProduk($deskripsi) > $batasDeskripsiProdukAdmin)
+    ) {
+        $kolomTerlaluPanjang = adminHitungKarakterProduk($nama) > $batasNamaProdukAdmin ? 'Nama barang' : 'Deskripsi';
+        $batasKolom = $kolomTerlaluPanjang === 'Nama barang' ? $batasNamaProdukAdmin : $batasDeskripsiProdukAdmin;
+        $_SESSION['toast'] = [
+            "icon" => "error",
+            "title" => $kolomTerlaluPanjang . " melebihi batas maksimal " . $batasKolom . " karakter!"
+        ];
+
     } else {
 
         $cekKategori = $db->prepare("
@@ -252,7 +294,13 @@ if (isset($_POST['tambah'])) {
                             $deskripsi
                         );
 
-                        if ($query->execute()) {
+                        try {
+                            $berhasilSimpanProduk = $query->execute();
+                        } catch (mysqli_sql_exception $e) {
+                            $berhasilSimpanProduk = false;
+                        }
+
+                        if ($berhasilSimpanProduk) {
                             $_SESSION['toast'] = [
                                 "icon" => "success",
                                 "title" => "Produk berhasil ditambahkan!"
@@ -321,6 +369,8 @@ if (isset($_POST['edit_produk'])) {
     } elseif (
         $idBarang === false || $idBarang <= 0 ||
         $nama === '' ||
+        adminHitungKarakterProduk($nama) > $batasNamaProdukAdmin ||
+        ($batasDeskripsiProdukAdmin !== null && adminHitungKarakterProduk($deskripsi) > $batasDeskripsiProdukAdmin) ||
         $stok === false || $stok < 0 ||
         $harga === false || $harga < 0 ||
         $kategori === false || $kategori <= 0
@@ -1931,7 +1981,10 @@ unset($_SESSION['toast']);
 
                 <div class="form-group">
                     <label for="nama_barang">Nama Barang</label>
-                    <input type="text" id="nama_barang" name="nama_barang" placeholder="Masukkan nama barang" required>
+                    <input type="text" id="nama_barang" name="nama_barang"
+                        data-maxlength="<?= (int) $batasNamaProdukAdmin ?>"
+                        placeholder="Masukkan nama barang" required>
+                    <small id="hitungNamaBarangAdmin">0/<?= (int) $batasNamaProdukAdmin ?> karakter</small>
                 </div>
 
                 <div class="form-group">
@@ -1978,8 +2031,12 @@ unset($_SESSION['toast']);
 
                 <div class="form-group">
                     <label for="deskripsi">Deskripsi Produk</label>
-                    <textarea id="deskripsi" name="deskripsi" placeholder="Masukkan deskripsi produk"
-                        required></textarea>
+                    <textarea id="deskripsi" name="deskripsi"
+                        <?php if ($batasDeskripsiProdukAdmin !== null): ?>data-maxlength="<?= (int) $batasDeskripsiProdukAdmin ?>"<?php endif; ?>
+                        placeholder="Masukkan deskripsi produk" required></textarea>
+                    <?php if ($batasDeskripsiProdukAdmin !== null): ?>
+                        <small id="hitungDeskripsiProdukAdmin">0/<?= (int) $batasDeskripsiProdukAdmin ?> karakter</small>
+                    <?php endif; ?>
                 </div>
 
                 <button type="submit" id="tombolSimpanProduk" name="tambah" class="btn-simpan">
