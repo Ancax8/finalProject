@@ -60,6 +60,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const tombolTambah = document.getElementById("addProductBtn");
     const tombolTutup = document.getElementById("closeModalProduk");
+    const modalProduk = document.getElementById("modalTambahProduk");
+    const adminSidebar = document.getElementById("adminSidebar");
     const formProduk = document.getElementById("formProdukAdmin");
     const tombolSimpan = document.getElementById("tombolSimpanProduk");
 
@@ -84,6 +86,60 @@ document.addEventListener("DOMContentLoaded", function () {
         { id: "gambar", tambah: "gambar", edit: "edit_gambar" }
     ];
 
+    function updateBodyScroll() {
+        document.body.style.overflow = modalProduk?.classList.contains("show") ? "hidden" : "";
+    }
+
+    ["nama_barang", "deskripsi"].forEach(function (id) {
+        const input = document.getElementById(id);
+        const penghitung = document.getElementById(id === "nama_barang" ? "hitungNamaBarangAdmin" : "hitungDeskripsiProdukAdmin");
+        if (!input) return;
+
+        const batas = Number(input.dataset.maxlength);
+        if (!Number.isFinite(batas) || batas <= 0) return;
+
+        function perbaruiHitungan() {
+            const panjang = Array.from(input.value).length;
+            if (penghitung) penghitung.textContent = panjang + "/" + batas + " karakter";
+            if (panjang > batas && input.dataset.peringatanBatas !== "1") {
+                input.dataset.peringatanBatas = "1";
+                const namaField = id === "nama_barang" ? "Nama barang" : "Deskripsi";
+                const pesan = namaField + " melebihi batas maksimal " + batas + " karakter.";
+                if (window.Swal) {
+                    Swal.fire({ icon: "warning", title: "Batas karakter terlampaui", text: pesan });
+                } else {
+                    window.alert(pesan);
+                }
+            } else if (panjang <= batas) {
+                input.dataset.peringatanBatas = "0";
+            }
+        }
+
+        input.addEventListener("input", perbaruiHitungan);
+        input.addEventListener("change", perbaruiHitungan);
+        perbaruiHitungan();
+    });
+
+    formProduk?.addEventListener("submit", function (event) {
+        const inputTerlaluPanjang = ["nama_barang", "deskripsi"].find(function (id) {
+            const input = document.getElementById(id);
+            const batas = Number(input?.dataset.maxlength);
+            return input && Number.isFinite(batas) && batas > 0 && Array.from(input.value).length > batas;
+        });
+        if (!inputTerlaluPanjang) return;
+
+        event.preventDefault();
+        const input = document.getElementById(inputTerlaluPanjang);
+        const namaField = inputTerlaluPanjang === "nama_barang" ? "Nama barang" : "Deskripsi";
+        const pesan = namaField + " melebihi batas maksimal " + input.dataset.maxlength + " karakter.";
+        if (window.Swal) {
+            Swal.fire({ icon: "warning", title: "Batas karakter terlampaui", text: pesan });
+        } else {
+            window.alert(pesan);
+        }
+        input.focus();
+    });
+
     function aturModeForm(mode, data = {}) {
         if (!formProduk) return;
 
@@ -93,6 +149,9 @@ document.addEventListener("DOMContentLoaded", function () {
             .forEach(option => option.remove());
 
         formProduk.reset();
+        ["nama_barang", "deskripsi"].forEach(function (id) {
+            document.getElementById(id)?.dispatchEvent(new Event("input", { bubbles: true }));
+        });
 
         fieldProduk.forEach(field => {
             const input = document.getElementById(field.id);
@@ -138,6 +197,9 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("stok_barang").value = data.stok || "0";
         document.getElementById("harga_barang").value = data.harga || "0";
         document.getElementById("deskripsi").value = data.deskripsi || "";
+        ["nama_barang", "deskripsi"].forEach(function (id) {
+            document.getElementById(id)?.dispatchEvent(new Event("input", { bubbles: true }));
+        });
 
         if (pilihKategori && data.kategori) {
             let optionKategori = Array.from(pilihKategori.options)
