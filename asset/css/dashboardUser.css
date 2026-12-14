@@ -2244,19 +2244,23 @@ body.product-detail-open {
 }
 
 #userSidebar .user-sidebar-menu a:hover {
-    background: rgba(255,255,255,.10);
+    background: var(--color-accent, #C76B3D);
     color: #FFFFFF !important;
     transform: translateX(3px);
 }
 
 #userSidebar .user-sidebar-menu a:hover i {
-    color: #E7A17D;
+    color: #FFFFFF;
     transform: translateX(2px);
 }
 
 #userSidebar .user-sidebar-menu a.active {
     color: #FFFFFF !important;
     background: #344966;
+}
+
+#userSidebar .user-sidebar-menu a.active:hover {
+    background: var(--color-accent-hover, #A95430);
 }
 
 #userSidebar .user-sidebar-menu a.active::before {

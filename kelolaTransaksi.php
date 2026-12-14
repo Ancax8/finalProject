@@ -186,7 +186,7 @@ $navbarRole = 'admin';
                             <p>
                                 ID Pengguna:
                                 <strong>
-                                    <?= (int) $pesanan['id_pengguna'] ?>
+                                    <?= $pesanan['id_pengguna'] !== null ? (int) $pesanan['id_pengguna'] : 'Akun dihapus' ?>
                                 </strong>
                             </p>
 
