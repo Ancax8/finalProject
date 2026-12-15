@@ -725,7 +725,7 @@ window.addEventListener("message", function (event) {
 
 let favorites = [];
 
-const favoriteMenu = document.getElementById("favoritMenu");
+const favoriteMenus = document.querySelectorAll("#favoritMenu, #userFavoriteMenu");
 const favoritePage = document.getElementById("favoritePage");
 const closeFavorite = document.getElementById("closeFavorite");
 
@@ -1096,18 +1096,20 @@ if (favoriteSearch) {
    15. MEMBUKA POPUP FAVORIT
 ========================================= */
 
-if (favoriteMenu && favoritePage) {
-    favoriteMenu.addEventListener("click", function (event) {
-        event.preventDefault();
+if (favoriteMenus.length && favoritePage) {
+    favoriteMenus.forEach(function (favoriteMenu) {
+        favoriteMenu.addEventListener("click", function (event) {
+            event.preventDefault();
 
-        favoritePage.classList.add("show");
-        favoriteCurrentPage = 1;
+            favoritePage.classList.add("show");
+            favoriteCurrentPage = 1;
 
-        if (favoriteSearch) {
-            favoriteSearch.value = "";
-        }
+            if (favoriteSearch) {
+                favoriteSearch.value = "";
+            }
 
-        ambilDataFavorit();
+            ambilDataFavorit();
+        });
     });
 }
 
@@ -1389,17 +1391,19 @@ const helpPage = document.getElementById("helpPage");
 const closeHelp = document.getElementById("closeHelp");
 
 document.addEventListener("bukaHelp", function () {
-
-    helpPage?.classList.add("show");
-
+    if (!helpPage) return;
+    helpPage.classList.add("show");
+    helpPage.setAttribute("aria-hidden", "false");
+    closeHelp?.focus();
 });
 
+function tutupBantuan() {
+    helpPage?.classList.remove("show");
+    helpPage?.setAttribute("aria-hidden", "true");
+}
+
 if (closeHelp && helpPage) {
-
-    closeHelp.addEventListener("click", function () {
-        helpPage.classList.remove("show");
-    });
-
+    closeHelp.addEventListener("click", tutupBantuan);
 }
 
 if (helpPage) {
@@ -1407,12 +1411,18 @@ if (helpPage) {
     helpPage.addEventListener("click", function (event) {
 
         if (event.target === helpPage) {
-            helpPage.classList.remove("show");
+            tutupBantuan();
         }
 
     });
 
 }
+
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && helpPage?.classList.contains("show")) {
+        tutupBantuan();
+    }
+});
 
 
 /* =========================================

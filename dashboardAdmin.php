@@ -1626,9 +1626,9 @@ unset($_SESSION['toast']);
             <!-- FOOTER SIDEBAR -->
             <div class="sidebar-footer">
                 <h4>About Us</h4>
-                <p>Alamat Utama Kita</p>
-                <p>Nomor Telepon</p>
-                <p>Alamat Email Kita</p>
+                <p>Universitas Buana Perjuangan Karawang, Jalan Ronggo Waluyo Sirnabaya, Jl. HS.Ronggo Waluyo No.184, Puseurjaya, Karawang</p>
+                <p>085775850769</p>
+                <p>buanasupplaymail@gmail.com</p>
             </div>
 
         </aside>

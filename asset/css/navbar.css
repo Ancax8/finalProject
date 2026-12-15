@@ -978,7 +978,8 @@ body {
 .user-navbar .pencarian:focus-within {
   background: #fff;
   border-color: #3156c9;
-  box-shadow: 0 0 0 3px rgba(49, 86, 201, .1);
+  box-shadow: none;
+  outline: 0;
 }
 
 .user-navbar .pencarian input {
@@ -986,6 +987,13 @@ body {
   width: 100%;
   min-width: 0;
   height: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
   font-size: 13px;
 }
 

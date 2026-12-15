@@ -8,6 +8,7 @@ require_once __DIR__ . '/../connect.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $userId = (int) ($_SESSION['user_id'] ?? 0);
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 /*
 |--------------------------------------------------------------------------
@@ -28,8 +29,6 @@ function kirimJson($status, $pesan, $data = [])
 if ($userId <= 0) {
     kirimJson(false, 'Sesi pengguna tidak ditemukan.');
 }
-
-$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 if ($method === 'GET') {
     // GET hanya untuk membaca daftar favorit.

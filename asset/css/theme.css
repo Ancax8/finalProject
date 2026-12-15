@@ -49,6 +49,13 @@ body:not(.auth-page) :where(button, a, input, select, textarea, summary):focus-v
   outline-offset: 2px;
 }
 
+/* Ring fokus navbar mengikuti wadah pencarian, bukan outline input di dalamnya. */
+body:not(.auth-page) .admin-navbar-search input:focus-visible,
+body:not(.auth-page) .user-navbar .pencarian input:focus-visible {
+  outline: 0 !important;
+  outline-offset: 0;
+}
+
 /* Navigation: keep the existing order, dimensions and placement. */
 .admin-navbar, .user-navbar, .super-navbar {
   color: var(--color-primary);
@@ -65,6 +72,10 @@ body:not(.auth-page) :where(button, a, input, select, textarea, summary):focus-v
 .admin-navbar-search:focus-within, .user-navbar .pencarian:focus-within {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px rgba(199, 107, 61, .13);
+}
+.user-navbar .pencarian:focus-within {
+  outline: 0;
+  box-shadow: none;
 }
 .admin-menu-toggle, .super-menu-toggle, .user-navbar .icon-list {
   color: var(--color-primary);
@@ -206,6 +217,14 @@ body:not(.auth-page) :where(input, textarea)::placeholder { color: var(--color-t
 body:not(.auth-page) :where(input, select, textarea):focus {
   border-color: var(--color-primary-light);
   box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+body:not(.auth-page) .user-navbar .pencarian input:focus {
+  border: 0;
+  border-color: transparent;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
 }
 body:not(.auth-page) :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--color-accent); }
 

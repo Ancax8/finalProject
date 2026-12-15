@@ -121,7 +121,7 @@ if ($tanggalAwal > $tanggalAkhir) {
             <div class="akuntan-sidebar-header">
                 <div class="akuntan-store">
                     <i class="ph ph-storefront"></i>
-                    <span>Nama Toko</span>
+                    <span>Buana Supply</span>
                 </div>
                 <button type="button" id="akuntanSidebarClose" aria-label="Tutup sidebar">
                     <i class="ph ph-x"></i>
@@ -142,9 +142,9 @@ if ($tanggalAwal > $tanggalAkhir) {
 
             <div class="akuntan-sidebar-footer">
                 <h4>About Us</h4>
-                <p>Alamat Utama Kita</p>
-                <p>Nomor Telepon</p>
-                <p>Alamat Email Kita</p>
+                <p>Universitas Buana Perjuangan Karawang, Jalan Ronggo Waluyo Sirnabaya, Jl. HS.Ronggo Waluyo No.184, Puseurjaya, Karawang</p>
+                <p>085775850769</p>
+                <p>buanasupplaymail@gmail.com</p>
             </div>
         </aside>
 
