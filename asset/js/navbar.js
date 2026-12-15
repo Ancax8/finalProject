@@ -16,6 +16,10 @@ document.addEventListener("DOMContentLoaded", function () {
         || document.getElementById("languageMenu");
     const helpMenu = document.getElementById("userHelpMenu")
         || document.getElementById("helpMenu");
+    const languagePage = document.getElementById("languagePage");
+    const closeLanguage = document.getElementById("closeLanguage");
+    const languageStatus = document.getElementById("languageStatus");
+    const languageChoices = document.querySelectorAll(".language-choice");
 // DROPDOWN PROFILE USER
 const profileTrigger = document.getElementById("profileTrigger");
 const profileDropdown = document.getElementById("profileDropdown");
@@ -81,6 +85,7 @@ if (profileTrigger && profileMenuDropdown) {
 
         userSidebarClose?.addEventListener("click", tutupSidebarUser);
         userSidebarOverlay.addEventListener("click", tutupSidebarUser);
+        document.getElementById("userFavoriteMenu")?.addEventListener("click", tutupSidebarUser);
         document.getElementById("userHelpMenu")?.addEventListener("click", tutupSidebarUser);
         document.addEventListener("keydown", function (event) {
             if (event.key === "Escape" && userSidebar.classList.contains("show")) {
@@ -181,6 +186,7 @@ document.addEventListener("keydown", function (event) {
     // =================================
 
     function terapkanBahasa(bahasa) {
+        bahasa = bahasa === "en" ? "en" : "id";
         document.documentElement.lang = bahasa;
 
         document.querySelectorAll("[data-id][data-en]").forEach(function (element) {
@@ -200,6 +206,18 @@ document.addEventListener("keydown", function (event) {
         document.dispatchEvent(
             new CustomEvent("bahasaDiubah")
         );
+
+        languageChoices.forEach(function (choice) {
+            const selected = choice.dataset.language === bahasa;
+            choice.setAttribute("aria-pressed", selected ? "true" : "false");
+            choice.classList.toggle("selected", selected);
+        });
+
+        if (languageStatus) {
+            languageStatus.textContent = bahasa === "en"
+                ? "Language set to English."
+                : "Bahasa diatur ke Bahasa Indonesia.";
+        }
     }
 
     // MEMUAT BAHASA TERSIMPAN
@@ -211,29 +229,39 @@ document.addEventListener("keydown", function (event) {
     if (languageMenu) {
         languageMenu.addEventListener("click", function (e) {
             e.preventDefault();
-
-            const bahasaSekarang = localStorage.getItem("bahasa") || "id";
-            const bahasaTujuan = bahasaSekarang === "id" ? "en" : "id";
-
-            const namaBahasa = bahasaTujuan === "en"
-                ? "English"
-                : "Bahasa Indonesia";
-
-            const konfirmasi = confirm(
-                `Apakah Anda yakin ingin mengubah bahasa ke ${namaBahasa}?`
-            );
-
-            if (konfirmasi) {
-                localStorage.setItem("bahasa", bahasaTujuan);
-                terapkanBahasa(bahasaTujuan);
-
-                alert(
-                    bahasaTujuan === "en"
-                        ? "Language successfully changed to English!"
-                        : "Bahasa berhasil diubah ke Bahasa Indonesia!"
-                );
+            if (!languagePage) {
+                const bahasaBaru = (localStorage.getItem("bahasa") || "id") === "id" ? "en" : "id";
+                localStorage.setItem("bahasa", bahasaBaru);
+                terapkanBahasa(bahasaBaru);
+                return;
             }
+            languagePage.classList.add("show");
+            languagePage.setAttribute("aria-hidden", "false");
+            languagePage.querySelector(".language-choice.selected")?.focus();
         });
     }
+
+    languageChoices.forEach(function (choice) {
+        choice.addEventListener("click", function () {
+            const bahasa = choice.dataset.language === "en" ? "en" : "id";
+            localStorage.setItem("bahasa", bahasa);
+            terapkanBahasa(bahasa);
+        });
+    });
+
+    function tutupPemilihBahasa() {
+        languagePage?.classList.remove("show");
+        languagePage?.setAttribute("aria-hidden", "true");
+    }
+
+    closeLanguage?.addEventListener("click", tutupPemilihBahasa);
+    languagePage?.addEventListener("click", function (event) {
+        if (event.target === languagePage) tutupPemilihBahasa();
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && languagePage?.classList.contains("show")) {
+            tutupPemilihBahasa();
+        }
+    });
 
 });

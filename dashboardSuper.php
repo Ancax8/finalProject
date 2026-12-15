@@ -1688,9 +1688,9 @@ if (!function_exists('labelStatusTransaksi')) {
 
         <div class="super-sidebar-footer">
             <h4>About Us</h4>
-            <p>Alamat Utama Kita</p>
-            <p>Nomor Telepon</p>
-            <p>Alamat Email Kita</p>
+            <p>Universitas Buana Perjuangan Karawang, Jalan Ronggo Waluyo Sirnabaya, Jl. HS.Ronggo Waluyo No.184, Puseurjaya, Karawang</p>
+            <p>085775850769</p>
+            <p>buanasupplaymail@gmail.com</p>
         </div>
     </aside>
     <div class="super-sidebar-overlay" id="superSidebarOverlay" aria-hidden="true"></div>

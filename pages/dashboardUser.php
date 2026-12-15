@@ -250,8 +250,8 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
     <title>Dashboard User | E-commerce ATK</title>
 
     <!-- CSS Dashboard User -->
-    <link rel="stylesheet" href="../asset/css/navbar.css?v=5">
-    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=7">
+    <link rel="stylesheet" href="../asset/css/navbar.css?v=7">
+    <link rel="stylesheet" href="../asset/css/dashboardUser.css?v=8">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
     <style>
@@ -454,7 +454,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                 <span data-id="Profile" data-en="Profile">Profile</span>
             </a>
 
-            <a href="<?= htmlspecialchars($prefixPath . 'pages/favorit.php') ?>">
+            <a href="#" id="userFavoriteMenu">
                 <i class="ph ph-heart"></i>
                 <span data-id="Favorit" data-en="Favorites">Favorit</span>
             </a>
@@ -482,15 +482,69 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
         </nav>
 
         <div class="user-sidebar-footer">
-            <h4>About Us</h4>
-            <p>Alamat Utama Kita</p>
-            <p>Nomor Telepon</p>
-            <p>Alamat Email Kita</p>
+            <h4 data-id="Tentang Kami" data-en="About Us">About Us</h4>
+            <p>Universitas Buana Perjuangan Karawang, Jalan Ronggo Waluyo Sirnabaya, Jl. HS.Ronggo Waluyo No.184, Puseurjaya, Karawang</p>
+            <p>085775850769</p>
+            <p>buanasupplaymail@gmail.com</p>
         </div>
 
     </aside>
 
     <div class="user-sidebar-overlay" id="userSidebarOverlay"></div>
+
+    <section class="user-feature-modal" id="helpPage" aria-hidden="true" aria-labelledby="helpTitle">
+        <div class="user-feature-dialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+            <button type="button" class="user-feature-close" id="closeHelp" aria-label="Tutup bantuan">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+            <span class="user-feature-eyebrow" data-id="Pusat bantuan" data-en="Help center">Pusat bantuan</span>
+            <h2 id="helpTitle" data-id="Ada yang bisa kami bantu?" data-en="How can we help you?">Ada yang bisa kami bantu?</h2>
+            <p class="user-feature-intro" data-id="Temukan jawaban cepat atau hubungi tim Buana Supply." data-en="Find a quick answer or contact the Buana Supply team.">Temukan jawaban cepat atau hubungi tim Buana Supply.</p>
+
+            <div class="help-topic-list">
+                <article class="help-topic">
+                    <h3 data-id="Bagaimana cara memesan produk?" data-en="How do I place an order?">Bagaimana cara memesan produk?</h3>
+                    <p data-id="Pilih produk, tambahkan ke keranjang, lalu lanjutkan ke checkout untuk mengisi detail pesanan." data-en="Choose a product, add it to your cart, then continue to checkout to enter your order details.">Pilih produk, tambahkan ke keranjang, lalu lanjutkan ke checkout untuk mengisi detail pesanan.</p>
+                </article>
+                <article class="help-topic">
+                    <h3 data-id="Di mana saya melihat status pesanan?" data-en="Where can I check my order status?">Di mana saya melihat status pesanan?</h3>
+                    <p data-id="Buka Riwayat Pesanan dari menu akun untuk melihat status dan detail pesanan Anda." data-en="Open Order History from the account menu to see your order status and details.">Buka Riwayat Pesanan dari menu akun untuk melihat status dan detail pesanan Anda.</p>
+                </article>
+            </div>
+
+            <div class="help-contact">
+                <h3 data-id="Hubungi kami" data-en="Contact us">Hubungi kami</h3>
+                <a href="https://wa.me/6285775850769" target="_blank" rel="noopener noreferrer">
+                    <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
+                    <span data-id="WhatsApp: 0857-7585-0769" data-en="WhatsApp: +62 857-7585-0769">WhatsApp: 0857-7585-0769</span>
+                </a>
+                <a href="mailto:buanasupplaymail@gmail.com">
+                    <i class="ph ph-envelope" aria-hidden="true"></i>
+                    <span>buanasupplaymail@gmail.com</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="user-feature-modal" id="languagePage" aria-hidden="true" aria-labelledby="languageTitle">
+        <div class="user-feature-dialog language-dialog" role="dialog" aria-modal="true" aria-labelledby="languageTitle">
+            <button type="button" class="user-feature-close" id="closeLanguage" aria-label="Tutup pilihan bahasa">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+            <span class="user-feature-eyebrow" data-id="Preferensi" data-en="Preferences">Preferensi</span>
+            <h2 id="languageTitle" data-id="Pilih bahasa" data-en="Choose a language">Pilih bahasa</h2>
+            <p class="user-feature-intro" data-id="Bahasa pilihan akan disimpan di perangkat ini." data-en="Your language choice will be saved on this device.">Bahasa pilihan akan disimpan di perangkat ini.</p>
+            <div class="language-choice-list" role="group" aria-label="Pilih bahasa">
+                <button type="button" class="language-choice" data-language="id" aria-pressed="false">
+                    <span>🇮🇩</span><span>Bahasa Indonesia</span><i class="ph ph-check" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="language-choice" data-language="en" aria-pressed="false">
+                    <span>🇬🇧</span><span>English</span><i class="ph ph-check" aria-hidden="true"></i>
+                </button>
+            </div>
+            <p class="language-status" id="languageStatus" role="status" aria-live="polite"></p>
+        </div>
+    </section>
 
     <!-- KONTEN UTAMA -->
     <main class="dashboard-container">
@@ -583,7 +637,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
             <!-- KATEGORI -->
             <section class="categories">
-                <h3>Kategori</h3>
+                <h3 data-id="Kategori" data-en="Categories">Kategori</h3>
 
                 <div class="category-list">
 
@@ -664,13 +718,13 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                                     data-name="<?= htmlspecialchars($namaProduk, ENT_QUOTES, 'UTF-8') ?>"
                                     data-category="<?= htmlspecialchars($kategoriProduk, ENT_QUOTES, 'UTF-8') ?>"
                                     data-price="<?= $hargaProduk ?>">
-                                    Beli
+                                    <span data-id="Beli" data-en="Buy">Beli</span>
                                 </button>
 
                             <?php else: ?>
 
                                 <button class="buy-btn" type="button" disabled>
-                                    Stok Habis
+                                    <span data-id="Stok Habis" data-en="Out of stock">Stok Habis</span>
                                 </button>
 
                             <?php endif; ?>
@@ -681,7 +735,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
                 <?php else: ?>
 
-                    <p class="empty-product">Belum ada produk yang tersedia.</p>
+                    <p class="empty-product" data-id="Belum ada produk yang tersedia." data-en="No products are available.">Belum ada produk yang tersedia.</p>
 
                 <?php endif; ?>
 
@@ -699,7 +753,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
                 <!-- HEADER -->
                 <div class="favorite-header">
-                    <h2>FAVORIT SAYA</h2>
+                    <h2 data-id="FAVORIT SAYA" data-en="MY FAVORITES">FAVORIT SAYA</h2>
                     <button type="button" id="closeFavorite">X</button>
                 </div>
 
@@ -729,7 +783,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
                     <img id="productDetailImage" src="" alt="">
                 </div>
                 <div class="product-detail-content">
-                    <p class="product-detail-label">Detail Produk</p>
+                    <p class="product-detail-label" data-id="Detail Produk" data-en="Product details">Detail Produk</p>
                     <h2 id="productDetailName"></h2>
                     <strong class="product-detail-price" id="productDetailPrice"></strong>
                     <p class="product-detail-stock" id="productDetailStock"></p>
@@ -749,7 +803,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
 
         <span id="cartCount">0 Produk</span>
 
-        <p>Pop up Keranjang</p>
+        <p data-id="Pop up Keranjang" data-en="Shopping cart">Pop up Keranjang</p>
 
         <button class="cart-arrow" type="button">➜</button>
 
@@ -759,7 +813,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
     <div class="cart-popup" id="cartPopup">
 
         <div class="cart-popup-header">
-            <h3>🛒 Keranjang Belanja</h3>
+            <h3 data-id="🛒 Keranjang Belanja" data-en="🛒 Shopping Cart">🛒 Keranjang Belanja</h3>
             <button type="button" id="closeCart">✕</button>
         </div>
 
@@ -786,7 +840,7 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
         <div class="payment-modal-content">
 
             <div class="payment-modal-header">
-                <h3>Checkout Pembayaran</h3>
+                <h3 data-id="Checkout Pembayaran" data-en="Checkout">Checkout Pembayaran</h3>
 
                 <button type="button" id="closePaymentModal">
                     &times;
@@ -853,8 +907,8 @@ $totalSlideBanner = $dataBannerProduk->num_rows + $dataBannerCustom->num_rows;
         })();
     </script>
 
-    <script src="../asset/js/dashboardUser.js?v=7"></script>
-    <script src="../asset/js/navbar.js?v=7"></script>
+    <script src="../asset/js/dashboardUser.js?v=8"></script>
+    <script src="../asset/js/navbar.js?v=8"></script>
 
 </body>
 
