@@ -1380,6 +1380,7 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
 // DATA KELOLA TRANSAKSI SUPER ADMIN
 // ==========================================
 $dataPesananSuper = false;
+$transaksiSuper = [];
 $jumlahPesananMenunggu = 0;
 $errorTransaksi = '';
 
@@ -1403,9 +1404,11 @@ if ($cekTabelPesanan && $cekTabelPesanan->num_rows > 0) {
 
     if (!$dataPesananSuper) {
         $errorTransaksi = 'Gagal mengambil data transaksi: ' . $db->error;
+    } else {
+        $transaksiSuper = $dataPesananSuper->fetch_all(MYSQLI_ASSOC);
     }
 
-    $hasilMenunggu = $db->query("SELECT COUNT(*) AS total FROM pesanan WHERE status_pesanan = 'diproses'");
+    $hasilMenunggu = $db->query("SELECT COUNT(*) AS total FROM pesanan p INNER JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan WHERE p.status_pesanan = 'diproses' AND pb.status_pembayaran = 'berhasil'");
     if ($hasilMenunggu) {
         $jumlahPesananMenunggu = (int) ($hasilMenunggu->fetch_assoc()['total'] ?? 0);
     }
@@ -2280,97 +2283,38 @@ if (!function_exists('labelStatusTransaksi')) {
                         <div class="super-transaction-list-head">
                             <div>
                                 <h2>Daftar Pesanan</h2>
-                                <p class="super-transaction-muted">Kelola pesanan dan pantau status pembayaran
-                                    pelanggan.</p>
+                                <p class="super-transaction-muted">Kelola pesanan dan pantau status pembayaran pelanggan.</p>
                             </div>
-                            <span
-                                class="super-transaction-muted"><?= $dataPesananSuper ? (int) $dataPesananSuper->num_rows : 0 ?>
-                                Transaksi</span>
+                            <span class="super-transaction-muted" id="super-transaction-total"><?= count($transaksiSuper) ?> Transaksi</span>
+                        </div>
+
+                        <div class="super-transaction-tools">
+                            <input type="search" id="super-transaction-search" placeholder="Cari kode pesanan, ID pengguna, atau status..." autocomplete="off" aria-label="Cari transaksi">
+                        </div>
+
+                        <div class="super-transaction-tabs" role="tablist" aria-label="Filter status transaksi">
+                            <button type="button" class="super-transaction-tab active" data-super-filter="semua" aria-selected="true">Semua <span data-super-count="semua">0</span></button>
+                            <button type="button" class="super-transaction-tab" data-super-filter="menunggu_pembayaran" aria-selected="false">Menunggu Pembayaran <span data-super-count="menunggu_pembayaran">0</span></button>
+                            <button type="button" class="super-transaction-tab" data-super-filter="perlu_dikirim" aria-selected="false">Perlu Dikirim <span data-super-count="perlu_dikirim">0</span></button>
+                            <button type="button" class="super-transaction-tab" data-super-filter="dikirim" aria-selected="false">Dalam Pengiriman <span data-super-count="dikirim">0</span></button>
+                            <button type="button" class="super-transaction-tab" data-super-filter="selesai" aria-selected="false">Selesai <span data-super-count="selesai">0</span></button>
+                            <button type="button" class="super-transaction-tab" data-super-filter="dibatalkan" aria-selected="false">Dibatalkan <span data-super-count="dibatalkan">0</span></button>
                         </div>
 
                         <?php if ($errorTransaksi !== ''): ?>
                             <div class="super-transaction-error"><?= htmlspecialchars($errorTransaksi) ?></div>
-                        <?php elseif ($dataPesananSuper && $dataPesananSuper->num_rows > 0): ?>
-                            <?php while ($pesananSuper = $dataPesananSuper->fetch_assoc()): ?>
-                                <article class="super-transaction-card">
-                                    <div class="super-transaction-card-head">
-                                        <div>
-                                            <strong><?= htmlspecialchars($pesananSuper['kode_pesanan'] ?? '-') ?></strong>
-                                            <small
-                                                class="super-transaction-muted"><?= htmlspecialchars($pesananSuper['tanggal_pesanan'] ?? '-') ?></small>
-                                        </div>
-                                        <span
-                                            class="super-transaction-status"><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pesanan'] ?? '-')) ?></span>
-                                    </div>
-
-                                    <div class="super-transaction-info">
-                                        <p>ID Pengguna: <strong><?= $pesananSuper['id_pengguna'] !== null ? (int) $pesananSuper['id_pengguna'] : 'Akun dihapus' ?></strong></p>
-                                        <p>Total:
-                                            <strong><?= formatRupiahTransaksi($pesananSuper['total_harga'] ?? 0) ?></strong>
-                                        </p>
-                                        <p>Metode pembayaran:
-                                            <strong><?= htmlspecialchars($pesananSuper['metode_pembayaran'] ?? '-') ?></strong>
-                                        </p>
-                                        <p>Status pembayaran:
-                                            <strong><?= htmlspecialchars(labelStatusTransaksi($pesananSuper['status_pembayaran'] ?? 'belum_ada')) ?></strong>
-                                        </p>
-                                        <?php if (!empty($pesananSuper['nama_pengirim'])): ?>
-                                            <p>Nama pengirim:
-                                                <strong><?= htmlspecialchars($pesananSuper['nama_pengirim']) ?></strong>
-                                            </p>
-                                        <?php endif; ?>
-                                        <?php if (!empty($pesananSuper['bank_pengirim'])): ?>
-                                            <p>Bank pengirim:
-                                                <strong><?= htmlspecialchars($pesananSuper['bank_pengirim']) ?></strong>
-                                            </p>
-                                        <?php endif; ?>
-                                    </div>
-
-                                    <details class="super-transaction-detail">
-                                        <summary>Lihat Detail Barang</summary>
-                                        <?php
-                                        $stmtDetailSuper = $db->prepare("SELECT nama_barang, harga, jumlah, subtotal FROM detail_pesanan WHERE id_pesanan = ?");
-                                        $detailSuper = false;
-                                        if ($stmtDetailSuper) {
-                                            $idDetailSuper = (int) $pesananSuper['id_pesanan'];
-                                            $stmtDetailSuper->bind_param("i", $idDetailSuper);
-                                            $stmtDetailSuper->execute();
-                                            $detailSuper = $stmtDetailSuper->get_result();
-                                        }
-                                        ?>
-                                        <?php if ($detailSuper && $detailSuper->num_rows > 0): ?>
-                                            <?php while ($barangSuper = $detailSuper->fetch_assoc()): ?>
-                                                <div class="super-transaction-detail-row">
-                                                    <span><?= htmlspecialchars($barangSuper['nama_barang']) ?> ×
-                                                        <?= (int) $barangSuper['jumlah'] ?></span>
-                                                    <strong><?= formatRupiahTransaksi($barangSuper['subtotal']) ?></strong>
-                                                </div>
-                                            <?php endwhile; ?>
-                                        <?php else: ?>
-                                            <p class="super-transaction-muted">Detail barang tidak ditemukan.</p>
-                                        <?php endif; ?>
-                                        <?php if ($stmtDetailSuper)
-                                            $stmtDetailSuper->close(); ?>
-                                    </details>
-
-                                    <?php
-                                    $statusTransisiSuper = [
-                                        'diproses' => 'dikirim',
-                                        'dikirim' => 'selesai'
-                                    ][$pesananSuper['status_pesanan'] ?? ''] ?? null;
-                                    ?>
-                                    <?php if ($statusTransisiSuper !== null): ?>
-                                    <form method="POST" action="dashboardSuper.php?fitur=transaksi#panel-transaksi"
-                                        class="super-transaction-form">
-                                        <input type="hidden" name="id_pesanan" value="<?= (int) $pesananSuper['id_pesanan'] ?>">
-                                        <input type="hidden" name="status_pesanan" value="<?= htmlspecialchars($statusTransisiSuper) ?>">
-                                        <button type="submit" name="ubah_status">Tandai <?= htmlspecialchars(labelStatusTransaksi($statusTransisiSuper)) ?></button>
-                                    </form>
-                                    <?php endif; ?>
-                                </article>
-                            <?php endwhile; ?>
                         <?php else: ?>
-                            <div class="super-transaction-empty">Belum ada pesanan dari pelanggan.</div>
+                            <div id="super-transaction-list"></div>
+                            <div class="super-transaction-empty" id="super-transaction-empty" hidden>Tidak ada transaksi yang sesuai.</div>
+                            <div class="super-transaction-pagination">
+                                <span id="super-pagination-info">Menampilkan 0 transaksi</span>
+                                <div>
+                                    <button type="button" id="super-page-prev" disabled>Sebelumnya</button>
+                                    <span id="super-page-current">1 / 1</span>
+                                    <button type="button" id="super-page-next" disabled>Berikutnya</button>
+                                </div>
+                            </div>
+                            <script type="application/json" id="super-transaction-data"><?= json_encode($transaksiSuper, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
                         <?php endif; ?>
                     </section>
                 </div>
@@ -2501,6 +2445,7 @@ if (!function_exists('labelStatusTransaksi')) {
             </script>
         <?php endif; ?>
 
+    <script src="asset/js/kelolaTransaksi.js" defer></script>
 </body>
 
 </html>
