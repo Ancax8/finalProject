@@ -1481,3 +1481,38 @@ body {
         transition-duration: .01ms !important;
     }
 }
+
+
+/* Kontrol pencarian, filter, dan pagination transaksi Super Admin */
+.super-transaction-tools { margin: 18px 0 12px; }
+.super-transaction-tools input {
+    width: 100%; max-width: 440px; padding: 11px 13px;
+    border: 1px solid #ddd; border-radius: 8px; font: inherit;
+}
+.super-transaction-tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px;
+}
+.super-transaction-tab {
+    border: 1px solid #e2e5eb; background: #fff; color: #555;
+    border-radius: 20px; padding: 8px 12px; cursor: pointer; font: inherit; font-size: 13px;
+}
+.super-transaction-tab span {
+    display: inline-block; margin-left: 5px; color: #777; font-size: 11px;
+}
+.super-transaction-tab.active { background: #3156c9; border-color: #3156c9; color: #fff; }
+.super-transaction-tab.active span { color: #fff; }
+.super-transaction-pagination {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap; margin-top: 18px; color: #777; font-size: 13px;
+}
+.super-transaction-pagination div { display: flex; align-items: center; gap: 10px; }
+.super-transaction-pagination button {
+    padding: 8px 12px; border: 1px solid #ddd; border-radius: 7px;
+    background: #fff; cursor: pointer;
+}
+.super-transaction-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+.super-transaction-detail-list { margin-top: 10px; }
+.super-transaction-detail-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 9px 0; border-bottom: 1px solid #eee;
+}
