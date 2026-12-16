@@ -7,6 +7,12 @@ wajibLogin([4]);
 require_once __DIR__ . '/../connect.php';
 require_once __DIR__ . '/../config/midtrans.php';
 
+// Periksa kesiapan konfigurasi Midtrans
+$midtransConfigured = (
+    !empty($midtransClientKey) &&
+    !empty($midtransServerKey)
+);
+
 // Tambahkan endpoint callback khusus pada request Snap bila dikonfigurasi.
 // Tanpa nilai ini, Midtrans memakai Payment Notification URL dari dashboard.
 $midtransNotificationUrl = ambilMidtransKey('MIDTRANS_NOTIFICATION_URL');
