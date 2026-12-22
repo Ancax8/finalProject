@@ -12,6 +12,9 @@ $midtransConfigured = (
     !empty($midtransClientKey) &&
     !empty($midtransServerKey)
 );
+$midtransSnapJsUrl = $midtransIsProduction
+    ? 'https://app.midtrans.com/snap/snap.js'
+    : 'https://app.sandbox.midtrans.com/snap/snap.js';
 
 // Tambahkan endpoint callback khusus pada request Snap bila dikonfigurasi.
 // Tanpa nilai ini, Midtrans memakai Payment Notification URL dari dashboard.
@@ -430,36 +433,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
 
             $stockStmt->close();
 
-            // 6. Buat transaksi Midtrans Snap
-            $orderIdMidtrans = $kodePesanan;
+            
+// 6. Buat transaksi Midtrans Snap
 
-            $timezone = new DateTimeZone('Asia/Jakarta');
-            $now = new DateTime('now', $timezone);
+// Pastikan Order ID berupa string dan total berupa integer.
+$orderIdMidtrans = trim((string) $kodePesanan);
+$grossAmountMidtrans = (int) round((float) $totalHarga);
 
-            // Masa berlaku pembayaran: 12 jam sejak pesanan dibuat
-            $expiredDate = clone $now;
-            $expiredDate->modify('+12 hours');
+// Validasi sebelum request dikirim ke Midtrans.
+if (
+    $orderIdMidtrans === '' ||
+    strlen($orderIdMidtrans) > 50 ||
+    !preg_match('/^[A-Za-z0-9._~-]+$/', $orderIdMidtrans)
+) {
+    throw new Exception('Order ID Midtrans tidak valid.');
+}
 
-            $params = [
-                'transaction_details' => [
-                    'order_id' => $orderIdMidtrans,
-                    'gross_amount' => (int) $totalHarga
-                ],
+if ($grossAmountMidtrans <= 0) {
+    throw new Exception('Total pembayaran harus lebih besar dari nol.');
+}
 
-                'enabled_payments' => (
-                    $paymentMethod === 'qris'
-                        ? ['other_qris']
-                        : ['bank_transfer']
-                ),
+// Waktu dan masa berlaku transaksi.
+$timezone = new DateTimeZone('Asia/Jakarta');
+$now = new DateTime('now', $timezone);
 
-                'expiry' => [
-                    'start_time' => $now->format('Y-m-d H:i:s O'),
-                    'unit' => 'hour',
-                    'duration' => 12
-                ]
-            ];
+$expiredDate = clone $now;
+$expiredDate->modify('+12 hours');
 
-            $snapResponse = \Midtrans\Snap::createTransaction($params);
+// Bentuk payload Snap secara eksplisit.
+$params = [
+    'transaction_details' => [
+        'order_id' => (string) $orderIdMidtrans,
+        'gross_amount' => (int) $grossAmountMidtrans
+    ],
+
+    // Redirect setelah pembayaran.
+    'callbacks' => [
+        'finish' => 'https://buanasupply.hostara.my.id/pages/dashboardUser.php',
+        'error' => 'https://buanasupply.hostara.my.id/pages/dashboardUser.php'
+    ],
+
+    'enabled_payments' => (
+        $paymentMethod === 'qris'
+            ? ['other_qris']
+            : ['bank_transfer']
+    ),
+
+    'expiry' => [
+        'start_time' => $now->format('Y-m-d H:i:s O'),
+        'unit' => 'hour',
+        'duration' => 12
+    ]
+];
+
+// Catat parameter penting tanpa mencatat kredensial.
+error_log(
+    '[SNAP REQUEST] ' . json_encode(
+        $params['transaction_details'],
+        JSON_UNESCAPED_SLASHES
+    )
+);
+
+// Buat Snap Token.
+$snapResponse = \Midtrans\Snap::createTransaction($params);
+
+$snapToken = $snapResponse->token ?? '';
+$redirectUrl = $snapResponse->redirect_url ?? '';
+
+if ($snapToken === '' || $redirectUrl === '') {
+    throw new Exception('Gagal mendapatkan token pembayaran Midtrans.');
+}
+
 
             $snapToken = $snapResponse->token;
             $redirectUrl = $snapResponse->redirect_url;
@@ -639,7 +683,7 @@ if (!$checkoutItems && !$successData && $error === '') {
     </section>
 
     <script
-        src="https://app.sandbox.midtrans.com/snap/snap.js"
+        src="<?= e($midtransSnapJsUrl) ?>"
         data-client-key="<?= e($midtransClientKey) ?>">
     </script>
 

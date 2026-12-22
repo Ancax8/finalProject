@@ -1,0 +1,13 @@
+Options -Indexes
+
+# Lindungi konfigurasi, riwayat Git, dependency, migrasi, log, dan dump SQL.
+<FilesMatch "(?i)^(?:\.env(?:\..*)?|composer\.(?:json|lock)|.*\.(?:log|sql))$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:\.git|vendor|migrations)(?:/|$) - [F,L,NC]
+</IfModule>
+DirectoryIndex index.php index.html
+Options -Indexes
