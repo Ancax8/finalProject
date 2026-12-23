@@ -1,5 +1,5 @@
-# payment
-/config/midtrans.php
+# payment & mail
+/config/
 
 # ini env
 .env
