@@ -1,1 +1,10 @@
+# payment
 /config/midtrans.php
+
+# ini env
+.env
+.env.*
+!.env.example
+
+# ini composer
+/vendor/
