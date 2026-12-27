@@ -5,3 +5,13 @@ webhook/webhook_error.log
 *.log
 struktur.txt
 /config/midtrans.php
+# payment
+/config/midtrans.php
+
+# ini env
+.env
+.env.*
+!.env.example
+
+# ini composer
+/vendor/
