@@ -23,8 +23,7 @@
 ---
 
 ## 👥 Informasi Kelompok & Kontribusi Anggota
-* **Nomor Kelompok:** [Contoh: Kelompok 04]
-* **Kelas:** [Contoh: PBO A / B / C]
+* **Nomor Kelompok:** Kelompok 15 Tema E-Commerce ATK
 
 | No | NIM | Nama Lengkap |
 |:--:|:---:|:-------------|
