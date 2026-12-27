@@ -26,11 +26,12 @@
 * **Nomor Kelompok:** [Contoh: Kelompok 04]
 * **Kelas:** [Contoh: PBO A / B / C]
 
-| No | NIM | Nama Lengkap | Kontribusi |
-|:--:|:---:|:-------------|:-----------|
-| 1  | [NIM 1] | [Nama Anggota 1] | 
-| 2  | [NIM 2] | [Nama Anggota 2] |
-| 3  | [NIM 3] | [Nama Anggota 3] |
+| No | NIM | Nama Lengkap |
+|:--:|:---:|:-------------|
+| 1  | 25416255201137 | Aransya Ihsan Syahputra | 
+| 2  | 25416255201004 | Farraas Fatimah Azzahra |
+| 3  | 25416255201146 | Nadiyah Fakhar |
+| 4  | 25416255201136 | Rasyid Ali Alfarizi |
 
 ---
 
