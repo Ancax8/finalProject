@@ -53,41 +53,6 @@ function buatMailer(): PHPMailer
 }
 
 /**
- * Mengirim OTP verifikasi email registrasi (fungsi existing).
- */
-function kirimOTP($emailTujuan, $namaPengguna, $kodeOTP)
-{
-    try {
-        $mail = buatMailer();
-        $mail->addAddress($emailTujuan, $namaPengguna);
-
-        // Isi email
-        $mail->isHTML(true);
-        $mail->Subject = 'Kode Verifikasi Email - Buana Supply';
-
-        $mail->Body = "
-            <h2>Verifikasi Email Buana Supply</h2>
-            <p>Halo, " . htmlspecialchars($namaPengguna, ENT_QUOTES, 'UTF-8') . ".</p>
-            <p>Gunakan kode OTP berikut untuk memverifikasi akun:</p>
-            <h1 style='letter-spacing:8px;'>"
-            . htmlspecialchars($kodeOTP, ENT_QUOTES, 'UTF-8') .
-            "</h1>
-            <p>Kode ini berlaku selama 5 menit.</p>
-            <p>Jangan bagikan kode ini kepada siapa pun.</p>
-        ";
-
-        $mail->AltBody = "Kode OTP Buana Supply: $kodeOTP. Berlaku selama 5 menit.";
-
-        $mail->send();
-
-        return true;
-    } catch (\Throwable $e) {
-        error_log('Email OTP gagal: ' . $e->getMessage());
-        return false;
-    }
-}
-
-/**
  * Mengirim OTP 6 digit untuk fitur Lupa Password / Reset Password.
  */
 function kirimOTPResetPassword(string $emailTujuan, string $namaPengguna, string $kodeOTP): bool

@@ -7,7 +7,7 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(?:\.git|vendor|migrations)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:\.git|vendor|migrations|database)(?:/|$) - [F,L,NC]
 </IfModule>
 DirectoryIndex index.php index.html
 Options -Indexes

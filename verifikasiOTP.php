@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/connect.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/vendor/autoload.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -108,8 +109,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
 
                 // Buat OTP baru
-                $otpBaru = (string) random_int(100000, 999999);
-                $otpHashBaru = password_hash($otpBaru, PASSWORD_DEFAULT);
+                $otpBaru = authService()->generateOtp();
+                $otpHashBaru = authService()->hashCredential($otpBaru);
                 $otpExpiresBaru = date('Y-m-d H:i:s', time() + 300);
                 $otpLastSentBaru = date('Y-m-d H:i:s');
 
@@ -256,7 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $updateAttempt->close();
 
             // Periksa OTP
-            if (password_verify($otp, $pending['otp_hash'])) {
+            if (authService()->verifyCredential($otp, (string) $pending['otp_hash'])) {
 
                 // Simpan user setelah OTP valid
                 $insertUser = $db->prepare(

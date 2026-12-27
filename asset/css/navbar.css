@@ -1116,3 +1116,43 @@ body {
     position: relative;
     z-index: 1000;
 }
+
+/* Header akuntan tetap lega saat sapaan dan foto profil tampil di layar kecil. */
+@media (max-width: 576px) {
+  .admin-navbar[data-navbar-role="akuntan"] {
+    min-height: 62px;
+    height: auto;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .admin-navbar[data-navbar-role="akuntan"] .admin-profile {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 9px;
+    margin: 0;
+  }
+
+  .admin-navbar[data-navbar-role="akuntan"] .admin-profile-details {
+    flex: 0 0 42px;
+  }
+
+  .admin-navbar[data-navbar-role="akuntan"] .admin-profile-trigger {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .admin-navbar[data-navbar-role="akuntan"] .admin-greeting {
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-navbar[data-navbar-role="akuntan"] .admin-menu-toggle {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+  }
+}

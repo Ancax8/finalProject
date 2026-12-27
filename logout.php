@@ -2,7 +2,7 @@
 require_once __DIR__ . '/connect.php';
 require_once __DIR__ . '/auth.php';
 
-rememberMeRevokeCurrent($db);
+authService()->logout($db);
 
 $_SESSION = [];
 

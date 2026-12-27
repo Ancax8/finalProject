@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/connect.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/config/mail.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -119,8 +120,8 @@ if ($user && (int) $user['status'] === 1) {
     }
 
     // Buat OTP 6 digit dan simpan dalam bentuk hash
-    $otp = (string) random_int(100000, 999999);
-    $otpHash = password_hash($otp, PASSWORD_DEFAULT);
+    $otp = authService()->generateOtp();
+    $otpHash = authService()->hashCredential($otp);
     $expiresAt = date('Y-m-d H:i:s', time() + 300); // Berlaku 5 menit
     $lastSentAt = date('Y-m-d H:i:s');
 

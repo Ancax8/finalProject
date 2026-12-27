@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/connect.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/config/mail.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -128,8 +129,8 @@ if ($action === 'resend_otp') {
         }
     }
 
-    $otpBaru = (string) random_int(100000, 999999);
-    $otpHashBaru = password_hash($otpBaru, PASSWORD_DEFAULT);
+    $otpBaru = authService()->generateOtp();
+    $otpHashBaru = authService()->hashCredential($otpBaru);
     $expiresAtBaru = date('Y-m-d H:i:s', time() + 300);
     $lastSentAtBaru = date('Y-m-d H:i:s');
 
@@ -300,7 +301,7 @@ if ($stmtAttempt) {
 }
 
 // Verifikasi OTP menggunakan password_verify()
-if (!password_verify($otp, (string) $tokenData['otp_hash'])) {
+if (!authService()->verifyCredential($otp, (string) $tokenData['otp_hash'])) {
     $percobaanSaatIni = (int) $tokenData['attempts'] + 1;
 
     if ($percobaanSaatIni >= 5) {
