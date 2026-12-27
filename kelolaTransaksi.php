@@ -110,11 +110,6 @@ function rupiah($angka)
     return 'Rp ' . number_format((float) $angka, 0, ',', '.');
 }
 
-function labelStatus($status)
-{
-    return ucwords(str_replace('_', ' ', (string) $status));
-}
-
 $navbarRole = 'admin';
 $pesananJson = json_encode(
     $daftarPesanan,

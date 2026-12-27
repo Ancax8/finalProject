@@ -164,18 +164,12 @@ if (isset($_POST['action']) && $_POST['action'] === 'create') {
                 // BUAT OTP 6 DIGIT
                 // ==========================================
 
-                $otp = (string) random_int(100000, 999999);
+                $otp = authService()->generateOtp();
 
                 // Hash password dan OTP
-                $passwordHash = password_hash(
-                    $password,
-                    PASSWORD_DEFAULT
-                );
+                $passwordHash = authService()->hashCredential($password);
 
-                $otpHash = password_hash(
-                    $otp,
-                    PASSWORD_DEFAULT
-                );
+                $otpHash = authService()->hashCredential($otp);
 
                 // OTP berlaku 5 menit
                 $otpExpires = date(
@@ -460,7 +454,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
             "text" => "Silakan hubungi administrator."
         ];
 
-    } elseif (!password_verify($password, $user['password'])) {
+    } elseif (!authService()->verifyCredential($password, (string) $user['password'])) {
 
         $_SESSION['toast'] = [
             "icon" => "error",
@@ -474,14 +468,8 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
         // LOGIN BERHASIL
         // ==========================================
 
-        rememberMeSetUserSession($user);
         $rememberRequested = isset($_POST['remember_me']);
-        $rememberStored = true;
-        if ($rememberRequested) {
-            $rememberStored = rememberMeIssue($db, (int) $user['id_user']);
-        } else {
-            rememberMeRevokeCurrent($db);
-        }
+        $rememberStored = authService()->login($user, $rememberRequested, $db);
         // ==========================================
         // REDIRECT BERDASARKAN ROLE
         // ==========================================

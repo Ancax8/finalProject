@@ -754,7 +754,7 @@ if (isset($_POST['tambah_user'])) {
     // HASH PASSWORD
     // --------------------------------------
 
-    $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+    $passwordHash = authService()->hashCredential($password);
 
     // --------------------------------------
     // SIMPAN USER KE DATABASE
@@ -1906,7 +1906,7 @@ if (!function_exists('labelStatusTransaksi')) {
                                     <?php while ($row = $dataProduk->fetch_assoc()): ?>
                                         <tr class="baris-produk">
 
-                                            <td><?= (int) $row['id_barang'] ?></td>
+                                            <td><?= (int) ($row['id_barang'] ?? 0) ?></td>
 
                                             <td>
                                                 <img src="asset/gambar/produk/<?= rawurlencode($row['gambar'] ?? '') ?>"
@@ -1917,10 +1917,10 @@ if (!function_exists('labelStatusTransaksi')) {
                                                 <?= htmlspecialchars($row['barang'] ?? '') ?>
                                             </td>
 
-                                            <td><?= (int) $row['jumlah'] ?></td>
+                                            <td><?= (int) ($row['jumlah'] ?? 0) ?></td>
 
                                             <td>
-                                                Rp <?= number_format((float) $row['harga'], 0, ',', '.') ?>
+                                                Rp <?= number_format((float) ($row['harga'] ?? 0), 0, ',', '.') ?>
                                             </td>
 
                                             <td>
@@ -1937,10 +1937,10 @@ if (!function_exists('labelStatusTransaksi')) {
 
                                             <td>
                                                 <button type="button" class="btn-edit" onclick="bukaEditBarang(this)"
-                                                    data-id="<?= (int) $row['id_barang'] ?>"
+                                                    data-id="<?= (int) ($row['id_barang'] ?? 0) ?>"
                                                     data-nama="<?= htmlspecialchars($row['barang'] ?? '', ENT_QUOTES) ?>"
-                                                    data-stok="<?= (int) $row['jumlah'] ?>"
-                                                    data-harga="<?= (float) $row['harga'] ?>"
+                                                    data-stok="<?= (int) ($row['jumlah'] ?? 0) ?>"
+                                                    data-harga="<?= (float) ($row['harga'] ?? 0) ?>"
                                                     data-kategori="<?= (int) ($row['id_kategori'] ?? 0) ?>"
                                                     data-nama-kategori="<?= htmlspecialchars($row['nama_kategori'] ?? '-', ENT_QUOTES, 'UTF-8') ?>"
                                                     data-deskripsi="<?= htmlspecialchars($row['deskripsi'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
@@ -1948,10 +1948,10 @@ if (!function_exists('labelStatusTransaksi')) {
                                                     Edit
                                                 </button>
 
-                                                <?php if ($row['status'] === 'aktif'): ?>
+                                                <?php if (($row['status'] ?? '') === 'aktif'): ?>
                                                     <form method="POST" class="form-aksi">
                                                         <input type="hidden" name="id_barang"
-                                                            value="<?= (int) $row['id_barang'] ?>">
+                                                            value="<?= (int) ($row['id_barang'] ?? 0) ?>">
 
                                                         <button type="submit" name="nonaktifkan_barang" class="btn-nonaktif"
                                                             onclick="return confirm('Nonaktifkan produk ini?')">
@@ -1961,7 +1961,7 @@ if (!function_exists('labelStatusTransaksi')) {
                                                 <?php else: ?>
                                                     <form method="POST" class="form-aksi">
                                                         <input type="hidden" name="id_barang"
-                                                            value="<?= (int) $row['id_barang'] ?>">
+                                                            value="<?= (int) ($row['id_barang'] ?? 0) ?>">
 
                                                         <button type="submit" name="aktifkan_barang" class="btn-aktif"
                                                             onclick="return confirm('Aktifkan kembali produk ini?')">

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/connect.php';
+require_once __DIR__ . '/auth.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: newPassword.php");
@@ -126,7 +127,7 @@ if (!$data || (int) $data['status'] !== 1 || $data['used_at'] === null) {
     exit;
 }
 
-$passwordHashBaru = password_hash($newPassword, PASSWORD_DEFAULT);
+$passwordHashBaru = authService()->hashCredential($newPassword);
 
 try {
     $db->begin_transaction();

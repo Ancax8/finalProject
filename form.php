@@ -1,8 +1,4 @@
     <?php
-    ini_set('display_errors', '1');
-    ini_set('display_startup_errors', '1');
-    error_reporting(E_ALL);
-    // echo $_SERVER['REQUEST_URI'];
     require_once __DIR__ . '/connect.php';
     require_once __DIR__ . '/auth.php';
 
@@ -18,8 +14,6 @@
     }
 
     require_once __DIR__ . '/loginregis.php';
-    // $toast = $_SESSION['toast'] ?? null;
-    // unset($_SESSION['toast']);
     $activeForm = (($_GET['mode'] ?? '') === 'register')
         ? 'register'
         : ($_SESSION['active_form'] ?? 'login');

@@ -1,3 +1,10 @@
+.env
+node_modules/
+vendor/
+webhook/webhook_error.log
+*.log
+struktur.txt
+/config/midtrans.php
 # payment
 /config/midtrans.php
 

@@ -107,21 +107,17 @@ $namaBulan = [
 
 $labelBulan = [];
 $dataMasukBulan = [];
-$dataKeluarBulan = [];
 foreach ($grafikBulan as $row) {
     $labelBulan[] = 'Tgl ' . $row['label_waktu'];
     $dataMasukBulan[] = (float) $row['pemasukan'];
-    $dataKeluarBulan[] = (float) $row['pengeluaran'];
 }
 
 $labelTahun = [];
 $dataMasukTahun = [];
-$dataKeluarTahun = [];
 foreach ($grafikTahun as $row) {
     $nomorBulan = (int) $row['label_waktu'];
     $labelTahun[] = $namaBulan[$nomorBulan] ?? (string) $nomorBulan;
     $dataMasukTahun[] = (float) $row['pemasukan'];
-    $dataKeluarTahun[] = (float) $row['pengeluaran'];
 }
 ?>
 <!DOCTYPE html>
@@ -133,8 +129,8 @@ foreach ($grafikTahun as $row) {
 
     <title>Dashboard Akuntan - E-commerce ATK</title>
 
-    <link rel="stylesheet" href="asset/css/dashboardAkuntan.css">
-    <link rel="stylesheet" href="asset/css/navbar.css">
+    <link rel="stylesheet" href="asset/css/dashboardAkuntan.css?v=<?= filemtime(__DIR__ . '/asset/css/dashboardAkuntan.css') ?>">
+    <link rel="stylesheet" href="asset/css/navbar.css?v=<?= filemtime(__DIR__ . '/asset/css/navbar.css') ?>">
 
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link rel="stylesheet" href="asset/css/theme.css?v=<?= filemtime(__DIR__ . '/asset/css/theme.css') ?>">
@@ -260,7 +256,7 @@ foreach ($grafikTahun as $row) {
 
                     <div class="transaction-placeholder">
                         <?php if ($transaksiTerbaru && $transaksiTerbaru->num_rows > 0): ?>
-                            <div class="akuntan-recent-list" style="max-height: 340px; overflow-y: auto; overflow-x: hidden; padding-right: 8px;">
+                            <div class="akuntan-recent-list">
                                 <?php while ($trx = $transaksiTerbaru->fetch_assoc()): ?>
                                     <?php
                                         $statusPembayaran = $trx['status_pembayaran'];
@@ -344,6 +340,27 @@ foreach ($grafikTahun as $row) {
                     return "Rp " + Number(value).toLocaleString("id-ID");
                 }
 
+                function formatRupiahSumbu(value) {
+                    const nominal = Number(value);
+                    const satuan = [
+                        { batas: 1000000000, pembagi: 1000000000, akhiran: "M" },
+                        { batas: 1000000, pembagi: 1000000, akhiran: "jt" },
+                        { batas: 1000, pembagi: 1000, akhiran: "rb" },
+                    ].find(function (item) {
+                        return Math.abs(nominal) >= item.batas;
+                    });
+
+                    if (!satuan) {
+                        return formatRupiah(nominal);
+                    }
+
+                    const ringkas = (nominal / satuan.pembagi).toLocaleString("id-ID", {
+                        maximumFractionDigits: 1
+                    });
+
+                    return "Rp " + ringkas + " " + satuan.akhiran;
+                }
+
                 // Membuat grafik
                 const grafik = new Chart(canvas, {
                     type: "bar",
@@ -360,8 +377,7 @@ foreach ($grafikTahun as $row) {
                                 categoryPercentage: 0.45,
                                 barPercentage: 0.65,
                                 maxBarThickness: 55
-                            },
-                            
+                            }
                         ]
                     },
 
@@ -426,6 +442,10 @@ foreach ($grafikTahun as $row) {
                                 },
                                 ticks: {
                                     color: "#7B8490",
+                                    autoSkip: true,
+                                    maxTicksLimit: 7,
+                                    maxRotation: 0,
+                                    minRotation: 0,
                                     font: {
                                         size: 11
                                     }
@@ -444,7 +464,7 @@ foreach ($grafikTahun as $row) {
                                         size: 11
                                     },
                                     callback: function (value) {
-                                        return formatRupiah(value);
+                                        return formatRupiahSumbu(value);
                                     }
                                 },
 
@@ -467,7 +487,6 @@ foreach ($grafikTahun as $row) {
 
                     grafik.data.labels = data.labels;
                     grafik.data.datasets[0].data = data.pemasukan;
-                    grafik.data.datasets[1].data = data.pengeluaran;
 
                     grafik.update();
                 }

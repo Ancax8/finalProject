@@ -1,5 +1,10 @@
 <?php
-$dataRole = $db->query("SELECT * FROM roles ORDER BY id_role ASC");
+$dataRole = false;
+try {
+    $dataRole = $db->query('SELECT id_role, role_name FROM roles ORDER BY id_role ASC');
+} catch (mysqli_sql_exception $exception) {
+    error_log('Role list query failed. Apply database migrations before adding users.');
+}
 ?>
 
 <div class="form-user">

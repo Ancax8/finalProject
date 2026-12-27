@@ -3,6 +3,14 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+
+// Catat error di server tanpa menampilkannya kepada pengunjung.
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
+ini_set('log_errors', '1');
+error_reporting(E_ALL);
+
+require_once __DIR__ . '/classes/Database.php';
 // Membaca file .env yang berada di folder yang sama.
 $fileEnv = __DIR__ . '/.env';
 
@@ -87,8 +95,12 @@ $isProduction = in_array($appEnvironment, ['production', 'prod'], true);
 // Jika mulai mengatur koneksi melalui environment, wajib isi seluruh nilai.
 // Fallback lokal hanya dipakai saat tidak ada environment produksi/config DB.
 if ($isProduction || $hasDatabaseEnvironment) {
+    // Password kosong valid untuk akun root default pada Laragon lokal.
+    $requiredDatabaseKeys = $isProduction
+        ? $databaseKeys
+        : ['DB_HOST', 'DB_NAME', 'DB_USER'];
     $missingDatabaseKeys = array_keys(array_filter(
-        $databaseValues,
+        array_intersect_key($databaseValues, array_flip($requiredDatabaseKeys)),
         static fn(string $value): bool => $value === ''
     ));
 
@@ -110,11 +122,9 @@ if ($isProduction || $hasDatabaseEnvironment) {
     $dbname = 'finalproject';
 }
 
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
 try {
-    $db = new mysqli($servername, $username, $password, $dbname);
-    $db->set_charset('utf8mb4');
+    $database = new Database($servername, $username, $password, $dbname);
+    $db = $database->getConnection();
 } catch (mysqli_sql_exception $exception) {
 
     // Simpan penyebab asli kegagalan ke PHP error log.
