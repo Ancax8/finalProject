@@ -22,7 +22,7 @@
 | 4  | User            | user      | 12345678   | Akses ke dashboard user, melakukan pembelian dan lihat katalog.|
 ---
 
-## 👥 Informasi Kelompok & Kontribusi Anggota
+## 👥 Informasi Kelompok
 * **Nomor Kelompok:** kelompok 15 tema E-commerce
 | No | NIM            | Nama Lengkap            |
 |:--:|:--------------:|:-----------------------:|
