@@ -22,14 +22,15 @@
 | 4  | User            | user      | 12345678   | Akses ke dashboard user, melakukan pembelian dan lihat katalog.|
 ---
 
-## 👥 Informasi Kelompok
-* **Nomor Kelompok:** kelompok 15 tema E-commerce
-| No | NIM            | Nama Lengkap            |
-|:--:|:--------------:|:-----------------------:|
-| 1  | 25416255201137 | Aransya Ihsan Syahputra |
-| 2  | 25416255201004 | Farraas Fatimah Azzahra |
-| 3  | 25416255201146 | Nadiyah Fakhar          |
-| 4  | 25416255201136 | Rasyid Ali Alfarizi     |
+## 👥 Informasi Kelompok & Kontribusi Anggota
+* **Nomor Kelompok:** [Contoh: Kelompok 04]
+* **Kelas:** [Contoh: PBO A / B / C]
+
+| No | NIM | Nama Lengkap | Kontribusi / Pembagian Tugas |
+|:--:|:---:|:-------------|:-----------------------------|
+| 1  | [NIM 1] | [Nama Anggota 1] | Backend (Class Database, Autentikasi, Role Admin) |
+| 2  | [NIM 2] | [Nama Anggota 2] | Frontend (UI/UX Design, Blade/Views, Responsive) |
+| 3  | [NIM 3] | [Nama Anggota 3] | Database Design, Role User, Hosting Deployment |
 
 ---
 
