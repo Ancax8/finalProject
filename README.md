@@ -26,11 +26,11 @@
 * **Nomor Kelompok:** [Contoh: Kelompok 04]
 * **Kelas:** [Contoh: PBO A / B / C]
 
-| No | NIM | Nama Lengkap | Kontribusi / Pembagian Tugas |
-|:--:|:---:|:-------------|:-----------------------------|
-| 1  | [NIM 1] | [Nama Anggota 1] | Backend (Class Database, Autentikasi, Role Admin) |
-| 2  | [NIM 2] | [Nama Anggota 2] | Frontend (UI/UX Design, Blade/Views, Responsive) |
-| 3  | [NIM 3] | [Nama Anggota 3] | Database Design, Role User, Hosting Deployment |
+| No | NIM | Nama Lengkap | Kontribusi |
+|:--:|:---:|:-------------|:-----------|
+| 1  | [NIM 1] | [Nama Anggota 1] | 
+| 2  | [NIM 2] | [Nama Anggota 2] |
+| 3  | [NIM 3] | [Nama Anggota 3] |
 
 ---
 
